@@ -971,6 +971,201 @@ _SAVE_CONFIG_BOOL_FIELDS = (
 )
 
 
+# --- save_config: normalização e validação dirigidas por tabela -------------
+# A ordem das tabelas é a ordem original das linhas: se um valor inválido faz
+# int()/float() falhar, ou se duas regras falham juntas, o erro continua o mesmo.
+
+_HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def _cfg_text(default: str, *, lower: bool = True):
+    def normalize(value: Any) -> str:
+        text = str(value or default)
+        return text.lower().strip() if lower else text.strip()
+    return normalize
+
+
+def _cfg_int(default: int, low: int | None = None, high: int | None = None):
+    def normalize(value: Any) -> int:
+        number = int(value or default)
+        if low is not None:
+            number = max(low, number)
+        if high is not None:
+            number = min(high, number)
+        return number
+    return normalize
+
+
+def _cfg_int_keep_zero(default: int):
+    return lambda value: int(value if value not in ("", None) else default)
+
+
+def _cfg_float(default: float):
+    return lambda value: float(value or default)
+
+
+def _cfg_choice(default: str, choices: set[str]):
+    def normalize(value: Any) -> str:
+        text = str(value or default).lower().strip()
+        return text if text in choices else default
+    return normalize
+
+
+def _cfg_one_char(default: str):
+    return lambda value: str(value or default)[:1]
+
+
+def _cfg_single_line(limit: int):
+    return lambda value: " ".join(str(value or "").replace("\r", " ").replace("\n", " ").split())[:limit]
+
+
+_SAVE_CONFIG_NORMALIZE_BEFORE_LANGUAGE: tuple[tuple[str, Any], ...] = (
+    ("ssid", _cfg_int(0)),
+    ("server", _cfg_text("soam.aprs2.net", lower=False)),
+    ("port", _cfg_int(14580)),
+    ("altitude_source", _cfg_choice("manual", {"manual", "geolocation", "fallback_zero"})),
+    ("beacon_minutes", _cfg_int(10, low=1)),
+    *((flag, lambda value: 1 if bool(value) else 0) for flag in _SAVE_CONFIG_BOOL_FIELDS),
+    ("update_check_minutes", _cfg_int(15, 5, 1440)),
+    ("auto_download_updates", lambda _value: 0),
+    ("install_updates_on_exit", lambda _value: 0),
+    ("message_retry_seconds", _cfg_int(60, 15, 3600)),
+    ("message_retry_attempts", _cfg_int(0, 0, 10)),
+    ("auto_reply_text", _cfg_single_line(240)),
+    ("auto_reply_cooldown_seconds", _cfg_int(300, 30, 86400)),
+)
+
+_SAVE_CONFIG_NORMALIZE_AFTER_LANGUAGE: tuple[tuple[str, Any], ...] = (
+    ("aprs_filter", _cfg_text("", lower=False)),
+    ("map_type", _cfg_text("osm")),
+    ("track_color", _cfg_text("#3ba6ff")),
+    ("track_width", _cfg_int(2)),
+    ("topology_rf_temporary_color", _cfg_text("#00d9ef")),
+    ("topology_rf_temporary_width", _cfg_int(3)),
+    ("topology_rf_mobile_color", _cfg_text("#ff8c3b")),
+    ("topology_rf_mobile_width", _cfg_int(3)),
+    ("topology_rf_mobile_ttl_hours", lambda value: float(value if value not in ("", None) else 3)),
+    ("topology_rf_color", _cfg_text("#ffff00")),
+    ("topology_igate_color", _cfg_text("#ffff00")),
+    ("topology_width", _cfg_int(1)),
+    ("map_brightness", _cfg_int(100)),
+    ("map_zoom_step", lambda value: round(float(value if value not in ("", None) else 0.10), 2)),
+    ("weather_radar_opacity", _cfg_int(55)),
+    ("elevation_threshold", _cfg_int_keep_zero(1000)),
+    ("elevation_slider_max", _cfg_int_keep_zero(3000)),
+    ("elevation_opacity", _cfg_int_keep_zero(55)),
+    # v1.15.0: cor do sombreamento do Relevo com corte.
+    ("elevation_color", lambda value: (lambda c: c if re.fullmatch(r"#[0-9a-f]{6}", c) else "#e0ac3e")(
+        str(value or "#e0ac3e").lower().strip())),
+    ("notification_volume", _cfg_int(0, 0, 100)),
+    ("notification_sound", _cfg_choice("beep", {"beep", "chime", "radio"})),
+    ("message_popup_seconds", _cfg_int(5)),
+    ("resource_cpu_critical_percent", _cfg_int(90)),
+    ("resource_memory_critical_percent", _cfg_int(90)),
+    ("resource_alert_sustain_seconds", _cfg_int(30)),
+    ("resource_alert_cooldown_minutes", _cfg_int(10)),
+    ("app_theme", _cfg_text("dark")),
+    ("units", lambda value: "imperial" if str(value or "").lower().strip() == "imperial" else "metric"),
+    ("messages_font_family", _cfg_text("system")),
+    ("messages_font_size", _cfg_int(12)),
+    ("messages_font_weight", _cfg_text("normal")),
+    ("messages_line_height", _cfg_float(1.35)),
+    ("stations_font_family", _cfg_text("system")),
+    ("stations_font_size", _cfg_int(12)),
+    ("stations_font_weight", _cfg_text("normal")),
+    ("stations_line_height", _cfg_float(1.25)),
+    ("logs_font_family", _cfg_text("consolas")),
+    ("logs_font_size", _cfg_int(12)),
+    ("logs_font_weight", _cfg_text("normal")),
+    ("logs_line_height", _cfg_float(1.30)),
+    ("statistics_font_size", _cfg_int(13)),
+    ("symbol_table", _cfg_one_char("/")),
+    ("symbol", _cfg_one_char(">")),
+    *((field, lambda value: None if value in ("", None) else float(value)) for field in ("latitude", "longitude", "altitude")),
+)
+
+
+def _in_range(low: float, high: float):
+    return lambda value: low <= value <= high
+
+
+def _one_of(allowed: set[Any]):
+    return lambda value: value in allowed
+
+
+def _hex_color(value: Any) -> bool:
+    return bool(_HEX_COLOR.fullmatch(value))
+
+
+_FONT_FAMILIES = {"system", "segoe", "arial", "verdana", "tahoma", "consolas"}
+_FONT_WEIGHTS = {"normal", "bold"}
+
+# (campo, regra, mensagem). Só é checado quando o campo veio no pedido.
+# Salvar preferências não exige uma estação completa: os campos obrigatórios
+# são validados na conexão ao APRS-IS.
+_SAVE_CONFIG_RULES: tuple[tuple[str, Any, str], ...] = (
+    ("ssid", _in_range(0, 15), "SSID deve estar entre 0 e 15."),
+    ("latitude", lambda v: v is None or -90 <= v <= 90, "Latitude inválida."),
+    ("longitude", lambda v: v is None or -180 <= v <= 180, "Longitude inválida."),
+    ("server", bool, "Servidor APRS-IS não pode ficar vazio."),
+    ("port", _in_range(1, 65535), "Porta inválida."),
+    ("map_type", _one_of({"osm", "topo", "light", "dark", "cyclosm", "humanitarian", "osmde", "opnv", "satellite"}), "Tipo de mapa inválido."),
+    ("track_color", _hex_color, "Cor do tracklog inválida."),
+    ("track_width", _in_range(1, 10), "Espessura do tracklog deve estar entre 1 e 10."),
+    ("map_zoom_step", _one_of({0.05, 0.10, 0.25, 0.50, 1.00}), "Step do zoom deve ser 0,05, 0,10, 0,25, 0,50 ou 1,00."),
+    ("topology_rf_temporary_color", _hex_color, "Cor de RF temporário inválida."),
+    ("topology_rf_temporary_width", _in_range(1, 10), "Espessura de RF temporário deve estar entre 1 e 10."),
+    ("topology_rf_mobile_color", _hex_color, "Cor dos enlaces móveis inválida."),
+    ("topology_rf_mobile_width", _in_range(1, 10), "Espessura dos enlaces móveis deve estar entre 1 e 10."),
+    ("topology_rf_mobile_ttl_hours", lambda v: math.isfinite(v) and 0.25 <= v <= 168, "Tempo de vida dos enlaces móveis deve estar entre 0,25 h e 168 h."),
+    ("topology_rf_color", _hex_color, "Cor dos enlaces RF da topologia inválida."),
+    ("topology_igate_color", _hex_color, "Cor dos enlaces IGate da topologia inválida."),
+    ("topology_width", _in_range(1, 10), "Espessura da topologia deve estar entre 1 e 10."),
+    ("map_brightness", _in_range(30, 150), "Brilho do mapa deve estar entre 30% e 150%."),
+    ("weather_radar_opacity", _in_range(10, 100), "Opacidade do radar deve estar entre 10% e 100%."),
+    ("elevation_slider_max", _in_range(100, 9000), "Máximo do slider de relevo deve estar entre 100 m e 9.000 m."),
+    # elevation_threshold é checado à parte (depende de elevation_slider_max), aqui na ordem original.
+    ("elevation_threshold", None, "Cota do relevo deve ficar entre 0 m e o máximo configurado."),
+    ("elevation_opacity", _in_range(10, 100), "Opacidade do relevo deve estar entre 10% e 100%."),
+    ("message_popup_seconds", _in_range(1, 60), "Duração do aviso de mensagem deve estar entre 1 e 60 segundos."),
+    ("resource_cpu_critical_percent", _in_range(70, 100), "Limite crítico de CPU deve estar entre 70% e 100%."),
+    ("resource_memory_critical_percent", _in_range(70, 100), "Limite crítico de memória deve estar entre 70% e 100%."),
+    ("resource_alert_sustain_seconds", _in_range(10, 300), "Persistência do alerta deve estar entre 10 e 300 segundos."),
+    ("resource_alert_cooldown_minutes", _in_range(1, 120), "Cooldown do alerta deve estar entre 1 e 120 minutos."),
+    ("app_theme", _one_of({"dark", "light"}), "Tema da aplicação inválido."),
+    ("language", _one_of({"pt-BR", "en", "es", "fr", "de-DE", "it-IT", "ja-JP", "pl-PL", "nl-NL", "zh-CN", "th-TH"}), "Idioma da aplicação inválido."),
+    ("messages_font_family", _one_of(_FONT_FAMILIES), "Fonte da tela de mensagens inválida."),
+    ("stations_font_family", _one_of(_FONT_FAMILIES), "Fonte da tela de estações inválida."),
+    ("logs_font_family", _one_of(_FONT_FAMILIES), "Fonte da tela de logs inválida."),
+    ("messages_font_weight", _one_of(_FONT_WEIGHTS), "Peso da fonte de mensagens inválido."),
+    ("stations_font_weight", _one_of(_FONT_WEIGHTS), "Peso da fonte de estações inválido."),
+    ("logs_font_weight", _one_of(_FONT_WEIGHTS), "Peso da fonte de logs inválido."),
+    ("messages_font_size", _in_range(10, 20), "Tamanho da fonte de mensagens deve estar entre 10 e 20 px."),
+    ("stations_font_size", _in_range(10, 20), "Tamanho da fonte de estações deve estar entre 10 e 20 px."),
+    ("logs_font_size", _in_range(10, 20), "Tamanho da fonte de logs deve estar entre 10 e 20 px."),
+    ("statistics_font_size", _in_range(11, 20), "Tamanho da fonte de estatísticas deve estar entre 11 e 20 px."),
+    ("messages_line_height", lambda v: 1.0 <= float(v) <= 2.0, "Espaçamento de linha de mensagens deve estar entre 1,0 e 2,0."),
+    ("stations_line_height", lambda v: 1.0 <= float(v) <= 2.0, "Espaçamento de linha de estações deve estar entre 1,0 e 2,0."),
+    ("logs_line_height", lambda v: 1.0 <= float(v) <= 2.0, "Espaçamento de linha de logs deve estar entre 1,0 e 2,0."),
+)
+
+
+def _apply_config_normalizers(merged: dict[str, Any], table: tuple[tuple[str, Any], ...]) -> None:
+    for key, normalize in table:
+        merged[key] = normalize(merged[key])
+
+
+def _check_config_rules(merged: dict[str, Any], provided: set[str]) -> None:
+    for key, rule, message in _SAVE_CONFIG_RULES:
+        if key == "elevation_threshold":
+            if (key in provided or "elevation_slider_max" in provided) and not (
+                    0 <= merged["elevation_threshold"] <= merged["elevation_slider_max"]):
+                raise ValueError(message)
+            continue
+        if key in provided and not rule(merged[key]):
+            raise ValueError(message)
+
+
 def save_config(data: dict[str, Any]) -> dict[str, Any]:
     current = get_config()
     allowed = set(DEFAULT_CONFIG)
@@ -984,167 +1179,11 @@ def save_config(data: dict[str, Any]) -> dict[str, Any]:
     if (merged["callsign"] and merged["callsign"] != str(current.get("callsign") or "").upper().strip()
             and not callsign_rules.is_valid_amateur_callsign(merged["callsign"])):
         raise ValueError(CALLSIGN_INVALID_MESSAGE)
-    merged["ssid"] = int(merged["ssid"] or 0)
-    merged["server"] = str(merged["server"] or "soam.aprs2.net").strip()
-    merged["port"] = int(merged["port"] or 14580)
-    merged["altitude_source"] = str(merged["altitude_source"] or "manual").lower().strip()
-    merged["beacon_minutes"] = max(1, int(merged["beacon_minutes"] or 10))
-    for flag in _SAVE_CONFIG_BOOL_FIELDS:
-        merged[flag] = 1 if bool(merged[flag]) else 0
-    merged["update_check_minutes"] = max(5, min(1440, int(merged["update_check_minutes"] or 15)))
-    merged["auto_download_updates"] = 0
-    merged["install_updates_on_exit"] = 0
-    merged["message_retry_seconds"] = max(15, min(3600, int(merged["message_retry_seconds"] or 60)))
-    merged["message_retry_attempts"] = max(0, min(10, int(merged["message_retry_attempts"] or 0)))
-    merged["auto_reply_text"] = " ".join(str(merged["auto_reply_text"] or "").replace("\r", " ").replace("\n", " ").split())[:240]
-    merged["auto_reply_cooldown_seconds"] = max(30, min(86400, int(merged["auto_reply_cooldown_seconds"] or 300)))
+    _apply_config_normalizers(merged, _SAVE_CONFIG_NORMALIZE_BEFORE_LANGUAGE)
     merged["language"] = str(merged["language"] or os_language.system_language()).strip()
     merged["language_user_set"] = 1 if "language" in provided else int(current.get("language_user_set") or 0)
-    merged["aprs_filter"] = str(merged["aprs_filter"] or "").strip()
-    merged["map_type"] = str(merged["map_type"] or "osm").lower().strip()
-    merged["track_color"] = str(merged["track_color"] or "#3ba6ff").lower().strip()
-    merged["track_width"] = int(merged["track_width"] or 2)
-    merged["topology_rf_temporary_color"] = str(merged["topology_rf_temporary_color"] or "#00d9ef").lower().strip()
-    merged["topology_rf_temporary_width"] = int(merged["topology_rf_temporary_width"] or 3)
-    merged["topology_rf_mobile_color"] = str(merged["topology_rf_mobile_color"] or "#ff8c3b").lower().strip()
-    merged["topology_rf_mobile_width"] = int(merged["topology_rf_mobile_width"] or 3)
-    merged["topology_rf_mobile_ttl_hours"] = float(merged["topology_rf_mobile_ttl_hours"] if merged["topology_rf_mobile_ttl_hours"] not in ("", None) else 3)
-    merged["topology_rf_color"] = str(merged["topology_rf_color"] or "#ffff00").lower().strip()
-    merged["topology_igate_color"] = str(merged["topology_igate_color"] or "#ffff00").lower().strip()
-    merged["topology_width"] = int(merged["topology_width"] or 1)
-    merged["map_brightness"] = int(merged["map_brightness"] or 100)
-    merged["map_zoom_step"] = round(float(merged["map_zoom_step"] if merged["map_zoom_step"] not in ("", None) else 0.10), 2)
-    merged["weather_radar_opacity"] = int(merged["weather_radar_opacity"] or 55)
-    merged["elevation_threshold"] = int(merged["elevation_threshold"] if merged["elevation_threshold"] not in ("", None) else 1000)
-    merged["elevation_slider_max"] = int(merged["elevation_slider_max"] if merged["elevation_slider_max"] not in ("", None) else 3000)
-    merged["elevation_opacity"] = int(merged["elevation_opacity"] if merged["elevation_opacity"] not in ("", None) else 55)
-    # v1.15.0: cor do sombreamento do Relevo com corte.
-    color = str(merged.get("elevation_color") or "#e0ac3e").lower().strip()
-    merged["elevation_color"] = color if re.fullmatch(r"#[0-9a-f]{6}", color) else "#e0ac3e"
-    merged["notification_volume"] = max(0, min(100, int(merged["notification_volume"] or 0)))
-    merged["notification_sound"] = str(merged["notification_sound"] or "beep").lower().strip()
-    if merged["notification_sound"] not in {"beep", "chime", "radio"}:
-        merged["notification_sound"] = "beep"
-    merged["message_popup_seconds"] = int(merged["message_popup_seconds"] or 5)
-    merged["resource_cpu_critical_percent"] = int(merged["resource_cpu_critical_percent"] or 90)
-    merged["resource_memory_critical_percent"] = int(merged["resource_memory_critical_percent"] or 90)
-    merged["resource_alert_sustain_seconds"] = int(merged["resource_alert_sustain_seconds"] or 30)
-    merged["resource_alert_cooldown_minutes"] = int(merged["resource_alert_cooldown_minutes"] or 10)
-    merged["app_theme"] = str(merged["app_theme"] or "dark").lower().strip()
-    merged["units"] = "imperial" if str(merged.get("units") or "").lower().strip() == "imperial" else "metric"
-    merged["messages_font_family"] = str(merged["messages_font_family"] or "system").lower().strip()
-    merged["messages_font_size"] = int(merged["messages_font_size"] or 12)
-    merged["messages_font_weight"] = str(merged["messages_font_weight"] or "normal").lower().strip()
-    merged["messages_line_height"] = float(merged["messages_line_height"] or 1.35)
-    merged["stations_font_family"] = str(merged["stations_font_family"] or "system").lower().strip()
-    merged["stations_font_size"] = int(merged["stations_font_size"] or 12)
-    merged["stations_font_weight"] = str(merged["stations_font_weight"] or "normal").lower().strip()
-    merged["stations_line_height"] = float(merged["stations_line_height"] or 1.25)
-    merged["logs_font_family"] = str(merged["logs_font_family"] or "consolas").lower().strip()
-    merged["logs_font_size"] = int(merged["logs_font_size"] or 12)
-    merged["logs_font_weight"] = str(merged["logs_font_weight"] or "normal").lower().strip()
-    merged["logs_line_height"] = float(merged["logs_line_height"] or 1.30)
-    merged["statistics_font_size"] = int(merged["statistics_font_size"] or 13)
-    merged["symbol_table"] = (str(merged["symbol_table"] or "/")[:1])
-    merged["symbol"] = (str(merged["symbol"] or ">")[:1])
-    for field in ("latitude", "longitude", "altitude"):
-        if merged[field] in ("", None):
-            merged[field] = None
-        else:
-            merged[field] = float(merged[field])
-
-    # Salvar preferências não exige uma estação completa. A validação dos
-    # campos obrigatórios acontece no momento da conexão ao APRS-IS.
-    if "ssid" in provided and not (0 <= merged["ssid"] <= 15):
-        raise ValueError("SSID deve estar entre 0 e 15.")
-    if "latitude" in provided and merged["latitude"] is not None and not (-90 <= merged["latitude"] <= 90):
-        raise ValueError("Latitude inválida.")
-    if "longitude" in provided and merged["longitude"] is not None and not (-180 <= merged["longitude"] <= 180):
-        raise ValueError("Longitude inválida.")
-    if "server" in provided and not merged["server"]:
-        raise ValueError("Servidor APRS-IS não pode ficar vazio.")
-    if "port" in provided and not (1 <= merged["port"] <= 65535):
-        raise ValueError("Porta inválida.")
-    if merged["altitude_source"] not in {"manual", "geolocation", "fallback_zero"}:
-        merged["altitude_source"] = "manual"
-    if "map_type" in provided and merged["map_type"] not in {"osm", "topo", "light", "dark", "cyclosm", "humanitarian", "osmde", "opnv", "satellite"}:
-        raise ValueError("Tipo de mapa inválido.")
-    if "track_color" in provided and not re.fullmatch(r"#[0-9a-fA-F]{6}", merged["track_color"]):
-        raise ValueError("Cor do tracklog inválida.")
-    if "track_width" in provided and not (1 <= merged["track_width"] <= 10):
-        raise ValueError("Espessura do tracklog deve estar entre 1 e 10.")
-    if "map_zoom_step" in provided and merged["map_zoom_step"] not in {0.05, 0.10, 0.25, 0.50, 1.00}:
-        raise ValueError("Step do zoom deve ser 0,05, 0,10, 0,25, 0,50 ou 1,00.")
-    if "topology_rf_temporary_color" in provided and not re.fullmatch(r"#[0-9a-fA-F]{6}", merged["topology_rf_temporary_color"]):
-        raise ValueError("Cor de RF temporário inválida.")
-    if "topology_rf_temporary_width" in provided and not (1 <= merged["topology_rf_temporary_width"] <= 10):
-        raise ValueError("Espessura de RF temporário deve estar entre 1 e 10.")
-    if "topology_rf_mobile_color" in provided and not re.fullmatch(r"#[0-9a-fA-F]{6}", merged["topology_rf_mobile_color"]):
-        raise ValueError("Cor dos enlaces móveis inválida.")
-    if "topology_rf_mobile_width" in provided and not (1 <= merged["topology_rf_mobile_width"] <= 10):
-        raise ValueError("Espessura dos enlaces móveis deve estar entre 1 e 10.")
-    if "topology_rf_mobile_ttl_hours" in provided and not (math.isfinite(merged["topology_rf_mobile_ttl_hours"]) and 0.25 <= merged["topology_rf_mobile_ttl_hours"] <= 168):
-        raise ValueError("Tempo de vida dos enlaces móveis deve estar entre 0,25 h e 168 h.")
-    if "topology_rf_color" in provided and not re.fullmatch(r"#[0-9a-fA-F]{6}", merged["topology_rf_color"]):
-        raise ValueError("Cor dos enlaces RF da topologia inválida.")
-    if "topology_igate_color" in provided and not re.fullmatch(r"#[0-9a-fA-F]{6}", merged["topology_igate_color"]):
-        raise ValueError("Cor dos enlaces IGate da topologia inválida.")
-    if "topology_width" in provided and not (1 <= merged["topology_width"] <= 10):
-        raise ValueError("Espessura da topologia deve estar entre 1 e 10.")
-    if "map_brightness" in provided and not (30 <= merged["map_brightness"] <= 150):
-        raise ValueError("Brilho do mapa deve estar entre 30% e 150%.")
-    if "weather_radar_opacity" in provided and not (10 <= merged["weather_radar_opacity"] <= 100):
-        raise ValueError("Opacidade do radar deve estar entre 10% e 100%.")
-    if "elevation_slider_max" in provided and not (100 <= merged["elevation_slider_max"] <= 9000):
-        raise ValueError("Máximo do slider de relevo deve estar entre 100 m e 9.000 m.")
-    if ("elevation_threshold" in provided or "elevation_slider_max" in provided) and not (0 <= merged["elevation_threshold"] <= merged["elevation_slider_max"]):
-        raise ValueError("Cota do relevo deve ficar entre 0 m e o máximo configurado.")
-    if "elevation_opacity" in provided and not (10 <= merged["elevation_opacity"] <= 100):
-        raise ValueError("Opacidade do relevo deve estar entre 10% e 100%.")
-    if "message_popup_seconds" in provided and not (1 <= merged["message_popup_seconds"] <= 60):
-        raise ValueError("Duração do aviso de mensagem deve estar entre 1 e 60 segundos.")
-    if "resource_cpu_critical_percent" in provided and not (70 <= merged["resource_cpu_critical_percent"] <= 100):
-        raise ValueError("Limite crítico de CPU deve estar entre 70% e 100%.")
-    if "resource_memory_critical_percent" in provided and not (70 <= merged["resource_memory_critical_percent"] <= 100):
-        raise ValueError("Limite crítico de memória deve estar entre 70% e 100%.")
-    if "resource_alert_sustain_seconds" in provided and not (10 <= merged["resource_alert_sustain_seconds"] <= 300):
-        raise ValueError("Persistência do alerta deve estar entre 10 e 300 segundos.")
-    if "resource_alert_cooldown_minutes" in provided and not (1 <= merged["resource_alert_cooldown_minutes"] <= 120):
-        raise ValueError("Cooldown do alerta deve estar entre 1 e 120 minutos.")
-
-    if "app_theme" in provided and merged["app_theme"] not in {"dark", "light"}:
-        raise ValueError("Tema da aplicação inválido.")
-    if "language" in provided and merged["language"] not in {"pt-BR", "en", "es", "fr", "de-DE", "it-IT", "ja-JP", "pl-PL", "nl-NL", "zh-CN", "th-TH"}:
-        raise ValueError("Idioma da aplicação inválido.")
-
-    allowed_fonts = {"system", "segoe", "arial", "verdana", "tahoma", "consolas"}
-    if "messages_font_family" in provided and merged["messages_font_family"] not in allowed_fonts:
-        raise ValueError("Fonte da tela de mensagens inválida.")
-    if "stations_font_family" in provided and merged["stations_font_family"] not in allowed_fonts:
-        raise ValueError("Fonte da tela de estações inválida.")
-    if "logs_font_family" in provided and merged["logs_font_family"] not in allowed_fonts:
-        raise ValueError("Fonte da tela de logs inválida.")
-    if "messages_font_weight" in provided and merged["messages_font_weight"] not in {"normal", "bold"}:
-        raise ValueError("Peso da fonte de mensagens inválido.")
-    if "stations_font_weight" in provided and merged["stations_font_weight"] not in {"normal", "bold"}:
-        raise ValueError("Peso da fonte de estações inválido.")
-    if "logs_font_weight" in provided and merged["logs_font_weight"] not in {"normal", "bold"}:
-        raise ValueError("Peso da fonte de logs inválido.")
-    if "messages_font_size" in provided and not (10 <= merged["messages_font_size"] <= 20):
-        raise ValueError("Tamanho da fonte de mensagens deve estar entre 10 e 20 px.")
-    if "stations_font_size" in provided and not (10 <= merged["stations_font_size"] <= 20):
-        raise ValueError("Tamanho da fonte de estações deve estar entre 10 e 20 px.")
-    if "logs_font_size" in provided and not (10 <= merged["logs_font_size"] <= 20):
-        raise ValueError("Tamanho da fonte de logs deve estar entre 10 e 20 px.")
-    if "statistics_font_size" in provided and not (11 <= merged["statistics_font_size"] <= 20):
-        raise ValueError("Tamanho da fonte de estatísticas deve estar entre 11 e 20 px.")
-    for key, label in (
-        ("messages_line_height", "mensagens"),
-        ("stations_line_height", "estações"),
-        ("logs_line_height", "logs"),
-    ):
-        if key in provided and not (1.0 <= float(merged[key]) <= 2.0):
-            raise ValueError(f"Espaçamento de linha de {label} deve estar entre 1,0 e 2,0.")
+    _apply_config_normalizers(merged, _SAVE_CONFIG_NORMALIZE_AFTER_LANGUAGE)
+    _check_config_rules(merged, provided)
 
     # v2.0.7
     for key in ("db_backup_enabled", "desktop_notifications", "onboarding_done", "gps_enabled", "smartbeacon_enabled"):

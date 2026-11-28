@@ -5,7 +5,7 @@
 | 1 | prune | Remover imports e variáveis sem uso | 🟢 | low | applied |
 | 2 | standardize | Tirar declarações global sem atribuição nos launchers | 🟢 | low | applied |
 | 3 | simplify | save_config: 15 normalizações booleanas idênticas viram um laço | 🟢 | low | applied |
-| 4 | restructure | save_config: separar normalização de cores, larguras e limites | 🟢 | medium | proposed |
+| 4 | restructure | save_config: separar normalização de cores, larguras e limites | 🟢 | medium | applied |
 | 5 | restructure | Quebrar _route_records_uncached e _build_route_graph_uncached | 🟡 | high | proposed |
 | 6 | restructure | Quebrar normalize_tnc_config e probe_transport | 🟡 | medium | proposed |
 | 7 | restructure | Quebrar APRSService.retry_message, _handle_message e queue_message_parts | 🟡 | medium | proposed |
