@@ -151,7 +151,7 @@ def test_v1421_processing_overlay_is_delayed_and_concurrency_safe():
 def test_v1421_statistics_load_rf_records_independently():
     app = read("pt2vhf_aprs/static/js/app.js")
     web_source = read("pt2vhf_aprs/web.py")
-    db_source = read("pt2vhf_aprs/database.py")
+    db_source = read("pt2vhf_aprs/database.py") + read("pt2vhf_aprs/db_statistics.py")
 
     assert "rf_route_records_deferred" in db_source
     assert "include_routes: bool = True" in db_source

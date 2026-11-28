@@ -80,7 +80,7 @@ def test_v1811_aprs_service_tags_rf_ingress_explicitly():
 
 
 def test_v1811_statistics_expose_rf_and_aprsis_columns_and_summary():
-    db_source = read("pt2vhf_aprs/database.py")
+    db_source = read("pt2vhf_aprs/database.py") + read("pt2vhf_aprs/db_statistics.py")
     js = read("pt2vhf_aprs/static/js/app.js")
     web = read("pt2vhf_aprs/web.py")
     assert "AS rf_packets" in db_source
