@@ -633,27 +633,28 @@ def _route_graph(hours: float = 0):
                 event.set()
 
 
-def _build_route_graph_uncached(hours: float = 0):
-    try:
-        hours = float(hours or 0)
-    except (TypeError, ValueError):
-        hours = 0.0
-    hours = max(0.25, min(hours, 24 * 30)) if hours > 0 else 0.0
-    graph: dict[str, dict[str, dict[str, Any]]] = {}
-    positions: dict[str, tuple[float, float]] = {}
-    position_seen: dict[str, float] = {}
-    merged: dict[tuple[str, str], dict[str, Any]] = {}
+def _rf_evidence_from_counts(direct_count: int, inferred_count: int) -> str:
+    return (
+        "direct" if direct_count > 0 and inferred_count <= 0 else
+        "inferred" if inferred_count > 0 and direct_count <= 0 else
+        "legacy"
+    )
 
+
+def _route_graph_cutoff(hours: float) -> str:
+    return (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
+
+
+def _route_graph_event_rows(hours: float):
+    """Lê topology_events do período. Devolve None se o banco ainda é do modelo antigo."""
     params: list[Any] = []
     where = "WHERE te.kind='rf'"
     if hours > 0:
-        cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
         where += " AND te.timestamp>=?"
-        params.append(cutoff)
-
+        params.append(_route_graph_cutoff(hours))
     try:
         with db.connection() as conn:
-            rows = conn.execute(
+            return conn.execute(
                 f"""SELECT te.id,te.timestamp,te.source,te.target,te.medium,
                            te.evidence_level,te.source_lat,te.source_lon,
                            te.target_lat,te.target_lon,te.raw,te.rx_fingerprint,
@@ -670,94 +671,94 @@ def _build_route_graph_uncached(hours: float = 0):
         # O fallback conserva o comportamento legado sem afetar bancos já
         # migrados para o modelo espaço-temporal.
         if "no such table" in str(exc).lower() or "no such column" in str(exc).lower():
-            return _original_route_graph(hours)
+            return None
         raise
 
-    # Mesmo que topology_events esteja vazio, continue para o fallback de
-    # topology_edges abaixo. Isso mantém enlaces históricos legados no período
-    # Completo sem depender de uma migração perfeita dos eventos detalhados.
-    for row in rows:
-        source = db._rf_route_callsign(row["source"])
-        target = db._rf_route_callsign(row["target"])
-        if not source or not target or source == target:
-            continue
-        if not (
-            db._valid_geo_position(row["source_lat"], row["source_lon"])
-            and db._valid_geo_position(row["target_lat"], row["target_lon"])
-        ):
-            continue
-        when = _parse_dt(row["timestamp"])
-        if when is None:
-            continue
-        epoch = when.timestamp()
-        a, b = sorted((source, target))
-        if source == a:
-            a_lat, a_lon = float(row["source_lat"]), float(row["source_lon"])
-            b_lat, b_lon = float(row["target_lat"]), float(row["target_lon"])
-        else:
-            a_lat, a_lon = float(row["target_lat"]), float(row["target_lon"])
-            b_lat, b_lon = float(row["source_lat"]), float(row["source_lon"])
 
-        level = str(row["evidence_level"] or "").lower().strip()
-        if level not in {"direct", "inferred", "legacy"}:
-            direct = int(row["rf_transport_count"] or 0)
-            inferred = int(row["rf_path_count"] or 0)
-            level = (
-                "direct" if direct > 0 and inferred <= 0 else
-                "inferred" if inferred > 0 and direct <= 0 else
-                "legacy"
-            )
+def _route_graph_event_from_row(row):
+    """Converte uma linha de topology_events em ((a, b), evento), com a < b. None se inválida."""
+    source = db._rf_route_callsign(row["source"])
+    target = db._rf_route_callsign(row["target"])
+    if not source or not target or source == target:
+        return None
+    if not (
+        db._valid_geo_position(row["source_lat"], row["source_lon"])
+        and db._valid_geo_position(row["target_lat"], row["target_lon"])
+    ):
+        return None
+    when = _parse_dt(row["timestamp"])
+    if when is None:
+        return None
+    a, b = sorted((source, target))
+    if source == a:
+        a_lat, a_lon = float(row["source_lat"]), float(row["source_lon"])
+        b_lat, b_lon = float(row["target_lat"]), float(row["target_lon"])
+    else:
+        a_lat, a_lon = float(row["target_lat"]), float(row["target_lon"])
+        b_lat, b_lon = float(row["source_lat"]), float(row["source_lon"])
 
-        event = {
-            "id": int(row["id"]),
-            "timestamp": str(row["timestamp"] or ""),
-            "_epoch": epoch,
-            "a_lat": a_lat,
-            "a_lon": a_lon,
-            "b_lat": b_lat,
-            "b_lon": b_lon,
-            "distance_km": round(db.haversine_km(a_lat, a_lon, b_lat, b_lon), 3),
-            "evidence_level": level,
-            "medium": str(row["medium"] or ""),
-            "raw": str(row["raw"] or ""),
-            "rx_fingerprint": str(row["rx_fingerprint"] or ""),
-        }
-        item = merged.setdefault((a, b), {
-            "a": a,
-            "b": b,
-            "packet_count": 0,
-            "first_seen": event["timestamp"],
-            "last_seen": event["timestamp"],
-            "distance_km": event["distance_km"],
-            "classification_source": "RF observado",
-            "rf_transport_count": 0,
-            "rf_path_count": 0,
-            "events": [],
-        })
-        item["events"].append(event)
-        item["packet_count"] = int(item["packet_count"]) + 1
-        item["first_seen"] = min(str(item["first_seen"]), event["timestamp"])
-        item["last_seen"] = max(str(item["last_seen"]), event["timestamp"])
-        item["distance_km"] = event["distance_km"]
-        if level == "direct":
-            item["rf_transport_count"] = int(item["rf_transport_count"]) + 1
-        elif level == "inferred":
-            item["rf_path_count"] = int(item["rf_path_count"]) + 1
+    level = str(row["evidence_level"] or "").lower().strip()
+    if level not in {"direct", "inferred", "legacy"}:
+        level = _rf_evidence_from_counts(int(row["rf_transport_count"] or 0), int(row["rf_path_count"] or 0))
 
-        for call, lat, lon in ((a, a_lat, a_lon), (b, b_lat, b_lon)):
-            if epoch >= position_seen.get(call, float("-inf")):
-                positions[call] = (lat, lon)
-                position_seen[call] = epoch
+    return (a, b), {
+        "id": int(row["id"]),
+        "timestamp": str(row["timestamp"] or ""),
+        "_epoch": when.timestamp(),
+        "a_lat": a_lat,
+        "a_lon": a_lon,
+        "b_lat": b_lat,
+        "b_lon": b_lon,
+        "distance_km": round(db.haversine_km(a_lat, a_lon, b_lat, b_lon), 3),
+        "evidence_level": level,
+        "medium": str(row["medium"] or ""),
+        "raw": str(row["raw"] or ""),
+        "rx_fingerprint": str(row["rx_fingerprint"] or ""),
+    }
 
-    # v1.14.22: preserve historical RF edges that predate detailed
-    # topology_events or whose event geometry could not be backfilled. Without
-    # this bridge, a valid old link can disappear from full-history reachability.
+
+def _merge_route_graph_event(merged, positions, position_seen, pair, event) -> None:
+    a, b = pair
+    item = merged.setdefault(pair, {
+        "a": a,
+        "b": b,
+        "packet_count": 0,
+        "first_seen": event["timestamp"],
+        "last_seen": event["timestamp"],
+        "distance_km": event["distance_km"],
+        "classification_source": "RF observado",
+        "rf_transport_count": 0,
+        "rf_path_count": 0,
+        "events": [],
+    })
+    item["events"].append(event)
+    item["packet_count"] = int(item["packet_count"]) + 1
+    item["first_seen"] = min(str(item["first_seen"]), event["timestamp"])
+    item["last_seen"] = max(str(item["last_seen"]), event["timestamp"])
+    item["distance_km"] = event["distance_km"]
+    if event["evidence_level"] == "direct":
+        item["rf_transport_count"] = int(item["rf_transport_count"]) + 1
+    elif event["evidence_level"] == "inferred":
+        item["rf_path_count"] = int(item["rf_path_count"]) + 1
+
+    epoch = event["_epoch"]
+    for call, lat, lon in ((a, event["a_lat"], event["a_lon"]), (b, event["b_lat"], event["b_lon"])):
+        if epoch >= position_seen.get(call, float("-inf")):
+            positions[call] = (lat, lon)
+            position_seen[call] = epoch
+
+
+def _add_legacy_route_graph_edges(merged, positions, hours: float) -> None:
+    """v1.14.22: preserva enlaces RF históricos sem topology_events detalhados.
+
+    Enlaces anteriores aos eventos, ou cuja geometria não pôde ser reconstruída,
+    sumiriam da alcançabilidade do histórico completo sem esta ponte.
+    """
     fallback_params: list[Any] = []
     fallback_where = "WHERE e.kind='rf'"
     if hours > 0:
-        cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
         fallback_where += " AND e.last_seen>=?"
-        fallback_params.append(cutoff)
+        fallback_params.append(_route_graph_cutoff(hours))
 
     with db.connection() as conn:
         legacy_rows = conn.execute(
@@ -786,27 +787,18 @@ def _build_route_graph_uncached(hours: float = 0):
 
             direct_count = int(row["rf_transport_count"] or 0)
             inferred_count = int(row["rf_path_count"] or 0)
-            level = (
-                "direct" if direct_count > 0 and inferred_count <= 0 else
-                "inferred" if inferred_count > 0 and direct_count <= 0 else
-                "legacy"
-            )
-            if source == a:
-                a_pos, b_pos = source_pos, target_pos
-            else:
-                a_pos, b_pos = target_pos, source_pos
+            a_pos, b_pos = (source_pos, target_pos) if source == a else (target_pos, source_pos)
             when = _parse_dt(observed_at)
-            epoch = when.timestamp() if when is not None else 0.0
             event = {
                 "id": 0,
                 "timestamp": observed_at,
-                "_epoch": epoch,
+                "_epoch": when.timestamp() if when is not None else 0.0,
                 "a_lat": a_pos[0],
                 "a_lon": a_pos[1],
                 "b_lat": b_pos[0],
                 "b_lon": b_pos[1],
                 "distance_km": round(db.haversine_km(*a_pos, *b_pos), 3),
-                "evidence_level": level,
+                "evidence_level": _rf_evidence_from_counts(direct_count, inferred_count),
                 "medium": "RF" if direct_count > 0 else "",
                 "raw": "",
                 "rx_fingerprint": "",
@@ -827,6 +819,32 @@ def _build_route_graph_uncached(hours: float = 0):
             }
             positions[source] = source_pos
             positions[target] = target_pos
+
+
+def _build_route_graph_uncached(hours: float = 0):
+    try:
+        hours = float(hours or 0)
+    except (TypeError, ValueError):
+        hours = 0.0
+    hours = max(0.25, min(hours, 24 * 30)) if hours > 0 else 0.0
+    graph: dict[str, dict[str, dict[str, Any]]] = {}
+    positions: dict[str, tuple[float, float]] = {}
+    position_seen: dict[str, float] = {}
+    merged: dict[tuple[str, str], dict[str, Any]] = {}
+
+    rows = _route_graph_event_rows(hours)
+    if rows is None:
+        return _original_route_graph(hours)
+
+    # Mesmo que topology_events esteja vazio, continue para o fallback de
+    # topology_edges abaixo. Isso mantém enlaces históricos legados no período
+    # Completo sem depender de uma migração perfeita dos eventos detalhados.
+    for row in rows:
+        parsed = _route_graph_event_from_row(row)
+        if parsed is not None:
+            _merge_route_graph_event(merged, positions, position_seen, *parsed)
+
+    _add_legacy_route_graph_edges(merged, positions, hours)
 
     for (a, b), edge in merged.items():
         edge["events"].sort(key=lambda event: (float(event.get("_epoch") or 0.0), int(event.get("id") or 0)))
@@ -1300,6 +1318,249 @@ def _record_progress(callback, phase: str, percent: float, completed: int = 0, t
         pass
 
 
+_RF_RECORD_CANCELLED = "Cálculo de Recordes RF cancelado."
+
+
+def _record_cancelled(cancel_check) -> bool:
+    return bool(cancel_check and cancel_check())
+
+
+def _index_record_edges(graph, nodes, progress_callback, cancel_check):
+    """Amostra cada aresta uma única vez.
+
+    Esse cache local elimina a repetição de ordenação/amostragem dentro de
+    milhares de caminhos candidatos. Devolve (eventos por par, arestas elegíveis).
+    """
+    edge_events: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    eligible_edges = 0
+    unique_edges = {
+        _record_edge_key(a, b): edge
+        for a, neighbors in graph.items()
+        for b, edge in neighbors.items()
+        if a < b
+    }
+    total_edges = max(1, len(unique_edges))
+    for index, (pair, edge) in enumerate(unique_edges.items(), start=1):
+        if index % 16 == 0 and _record_cancelled(cancel_check):
+            raise RuntimeError(_RF_RECORD_CANCELLED)
+        if _record_edge_allowed(edge):
+            reps = _record_event_representatives(edge)
+            if reps:
+                edge_events[pair] = reps
+                eligible_edges += 1
+        if index == total_edges or index % 25 == 0:
+            _record_progress(
+                progress_callback,
+                "indexing",
+                5.0 + 15.0 * index / total_edges,
+                index,
+                total_edges,
+                message=f"Indexando enlaces RF: {index} de {total_edges}",
+                nodes=len(nodes),
+                edges=eligible_edges,
+            )
+    return edge_events, eligible_edges
+
+
+def _record_seed_states(source, graph, edge_events, expansion_limit):
+    """Primeiro hop: cria poucos estados espacialmente diversos por vizinho.
+
+    Cada estado é (nós, eventos, score, newest_epoch). Mais recente primeiro;
+    o beam por posição reduz estados redundantes.
+    """
+    queue: list[tuple[tuple[str, ...], tuple[dict[str, Any], ...], float, float]] = []
+    for nxt, edge in graph.get(source, {}).items():
+        reps = edge_events.get(_record_edge_key(source, nxt))
+        if not reps:
+            continue
+        for event in reps:
+            target_pos = _event_position(nxt, edge, event)
+            source_pos = _event_position(source, edge, event)
+            if target_pos is None or source_pos is None:
+                continue
+            queue.append(((source, nxt), (event,), 0.0, float(_event_epoch(event) or 0.0)))
+    queue.sort(key=lambda item: item[3], reverse=True)
+    if len(queue) > expansion_limit:
+        queue = queue[:expansion_limit]
+    return queue
+
+
+def _record_candidate_rank(hops, ranking_distance, observations, score, newest_epoch):
+    """Critério para escolher o melhor caminho de um mesmo par de estações."""
+    return (
+        1 if int(hops) > 1 else 0,
+        float(ranking_distance),
+        int(observations),
+        -float(score),
+        float(newest_epoch),
+    )
+
+
+def _record_candidate(path, chosen_events, score, newest_epoch, source_pos, target_pos, graph, metric):
+    direct_distance = db.haversine_km(*source_pos, *target_pos)
+    if metric == "path":
+        chain_distance = _record_chain_distance(path, chosen_events, graph)
+        ranking_distance = chain_distance if chain_distance is not None else direct_distance
+    else:
+        ranking_distance = direct_distance
+    observations = sum(
+        int(graph.get(a, {}).get(b, {}).get("packet_count") or 0)
+        for a, b in zip(path, path[1:])
+    )
+    return {
+        "path": path,
+        "events": chosen_events,
+        "direct_distance_km": direct_distance,
+        "ranking_distance_km": ranking_distance,
+        "observations": observations,
+        "hops": len(path) - 1,
+        "score": score,
+        "newest_epoch": newest_epoch,
+    }
+
+
+def _keep_best_record(best_by_pair, pair, candidate) -> None:
+    previous = best_by_pair.get(pair)
+    if previous is None:
+        best_by_pair[pair] = candidate
+        return
+    previous_rank = _record_candidate_rank(
+        previous["hops"], previous["ranking_distance_km"], previous["observations"],
+        previous["score"], previous["newest_epoch"],
+    )
+    candidate_rank = _record_candidate_rank(
+        candidate["hops"], candidate["ranking_distance_km"], candidate["observations"],
+        candidate["score"], candidate["newest_epoch"],
+    )
+    if candidate_rank > previous_rank:
+        best_by_pair[pair] = candidate
+
+
+def _expand_record_state(state, graph, edge_events, state_buckets, queue, expansions, expansion_limit):
+    """Estende um caminho por mais um hop compatível. Devolve o novo total de expansões."""
+    path, chosen_events, score, newest_epoch = state
+    node = path[-1]
+    hops = len(path) - 1
+    previous_edge = graph.get(path[-2], {}).get(node)
+    previous_pos = _event_position(node, previous_edge, chosen_events[-1]) if previous_edge else None
+    if previous_pos is None:
+        return expansions
+
+    for nxt, next_edge in graph.get(node, {}).items():
+        if nxt in path:
+            continue
+        reps = edge_events.get(_record_edge_key(node, nxt))
+        if not reps:
+            continue
+
+        compatible: list[tuple[float, float, dict[str, Any], tuple[float, float]]] = []
+        for event in reps:
+            current_pos = _event_position(node, next_edge, event)
+            next_pos = _event_position(nxt, next_edge, event)
+            if current_pos is None or next_pos is None:
+                continue
+            mismatch = db.haversine_km(*previous_pos, *current_pos)
+            if mismatch > SHARED_NODE_COMPATIBILITY_KM:
+                continue
+            epoch = float(_event_epoch(event) or 0.0)
+            compatible.append((mismatch, -epoch, event, next_pos))
+
+        # Por estado anterior bastam as melhores transições. A
+        # diversidade geográfica é preservada pelo bin da posição no
+        # próximo nó e por RF_RECORD_STATE_BEAM.
+        compatible.sort(key=lambda item: (item[0], item[1]))
+        for mismatch, _neg_epoch, event, next_pos in compatible[:3]:
+            next_hops = hops + 1
+            state_key = (nxt, next_hops, node, _record_position_bin(next_pos))
+            bucket = state_buckets.setdefault(state_key, [])
+            next_score = score + mismatch
+            next_newest = max(newest_epoch, float(_event_epoch(event) or 0.0))
+            dominance = (next_score, -next_newest)
+            if any(existing <= dominance for existing in bucket):
+                continue
+            bucket.append(dominance)
+            bucket.sort()
+            if len(bucket) > RF_RECORD_STATE_BEAM:
+                del bucket[RF_RECORD_STATE_BEAM:]
+            if dominance not in bucket:
+                continue
+            queue.append((path + (nxt,), chosen_events + (event,), next_score, next_newest))
+            expansions += 1
+            if expansions >= expansion_limit:
+                return expansions
+    return expansions
+
+
+def _search_records_from_source(source, graph, positions, edge_events, best_by_pair, *,
+                                expansion_limit, hop_limit, metric, cancel_check) -> int:
+    """Busca em feixe a partir de uma estação. Devolve quantos candidatos avaliou."""
+    queue = _record_seed_states(source, graph, edge_events, expansion_limit)
+    state_buckets: dict[tuple[str, int, str, tuple[int, int]], list[tuple[float, float]]] = {}
+    expansions = 0
+    candidates = 0
+    cursor = 0
+    while cursor < len(queue) and expansions < expansion_limit:
+        if cursor % 24 == 0 and _record_cancelled(cancel_check):
+            raise RuntimeError(_RF_RECORD_CANCELLED)
+        path, chosen_events, score, newest_epoch = queue[cursor]
+        cursor += 1
+        hops = len(path) - 1
+        if hops <= 0:
+            continue
+
+        first_edge = graph.get(path[0], {}).get(path[1])
+        last_edge = graph.get(path[-2], {}).get(path[-1])
+        source_pos = _event_position(path[0], first_edge, chosen_events[0]) if first_edge else None
+        target_pos = _event_position(path[-1], last_edge, chosen_events[-1]) if last_edge else None
+
+        if path[-1] in positions and source < path[-1] and source_pos is not None and target_pos is not None:
+            candidate = _record_candidate(path, chosen_events, score, newest_epoch, source_pos, target_pos, graph, metric)
+            _keep_best_record(best_by_pair, tuple(sorted((source, path[-1]))), candidate)
+            candidates += 1
+
+        if hops >= hop_limit:
+            continue
+        expansions = _expand_record_state(
+            queue[cursor - 1], graph, edge_events, state_buckets, queue, expansions, expansion_limit,
+        )
+    return candidates
+
+
+def _record_payloads(best_by_pair, graph, positions, metric, route_limit, cancel_check):
+    ordered = sorted(
+        best_by_pair.values(),
+        key=lambda item: (
+            float(item["ranking_distance_km"]),
+            1 if int(item["hops"]) > 1 else 0,
+            int(item["observations"]),
+            -int(item["hops"]),
+            float(item["newest_epoch"]),
+        ),
+        reverse=True,
+    )
+    result: list[dict[str, Any]] = []
+    for candidate in ordered:
+        if _record_cancelled(cancel_check):
+            raise RuntimeError(_RF_RECORD_CANCELLED)
+        payload = _route_payload(
+            list(candidate["path"]),
+            graph,
+            positions,
+            refine_inferred=False,
+            selected_events_override=list(candidate["events"]),
+        )
+        if not payload:
+            continue
+        payload["ranking_scope"] = "rf_reachability"
+        payload["ranking_metric"] = metric
+        payload["multihop"] = int(payload.get("hops") or 0) > 1
+        payload["rank"] = len(result) + 1
+        result.append(payload)
+        if len(result) >= route_limit:
+            break
+    return result
+
+
 def _route_records_uncached(
     hours: float = 0,
     limit: int = 10,
@@ -1326,192 +1587,27 @@ def _route_records_uncached(
     expansion_limit = max(250, min(int(beam_width or 500) * 3, RF_RECORD_MAX_EXPANSIONS_PER_SOURCE))
     deadline = started + float(deadline_seconds) if deadline_seconds and float(deadline_seconds) > 0 else None
 
-    # Amostra cada aresta uma única vez. Esse cache local elimina a repetição de
-    # ordenação/amostragem dentro de milhares de caminhos candidatos.
-    edge_events: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    eligible_edges = 0
-    unique_edges = {
-        _record_edge_key(a, b): edge
-        for a, neighbors in graph.items()
-        for b, edge in neighbors.items()
-        if a < b
-    }
-    total_edges = max(1, len(unique_edges))
-    for index, (pair, edge) in enumerate(unique_edges.items(), start=1):
-        if cancel_check and index % 16 == 0 and cancel_check():
-            raise RuntimeError("Cálculo de Recordes RF cancelado.")
-        if _record_edge_allowed(edge):
-            reps = _record_event_representatives(edge)
-            if reps:
-                edge_events[pair] = reps
-                eligible_edges += 1
-        if index == total_edges or index % 25 == 0:
-            _record_progress(
-                progress_callback,
-                "indexing",
-                5.0 + 15.0 * index / total_edges,
-                index,
-                total_edges,
-                message=f"Indexando enlaces RF: {index} de {total_edges}",
-                nodes=len(nodes),
-                edges=eligible_edges,
-            )
+    edge_events, eligible_edges = _index_record_edges(graph, nodes, progress_callback, cancel_check)
 
     best_by_pair: dict[tuple[str, str], dict[str, Any]] = {}
     total_sources = len(nodes)
     total_candidates = 0
 
     for source_index, source in enumerate(nodes, start=1):
-        if cancel_check and cancel_check():
-            raise RuntimeError("Cálculo de Recordes RF cancelado.")
+        if _record_cancelled(cancel_check):
+            raise RuntimeError(_RF_RECORD_CANCELLED)
         if deadline is not None and time.monotonic() >= deadline:
             raise TimeoutError("Cálculo de Recordes RF excedeu o orçamento interno de tempo.")
-
-        # Estado incremental:
-        # nodes, events, score, newest_epoch.
-        queue: list[tuple[tuple[str, ...], tuple[dict[str, Any], ...], float, float]] = []
-        state_buckets: dict[tuple[str, int, str, tuple[int, int]], list[tuple[float, float]]] = {}
-        expansions = 0
-
-        # Primeiro hop: cria poucos estados espacialmente diversos por vizinho.
-        for nxt, edge in graph.get(source, {}).items():
-            pair_key = _record_edge_key(source, nxt)
-            reps = edge_events.get(pair_key)
-            if not reps:
-                continue
-            for event in reps:
-                target_pos = _event_position(nxt, edge, event)
-                source_pos = _event_position(source, edge, event)
-                if target_pos is None or source_pos is None:
-                    continue
-                queue.append(((source, nxt), (event,), 0.0, float(_event_epoch(event) or 0.0)))
-
-        # Mais recente primeiro; o beam por posição reduz estados redundantes.
-        queue.sort(key=lambda item: item[3], reverse=True)
-        if len(queue) > expansion_limit:
-            queue = queue[:expansion_limit]
-
-        cursor = 0
-        while cursor < len(queue) and expansions < expansion_limit:
-            if cancel_check and cursor % 24 == 0 and cancel_check():
-                raise RuntimeError("Cálculo de Recordes RF cancelado.")
-            path, chosen_events, score, newest_epoch = queue[cursor]
-            cursor += 1
-            node = path[-1]
-            hops = len(path) - 1
-            if hops <= 0:
-                continue
-
-            first_edge = graph.get(path[0], {}).get(path[1])
-            last_edge = graph.get(path[-2], {}).get(path[-1])
-            source_pos = _event_position(path[0], first_edge, chosen_events[0]) if first_edge else None
-            target_pos = _event_position(path[-1], last_edge, chosen_events[-1]) if last_edge else None
-
-            if path[-1] in positions and source < path[-1] and source_pos is not None and target_pos is not None:
-                pair = tuple(sorted((source, path[-1])))
-                direct_distance = db.haversine_km(*source_pos, *target_pos)
-                if metric == "path":
-                    chain_distance = _record_chain_distance(path, chosen_events, graph)
-                    ranking_distance = chain_distance if chain_distance is not None else direct_distance
-                else:
-                    ranking_distance = direct_distance
-                observations = sum(
-                    int(graph.get(a, {}).get(b, {}).get("packet_count") or 0)
-                    for a, b in zip(path, path[1:])
-                )
-                candidate = {
-                    "path": path,
-                    "events": chosen_events,
-                    "direct_distance_km": direct_distance,
-                    "ranking_distance_km": ranking_distance,
-                    "observations": observations,
-                    "hops": hops,
-                    "score": score,
-                    "newest_epoch": newest_epoch,
-                }
-                previous = best_by_pair.get(pair)
-                if previous is None:
-                    best_by_pair[pair] = candidate
-                else:
-                    previous_score = (
-                        1 if int(previous["hops"]) > 1 else 0,
-                        float(previous["ranking_distance_km"]),
-                        int(previous["observations"]),
-                        -float(previous["score"]),
-                        float(previous["newest_epoch"]),
-                    )
-                    candidate_score = (
-                        1 if hops > 1 else 0,
-                        float(ranking_distance),
-                        int(observations),
-                        -float(score),
-                        float(newest_epoch),
-                    )
-                    if candidate_score > previous_score:
-                        best_by_pair[pair] = candidate
-                total_candidates += 1
-
-            if hops >= hop_limit:
-                continue
-
-            previous_edge = graph.get(path[-2], {}).get(node)
-            previous_event = chosen_events[-1]
-            previous_pos = _event_position(node, previous_edge, previous_event) if previous_edge else None
-            if previous_pos is None:
-                continue
-
-            for nxt, next_edge in graph.get(node, {}).items():
-                if nxt in path:
-                    continue
-                reps = edge_events.get(_record_edge_key(node, nxt))
-                if not reps:
-                    continue
-
-                compatible: list[tuple[float, float, dict[str, Any], tuple[float, float]]] = []
-                for event in reps:
-                    current_pos = _event_position(node, next_edge, event)
-                    next_pos = _event_position(nxt, next_edge, event)
-                    if current_pos is None or next_pos is None:
-                        continue
-                    mismatch = db.haversine_km(*previous_pos, *current_pos)
-                    if mismatch > SHARED_NODE_COMPATIBILITY_KM:
-                        continue
-                    epoch = float(_event_epoch(event) or 0.0)
-                    compatible.append((mismatch, -epoch, event, next_pos))
-
-                # Por estado anterior bastam as melhores transições. A
-                # diversidade geográfica é preservada pelo bin da posição no
-                # próximo nó e por RF_RECORD_STATE_BEAM.
-                compatible.sort(key=lambda item: (item[0], item[1]))
-                for mismatch, _neg_epoch, event, next_pos in compatible[:3]:
-                    next_hops = hops + 1
-                    state_key = (nxt, next_hops, node, _record_position_bin(next_pos))
-                    bucket = state_buckets.setdefault(state_key, [])
-                    next_score = score + mismatch
-                    next_newest = max(newest_epoch, float(_event_epoch(event) or 0.0))
-                    dominance = (next_score, -next_newest)
-                    if any(existing <= dominance for existing in bucket):
-                        continue
-                    bucket.append(dominance)
-                    bucket.sort()
-                    if len(bucket) > RF_RECORD_STATE_BEAM:
-                        del bucket[RF_RECORD_STATE_BEAM:]
-                    if dominance not in bucket:
-                        continue
-                    queue.append((path + (nxt,), chosen_events + (event,), next_score, next_newest))
-                    expansions += 1
-                    if expansions >= expansion_limit:
-                        break
-                if expansions >= expansion_limit:
-                    break
-
-        if cancel_check and cancel_check():
-            raise RuntimeError("Cálculo de Recordes RF cancelado.")
-        percent = 20.0 + 70.0 * source_index / total_sources
+        total_candidates += _search_records_from_source(
+            source, graph, positions, edge_events, best_by_pair,
+            expansion_limit=expansion_limit, hop_limit=hop_limit, metric=metric, cancel_check=cancel_check,
+        )
+        if _record_cancelled(cancel_check):
+            raise RuntimeError(_RF_RECORD_CANCELLED)
         _record_progress(
             progress_callback,
             "reachability",
-            percent,
+            20.0 + 70.0 * source_index / total_sources,
             source_index,
             total_sources,
             message=f"Calculando alcançabilidade: {source_index} de {total_sources} nós",
@@ -1531,38 +1627,7 @@ def _route_records_uncached(
         candidates=total_candidates,
     )
 
-    ordered = sorted(
-        best_by_pair.values(),
-        key=lambda item: (
-            float(item["ranking_distance_km"]),
-            1 if int(item["hops"]) > 1 else 0,
-            int(item["observations"]),
-            -int(item["hops"]),
-            float(item["newest_epoch"]),
-        ),
-        reverse=True,
-    )
-
-    result: list[dict[str, Any]] = []
-    for candidate in ordered:
-        if cancel_check and cancel_check():
-            raise RuntimeError("Cálculo de Recordes RF cancelado.")
-        payload = _route_payload(
-            list(candidate["path"]),
-            graph,
-            positions,
-            refine_inferred=False,
-            selected_events_override=list(candidate["events"]),
-        )
-        if not payload:
-            continue
-        payload["ranking_scope"] = "rf_reachability"
-        payload["ranking_metric"] = metric
-        payload["multihop"] = int(payload.get("hops") or 0) > 1
-        payload["rank"] = len(result) + 1
-        result.append(payload)
-        if len(result) >= route_limit:
-            break
+    result = _record_payloads(best_by_pair, graph, positions, metric, route_limit, cancel_check)
 
     elapsed_ms = (time.monotonic() - started) * 1000.0
     _record_progress(
