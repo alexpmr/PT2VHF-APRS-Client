@@ -11,7 +11,7 @@ from typing import Any
 
 from flask import jsonify, request
 
-from . import __version__
+from . import __version__, tls
 from . import database as db
 from . import diagnostics as diag
 from .tnc_service import get_tnc_config, probe_transport, service as tnc_service
@@ -180,7 +180,7 @@ def _urlopen(url: str, headers: dict[str, str] | None = None, timeout: float = 8
         url,
         headers={"User-Agent": f"PT2VHF-APRS-Client/{__version__}", "Accept": "*/*", **(headers or {})},
     )
-    with urllib.request.urlopen(req, timeout=timeout) as response:
+    with tls.urlopen(req, timeout=timeout) as response:
         return response.read(2_000_000)
 
 

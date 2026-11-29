@@ -11,7 +11,7 @@ import urllib.request
 from io import BytesIO
 from pathlib import Path
 
-from . import __version__
+from . import __version__, tls
 
 TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 USER_AGENT = "PT2VHF-APRS-Client/%s (+https://www.pt2vhf.com)" % __version__
@@ -28,7 +28,7 @@ def _world_px(lat, lon, z):
 
 def _http_tile(url, timeout=8):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with tls.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
 

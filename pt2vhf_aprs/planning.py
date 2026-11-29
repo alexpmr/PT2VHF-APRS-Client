@@ -19,6 +19,8 @@ import math
 import time
 import urllib.request
 
+from . import tls
+
 
 EARTH_R = 6371000.0
 K_FACTOR = 4 / 3
@@ -163,7 +165,7 @@ def _reason(exc):
 
 def _http_get(url, timeout=20):
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=timeout) as resp:
+    with tls.urlopen(request, timeout=timeout) as resp:
         return resp.read()
 
 

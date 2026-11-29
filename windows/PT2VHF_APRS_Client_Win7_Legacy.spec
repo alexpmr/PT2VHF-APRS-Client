@@ -1,9 +1,13 @@
 # -*- mode: python ; coding: utf-8 -*-
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_submodules, collect_data_files
 
 ROOT = Path(SPECPATH).parent
 hiddenimports = collect_submodules("aprslib")
+# Raízes de CA para o HTTPS (tls.py): sem isso o Python empacotado pode não achar
+# os certificados do sistema (macOS) e falhar com CERTIFICATE_VERIFY_FAILED.
+hiddenimports += ["certifi"]
+certifi_datas = collect_data_files("certifi")
 
 a = Analysis(
     [str(ROOT / "windows_legacy_app.py")],
@@ -15,6 +19,7 @@ a = Analysis(
         (str(ROOT / "pt2vhf_aprs" / "data"), "pt2vhf_aprs/data"),
         (str(ROOT / "VERSION"), "."),
         (str(ROOT / "windows" / "app_icon.ico"), "windows"),
+        *certifi_datas,
     ],
     hiddenimports=hiddenimports,
     hookspath=[],
