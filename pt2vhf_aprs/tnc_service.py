@@ -569,10 +569,8 @@ def get_tnc_config() -> dict[str, Any]:
     return normalize_tnc_config(merged, strict=False)
 
 
-def normalize_tnc_config(payload: dict[str, Any], *, strict: bool = True) -> dict[str, Any]:
-    merged = dict(TNC_DEFAULTS)
-    merged.update(dict(payload or {}))
-
+def _normalize_tnc_transport(merged: dict[str, Any]) -> None:
+    """Transporte (KISS TCP, serial ou AGWPE), perfil do equipamento e endereços."""
     merged["transport"] = str(merged.get("transport") or "tcp").lower().strip()
     if merged["transport"] not in {"tcp", "serial", "agwpe"}:
         raise ValueError("Transporte TNC deve ser KISS TCP, KISS Serial ou AGWPE.")
@@ -612,6 +610,9 @@ def normalize_tnc_config(payload: dict[str, Any], *, strict: bool = True) -> dic
     if not (1 <= merged["agwpe_port"] <= 65535):
         raise ValueError("Porta AGWPE inválida.")
 
+
+def _normalize_tnc_roles(merged: dict[str, Any]) -> None:
+    """Chaves de TX, papel RF, digipeater e iGate."""
     for key in (
         "auto_connect", "auto_tx_enabled", "tx_confirmed", "digi_enabled",
         "igate_rx_enabled", "igate_tx_enabled",
@@ -644,6 +645,8 @@ def normalize_tnc_config(payload: dict[str, Any], *, strict: bool = True) -> dic
                 raise ValueError("Path RF do iGate contém elemento inválido.")
     merged["igate_rf_path"] = rf_path
 
+
+def _normalize_tnc_optimizer_and_retention(merged: dict[str, Any]) -> None:
     merged["optimizer_mode"] = str(merged.get("optimizer_mode") or "observe").lower().strip()
     if merged["optimizer_mode"] not in {"off", "observe", "automatic"}:
         raise ValueError("Modo do otimizador deve ser off, observe ou automatic.")
@@ -657,7 +660,10 @@ def normalize_tnc_config(payload: dict[str, Any], *, strict: bool = True) -> dic
     merged["retention_permanent_v11458"] = True
     merged["retention_days"] = max(0, min(3650, retention_days))
 
-    if strict and (merged["digi_enabled"] or merged["igate_tx_enabled"] or merged["auto_tx_enabled"]):
+
+def _check_tnc_ready_to_save(merged: dict[str, Any]) -> None:
+    """Regras do modo strict: TX confirmado e endereço do transporte preenchido."""
+    if merged["digi_enabled"] or merged["igate_tx_enabled"] or merged["auto_tx_enabled"]:
         if merged["transport"] == "serial" and merged["serial_protocol"] == "terminal":
             raise ValueError("TX automático não é suportado no perfil serial terminal/PKT; use KISS/AGWPE ou mantenha o perfil em monitor.")
         if not merged["tx_confirmed"]:
@@ -665,15 +671,122 @@ def normalize_tnc_config(payload: dict[str, Any], *, strict: bool = True) -> dic
         if not merged["auto_tx_enabled"] and (merged["digi_enabled"] or merged["igate_tx_enabled"]):
             raise ValueError("Digipeater/iGate TX exige a chave Transmissão automática habilitada.")
 
-    if strict and merged["transport"] == "serial" and not merged["serial_port"]:
+    if merged["transport"] == "serial" and not merged["serial_port"]:
         raise ValueError("Selecione a porta serial do TNC.")
-    if strict and merged["transport"] == "tcp" and not merged["tcp_host"]:
+    if merged["transport"] == "tcp" and not merged["tcp_host"]:
         raise ValueError("Informe o host do KISS TCP.")
-    if strict and merged["transport"] == "agwpe" and not merged["agwpe_host"]:
+    if merged["transport"] == "agwpe" and not merged["agwpe_host"]:
         raise ValueError("Informe o host do AGWPE.")
 
+
+def normalize_tnc_config(payload: dict[str, Any], *, strict: bool = True) -> dict[str, Any]:
+    merged = dict(TNC_DEFAULTS)
+    merged.update(dict(payload or {}))
+    _normalize_tnc_transport(merged)
+    _normalize_tnc_roles(merged)
+    _normalize_tnc_optimizer_and_retention(merged)
+    if strict:
+        _check_tnc_ready_to_save(merged)
     return merged
 
+
+
+def _probe_live_session(result: dict[str, Any], cfg: dict[str, Any], transport: str) -> bool:
+    """Se o TNC já está conectado, usa o estado da sessão em vez de disputar a porta."""
+    current_service = globals().get("service")
+    if current_service is None:
+        return False
+    try:
+        live = current_service.status()
+    except Exception:
+        live = {}
+    if not live.get("connected"):
+        return False
+    bytes_rx = int(live.get("transport_bytes_rx") or 0)
+    if transport == "agwpe":
+        protocol = "agwpe"
+    elif int(live.get("kiss_frames_rx") or 0) > 0:
+        protocol = "kiss"
+    elif str(cfg.get("serial_protocol") or "") == "terminal" and bytes_rx > 0:
+        protocol = "terminal-bytes"
+    else:
+        protocol = "transport-open"
+    result.update({
+        "ok": True,
+        "endpoint": str(live.get("endpoint") or ""),
+        "bytes_received": bytes_rx,
+        "protocol": protocol,
+        "sample_hex": str(live.get("last_transport_sample_hex") or ""),
+        "sample_ascii": str(live.get("last_transport_sample_ascii") or ""),
+        "summary": "TNC já está conectado; teste usa o estado da sessão atual para não disputar a porta/transporte.",
+        "live_status": live,
+        "elapsed_ms": 0.0,
+    })
+    return True
+
+
+def _probe_serial(cfg: dict[str, Any], result: dict[str, Any], handles: list[Any]) -> None:
+    if serial is None:
+        raise RuntimeError("pyserial não está instalado.")
+    if not cfg.get("serial_port"):
+        raise ValueError("Porta serial não configurada.")
+    result["endpoint"] = f"{cfg['serial_port']} @ {cfg['serial_baud']}"
+    handle = open_serial_port(cfg, timeout=0.35, write_timeout=1.0)
+    handles.append(handle)
+    result["serial_lines"] = serial_line_summary(handle)
+    waiting = int(getattr(handle, "in_waiting", 0) or 0)
+    sample = handle.read(min(max(waiting, 1), 4096)) if waiting else b""
+    result["bytes_received"] = len(sample)
+    if sample:
+        safe = bytes(sample[:128])
+        result["sample_hex"] = safe.hex(" ")
+        result["sample_ascii"] = "".join(chr(b) if 32 <= b <= 126 else "." for b in safe)
+        frames = KissStreamDecoder().feed(sample)
+        if frames:
+            result["protocol"] = "kiss"
+        elif str(cfg.get("serial_protocol") or "") == "terminal":
+            result["protocol"] = "terminal-bytes"
+        else:
+            result["protocol"] = "bytes-unrecognized"
+    else:
+        result["protocol"] = "serial-open"
+    result["ok"] = True
+    result["summary"] = (
+        f"Serial aberta em {result['endpoint']}; "
+        + (f"{len(sample)} byte(s) lido(s), protocolo {result['protocol']}." if sample else "sem bytes disponíveis durante o teste.")
+    )
+
+
+def _probe_tcp(cfg: dict[str, Any], result: dict[str, Any], handles: list[Any]) -> None:
+    result["endpoint"] = f"{cfg['tcp_host']}:{cfg['tcp_port']}"
+    handle = socket.create_connection((cfg["tcp_host"], int(cfg["tcp_port"])), timeout=3.0)
+    handles.append(handle)
+    handle.settimeout(0.35)
+    try:
+        sample = handle.recv(4096)
+    except socket.timeout:
+        sample = b""
+    result["bytes_received"] = len(sample)
+    if sample:
+        frames = KissStreamDecoder().feed(sample)
+        result["protocol"] = "kiss" if frames else "bytes-unrecognized"
+    else:
+        result["protocol"] = "kiss-tcp-open"
+    result["ok"] = True
+    result["summary"] = f"KISS TCP acessível em {result['endpoint']}."
+
+
+def _probe_agwpe(cfg: dict[str, Any], result: dict[str, Any], handles: list[Any]) -> None:
+    result["endpoint"] = f"{cfg['agwpe_host']}:{cfg['agwpe_port']}"
+    handle = AGWPETransport(cfg["agwpe_host"], int(cfg["agwpe_port"]), timeout=3.0)
+    handles.append(handle)
+    handle.sendall(enable_raw_command())
+    result["protocol"] = "agwpe"
+    result["ok"] = True
+    result["summary"] = f"AGWPE acessível em {result['endpoint']}; raw mode solicitado sem transmitir RF."
+
+
+_TRANSPORT_PROBES = {"serial": _probe_serial, "tcp": _probe_tcp, "agwpe": _probe_agwpe}
 
 
 def probe_transport(payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -696,95 +809,27 @@ def probe_transport(payload: dict[str, Any] | None = None) -> dict[str, Any]:
         "sample_ascii": "",
         "summary": "",
     }
-    current_service = globals().get("service")
-    if current_service is not None:
-        try:
-            live = current_service.status()
-        except Exception:
-            live = {}
-        if live.get("connected"):
-            result.update({
-                "ok": True,
-                "endpoint": str(live.get("endpoint") or ""),
-                "bytes_received": int(live.get("transport_bytes_rx") or 0),
-                "protocol": "agwpe" if transport == "agwpe" else ("kiss" if int(live.get("kiss_frames_rx") or 0) > 0 else ("terminal-bytes" if str(cfg.get("serial_protocol") or "") == "terminal" and int(live.get("transport_bytes_rx") or 0) > 0 else "transport-open")),
-                "sample_hex": str(live.get("last_transport_sample_hex") or ""),
-                "sample_ascii": str(live.get("last_transport_sample_ascii") or ""),
-                "summary": "TNC já está conectado; teste usa o estado da sessão atual para não disputar a porta/transporte.",
-                "live_status": live,
-                "elapsed_ms": 0.0,
-            })
-            return result
-    handle = None
+    if _probe_live_session(result, cfg, transport):
+        return result
+    handles: list[Any] = []
     try:
-        if transport == "serial":
-            if serial is None:
-                raise RuntimeError("pyserial não está instalado.")
-            if not cfg.get("serial_port"):
-                raise ValueError("Porta serial não configurada.")
-            result["endpoint"] = f"{cfg['serial_port']} @ {cfg['serial_baud']}"
-            handle = open_serial_port(cfg, timeout=0.35, write_timeout=1.0)
-            result["serial_lines"] = serial_line_summary(handle)
-            waiting = int(getattr(handle, "in_waiting", 0) or 0)
-            sample = handle.read(min(max(waiting, 1), 4096)) if waiting else b""
-            result["bytes_received"] = len(sample)
-            if sample:
-                safe = bytes(sample[:128])
-                result["sample_hex"] = safe.hex(" ")
-                result["sample_ascii"] = "".join(chr(b) if 32 <= b <= 126 else "." for b in safe)
-                decoder = KissStreamDecoder()
-                frames = decoder.feed(sample)
-                if frames:
-                    result["protocol"] = "kiss"
-                elif str(cfg.get("serial_protocol") or "") == "terminal":
-                    result["protocol"] = "terminal-bytes"
-                else:
-                    result["protocol"] = "bytes-unrecognized"
-            else:
-                result["protocol"] = "serial-open"
-            result["ok"] = True
-            result["summary"] = (
-                f"Serial aberta em {result['endpoint']}; "
-                + (f"{len(sample)} byte(s) lido(s), protocolo {result['protocol']}." if sample else "sem bytes disponíveis durante o teste.")
-            )
-        elif transport == "tcp":
-            result["endpoint"] = f"{cfg['tcp_host']}:{cfg['tcp_port']}"
-            handle = socket.create_connection((cfg["tcp_host"], int(cfg["tcp_port"])), timeout=3.0)
-            handle.settimeout(0.35)
-            try:
-                sample = handle.recv(4096)
-            except socket.timeout:
-                sample = b""
-            result["bytes_received"] = len(sample)
-            if sample:
-                decoder = KissStreamDecoder()
-                frames = decoder.feed(sample)
-                result["protocol"] = "kiss" if frames else "bytes-unrecognized"
-            else:
-                result["protocol"] = "kiss-tcp-open"
-            result["ok"] = True
-            result["summary"] = f"KISS TCP acessível em {result['endpoint']}."
-        elif transport == "agwpe":
-            result["endpoint"] = f"{cfg['agwpe_host']}:{cfg['agwpe_port']}"
-            handle = AGWPETransport(cfg["agwpe_host"], int(cfg["agwpe_port"]), timeout=3.0)
-            handle.sendall(enable_raw_command())
-            result["protocol"] = "agwpe"
-            result["ok"] = True
-            result["summary"] = f"AGWPE acessível em {result['endpoint']}; raw mode solicitado sem transmitir RF."
-        else:
+        probe = _TRANSPORT_PROBES.get(transport)
+        if probe is None:
             raise ValueError(f"Transporte não suportado: {transport}")
+        probe(cfg, result, handles)
     except Exception as exc:
         result["summary"] = str(exc)
         result["error"] = str(exc)
     finally:
         try:
-            if handle is not None:
+            for handle in handles:
                 handle.close()
         except Exception:
             pass
         result["elapsed_ms"] = round((time.monotonic() - started) * 1000.0, 1)
     diag.log_event("tnc_transport_probe", **result)
     return result
+
 
 def save_tnc_config(payload: dict[str, Any]) -> dict[str, Any]:
     cfg = normalize_tnc_config(payload, strict=True)

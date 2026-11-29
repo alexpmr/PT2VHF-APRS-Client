@@ -146,7 +146,7 @@ def test_v1415_frontend_uses_eligible_edges_and_twelve_hop_horizon():
 
 
 def test_v1415_old_premature_route_cutoff_is_gone():
-    database = read("pt2vhf_aprs/database.py")
+    database = read("pt2vhf_aprs/database.py") + read("pt2vhf_aprs/db_rf_routes.py")
     assert "len(found) >= route_limit * 4" not in database
     assert "def _rf_k_best_routes(" in database
     assert "def _rf_route_eligible_edges(" in database

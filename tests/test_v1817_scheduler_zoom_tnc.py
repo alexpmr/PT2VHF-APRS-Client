@@ -25,7 +25,7 @@ def test_v1817_version_metadata_history_is_preserved():
 
 
 def test_zoom_step_is_persistent_config_and_runtime_adjustable():
-    database = read("pt2vhf_aprs/database.py")
+    database = (read("pt2vhf_aprs/database.py") + read("pt2vhf_aprs/db_scheduled.py"))
     html = read("pt2vhf_aprs/templates/index.html")
     js = read("pt2vhf_aprs/static/js/app.js")
 
@@ -63,7 +63,7 @@ def test_zoom_step_validation_uses_safe_values():
 
 
 def test_scheduler_schema_and_api_surface_are_present():
-    database = read("pt2vhf_aprs/database.py")
+    database = (read("pt2vhf_aprs/database.py") + read("pt2vhf_aprs/db_scheduled.py"))
     web = read("pt2vhf_aprs/web.py")
     html = read("pt2vhf_aprs/templates/index.html")
 
@@ -186,7 +186,7 @@ def test_scheduler_supports_station_list_bulletin_and_group_targets():
     assert "aprs_service.send_bulletin" in scheduler_py
     assert "interval_seconds" in scheduler_py
     assert "continue_on_error" in scheduler_py
-    assert '"retry_policy"' in read("pt2vhf_aprs/database.py")
+    assert '"retry_policy"' in (read("pt2vhf_aprs/database.py") + read("pt2vhf_aprs/db_scheduled.py"))
 
 
 def test_tnc_connected_without_valid_kiss_is_warning_not_success():
@@ -203,7 +203,7 @@ def test_tnc_connected_without_valid_kiss_is_warning_not_success():
 
 
 def test_group_schedule_cannot_use_announcement_letter():
-    database = read("pt2vhf_aprs/database.py")
+    database = (read("pt2vhf_aprs/database.py") + read("pt2vhf_aprs/db_scheduled.py"))
     js = read("pt2vhf_aprs/static/js/app.js")
     assert "target_type == \"group\"" in database or "target_type == 'group'" in database
     assert "Boletim de grupo" in read("pt2vhf_aprs/templates/index.html")
