@@ -568,10 +568,9 @@ class APRSService:
         )
         return {"id": query_id, "to": destination, "query_type": "PINGACK", "payload": "PING", "message_id": msg_id, "status": "Aguardando resposta"}
 
-    def _handle_message(self, msg: dict[str, str], raw: str, via_rf: bool = False) -> None:
-        text = msg["text"].strip()
-        from_call = msg["from"].upper()
-        to_call = msg["to"].upper()
+    def _handle_ack_or_rej(self, text: str, from_call: str, via_rf: bool) -> bool:
+        """Trata ackNNN/rejNNN recebidos. Devolve True se o texto era um deles."""
+        medium = "RF" if via_rf else "APRS-IS"
         ack = re.fullmatch(r"ack([A-Za-z0-9]{1,5})", text, re.IGNORECASE)
         rej = re.fullmatch(r"rej([A-Za-z0-9]{1,5})", text, re.IGNORECASE)
         if ack:
@@ -580,12 +579,51 @@ class APRSService:
             if acked and bool(db.get_config().get("sound_on_message_ack", 1)):
                 _play_windows_message_sound("ack")
             db.resolve_ping_ack(ack.group(1), from_call)
-            diag.log_event("message_ack_received", peer=from_call, message_id=ack.group(1), medium="RF" if via_rf else "APRS-IS")
-            return
+            diag.log_event("message_ack_received", peer=from_call, message_id=ack.group(1), medium=medium)
+            return True
         if rej:
             with self._retry_lock:
                 db.mark_message_status(rej.group(1), "REJ", from_call)
-            diag.log_event("message_rej_received", peer=from_call, message_id=rej.group(1), medium="RF" if via_rf else "APRS-IS")
+            diag.log_event("message_rej_received", peer=from_call, message_id=rej.group(1), medium=medium)
+            return True
+        return False
+
+    @staticmethod
+    def _resolve_query_reply(from_call: str, message_text: str, raw: str) -> bool:
+        """Casa a resposta a uma consulta APRST/PING, APRSD ou APRSH que esta estação enviou."""
+        upper_text = message_text.strip().upper()
+        if re.match(r"^[A-Z0-9-]+>[^:]+:$", upper_text):
+            trace = parse_trace_nodes(message_text)
+            if db.resolve_aprs_query_response(from_call, ["APRST", "PING"], message_text, raw, trace_path=trace):
+                return True
+        if upper_text.startswith("DIRECTS="):
+            if db.resolve_aprs_query_response(from_call, ["APRSD"], message_text, raw):
+                return True
+        if "_HEARD:" in upper_text or " HEARD:" in upper_text:
+            if db.resolve_aprs_query_response(from_call, ["APRSH"], message_text, raw):
+                return True
+        return False
+
+    def _ack_incoming_message(self, from_call: str, msg_id: str, via_rf: bool) -> None:
+        try:
+            if via_rf:
+                self.send_rf_ack(from_call, msg_id)
+            elif self.status()["verified"]:
+                self.send_ack(from_call, msg_id)
+        except Exception as exc:
+            diag.log_event(
+                "message_ack_send_failed",
+                peer=from_call,
+                message_id=msg_id,
+                medium="RF" if via_rf else "APRS-IS",
+                error=str(exc),
+            )
+
+    def _handle_message(self, msg: dict[str, str], raw: str, via_rf: bool = False) -> None:
+        text = msg["text"].strip()
+        from_call = msg["from"].upper()
+        to_call = msg["to"].upper()
+        if self._handle_ack_or_rej(text, from_call, via_rf):
             return
 
         message_text, msg_id = split_message_id(text)
@@ -597,18 +635,8 @@ class APRSService:
             self._handle_directed_query(from_call, message_text.strip(), raw)
             return
 
-        upper_text = message_text.strip().upper()
-        if to_call == own_call:
-            if re.match(r"^[A-Z0-9-]+>[^:]+:$", upper_text):
-                trace = parse_trace_nodes(message_text)
-                if db.resolve_aprs_query_response(from_call, ["APRST", "PING"], message_text, raw, trace_path=trace):
-                    return
-            if upper_text.startswith("DIRECTS="):
-                if db.resolve_aprs_query_response(from_call, ["APRSD"], message_text, raw):
-                    return
-            if "_HEARD:" in upper_text or " HEARD:" in upper_text:
-                if db.resolve_aprs_query_response(from_call, ["APRSH"], message_text, raw):
-                    return
+        if to_call == own_call and self._resolve_query_reply(from_call, message_text, raw):
+            return
 
         message_type = classify_message_type(to_call)
         _row_id, duplicate_message = db.add_incoming_message_once(
@@ -622,19 +650,7 @@ class APRSService:
         is_personal_message = message_type == "message" and to_call == own_call
 
         if is_personal_message and msg_id:
-            try:
-                if via_rf:
-                    self.send_rf_ack(from_call, msg_id)
-                elif self.status()["verified"]:
-                    self.send_ack(from_call, msg_id)
-            except Exception as exc:
-                diag.log_event(
-                    "message_ack_send_failed",
-                    peer=from_call,
-                    message_id=msg_id,
-                    medium="RF" if via_rf else "APRS-IS",
-                    error=str(exc),
-                )
+            self._ack_incoming_message(from_call, msg_id, via_rf)
 
         if duplicate_message:
             diag.log_event(
@@ -719,13 +735,8 @@ class APRSService:
                 self._status.last_tx_at = db.utc_now_iso()
         db.add_aprs_log("TX", mask_sensitive_log_line(line))
 
-    def queue_message_parts(self, destination: str, text: str, route: str = "auto", path: str = "", automated: bool = False) -> dict[str, Any]:
-        cfg = db.get_config()
-        source = full_callsign(cfg)
-        destination = str(destination or "").upper().strip()
-        if not re.fullmatch(r"[A-Z0-9]{1,6}(?:-[A-Z0-9]{1,2})?", destination):
-            raise ValueError("Indicativo de destino inválido.")
-
+    @staticmethod
+    def _normalize_message_route(route: str) -> str:
         requested_route = str(route or "auto").lower().strip().replace("-", "_")
         aliases = {
             "automatico": "auto", "automático": "auto",
@@ -736,9 +747,12 @@ class APRSService:
         requested_route = aliases.get(requested_route, requested_route)
         if requested_route not in {"auto", "aprs_is", "rf_direct", "rf_custom"}:
             raise ValueError("Rota de mensagem inválida.")
+        return requested_route
 
+    def _select_message_route(self, requested_route: str) -> str:
+        """Escolhe a rota pronta para TX; no modo auto, APRS-IS é a primeira escolha."""
         aprs_status = self.status()
-        from .tnc_service import get_tnc_config, normalize_message_rf_path, service as tnc_service
+        from .tnc_service import get_tnc_config, service as tnc_service
         tnc_status = tnc_service.status()
         tnc_cfg = get_tnc_config()
         rf_ready = bool(
@@ -760,17 +774,79 @@ class APRSService:
             raise ConnectionError("APRS-IS desconectado ou não verificado. Escolha RF ou reconecte o APRS-IS.")
         if selected_route in {"rf_direct", "rf_custom"} and not rf_ready:
             raise ConnectionError("RF/TNC indisponível para TX. Conecte e habilite/ confirme TX em TNC / RF ou escolha APRS-IS.")
+        return selected_route
 
+    @staticmethod
+    def _message_effective_path(selected_route: str, path: str) -> tuple[str, str]:
+        """Devolve (meio, path efetivo) da rota escolhida."""
+        from .tnc_service import normalize_message_rf_path
         rf_path_items: list[str] = []
         if selected_route == "rf_custom":
             rf_path_items = normalize_message_rf_path(path)
             if not rf_path_items:
                 raise ValueError("Informe um path para RF personalizado, por exemplo WIDE1-1 ou WIDE1-1,WIDE2-1.")
-        elif selected_route == "rf_direct":
-            rf_path_items = []
-
         medium = "APRS-IS" if selected_route == "aprs_is" else "RF"
         effective_path = "TCPIP*" if medium == "APRS-IS" else ",".join(rf_path_items)
+        return medium, effective_path
+
+    def _build_outgoing_parts(self, source, destination, parts, medium, effective_path, automated):
+        """Numera as partes e monta pacotes e linhas do banco. Chamar com _tx_guard."""
+        message_ids: list[str] = []
+        packets: list[dict[str, Any]] = []
+        pending_rows: list[dict[str, Any]] = []
+        group_id = f"{int(time.time() * 1000)}-{self._msg_counter:03d}"
+        for index, part in enumerate(parts):
+            self._msg_counter = (self._msg_counter + 1) % 1000
+            msg_id = f"{self._msg_counter:03d}"
+            if medium == "APRS-IS":
+                packet = f"{source}>{APP_TOCALL},TCPIP*::{destination:<9}:{part}{{{msg_id}"
+                status_text = "Na fila"
+            else:
+                suffix = ("," + effective_path) if effective_path else ""
+                packet = f"{source}>{APP_TOCALL}{suffix}::{destination:<9}:{part}{{{msg_id}"
+                status_text = "Na fila RF"
+            message_ids.append(msg_id)
+            packets.append({"packet": packet, "msg_id": msg_id, "part": part})
+            pending_rows.append({
+                "from_call": source,
+                "to_call": destination,
+                "message": part,
+                "msg_id": msg_id,
+                "status": status_text,
+                "raw": packet,
+                "message_group_id": group_id,
+                "part_index": index + 1,
+                "part_count": len(parts),
+                "retry_count": 0,
+                "tx_medium": medium,
+                "tx_path": effective_path,
+                "automated": bool(automated),
+            })
+        return message_ids, packets, pending_rows, group_id
+
+    def _dispatch_outgoing_parts(self, destination, medium, effective_path, packets, message_ids, group_id) -> None:
+        if medium == "APRS-IS":
+            self._ensure_tx_worker()
+            self._tx_queue.put({"packets": packets, "group_id": group_id})
+            return
+        from .tnc_service import service as tnc_service
+        try:
+            for item in packets:
+                tnc_service.queue_local_message(destination, item["part"], item["msg_id"], effective_path)
+        except Exception:
+            for msg_id in message_ids:
+                db.mark_message_status(msg_id, "Falhou", destination)
+            raise
+
+    def queue_message_parts(self, destination: str, text: str, route: str = "auto", path: str = "", automated: bool = False) -> dict[str, Any]:
+        cfg = db.get_config()
+        source = full_callsign(cfg)
+        destination = str(destination or "").upper().strip()
+        if not re.fullmatch(r"[A-Z0-9]{1,6}(?:-[A-Z0-9]{1,2})?", destination):
+            raise ValueError("Indicativo de destino inválido.")
+
+        selected_route = self._select_message_route(self._normalize_message_route(route))
+        medium, effective_path = self._message_effective_path(selected_route, path)
 
         if bool(cfg.get("strip_message_accents", 1)):
             text = strip_message_accents(text)
@@ -785,38 +861,9 @@ class APRSService:
                 result["duplicate"] = True
                 return result
 
-            message_ids: list[str] = []
-            packets: list[dict[str, Any]] = []
-            pending_rows: list[dict[str, Any]] = []
-            group_id = f"{int(time.time() * 1000)}-{self._msg_counter:03d}"
-            for index, part in enumerate(parts):
-                self._msg_counter = (self._msg_counter + 1) % 1000
-                msg_id = f"{self._msg_counter:03d}"
-                if medium == "APRS-IS":
-                    packet = f"{source}>{APP_TOCALL},TCPIP*::{destination:<9}:{part}{{{msg_id}"
-                    status_text = "Na fila"
-                else:
-                    suffix = ("," + effective_path) if effective_path else ""
-                    packet = f"{source}>{APP_TOCALL}{suffix}::{destination:<9}:{part}{{{msg_id}"
-                    status_text = "Na fila RF"
-                message_ids.append(msg_id)
-                packets.append({"packet": packet, "msg_id": msg_id, "part": part})
-                pending_rows.append({
-                    "from_call": source,
-                    "to_call": destination,
-                    "message": part,
-                    "msg_id": msg_id,
-                    "status": status_text,
-                    "raw": packet,
-                    "message_group_id": group_id,
-                    "part_index": index + 1,
-                    "part_count": len(parts),
-                    "retry_count": 0,
-                    "tx_medium": medium,
-                    "tx_path": effective_path,
-                    "automated": bool(automated),
-                })
-
+            message_ids, packets, pending_rows, group_id = self._build_outgoing_parts(
+                source, destination, parts, medium, effective_path, automated,
+            )
             row_ids = db.add_outgoing_message_parts(pending_rows)
             result = {
                 "row_ids": row_ids,
@@ -832,17 +879,7 @@ class APRSService:
             }
             self._recent_tx[dedupe_key] = (now, dict(result))
 
-        if medium == "APRS-IS":
-            self._ensure_tx_worker()
-            self._tx_queue.put({"packets": packets, "group_id": group_id})
-        else:
-            try:
-                for item in packets:
-                    tnc_service.queue_local_message(destination, item["part"], item["msg_id"], effective_path)
-            except Exception:
-                for msg_id in message_ids:
-                    db.mark_message_status(msg_id, "Falhou", destination)
-                raise
+        self._dispatch_outgoing_parts(destination, medium, effective_path, packets, message_ids, group_id)
         return result
 
     def send_message(self, destination: str, text: str) -> int:
@@ -894,22 +931,75 @@ class APRSService:
             "group_id": group_id,
         }
 
+    @staticmethod
+    def _retry_skip_reason(original: dict[str, Any], automatic: bool) -> dict[str, Any] | None:
+        """Casos em que o reenvio não acontece, mas não é erro."""
+        if automatic and str(original.get("status") or "") == "Cancelada":
+            # v1.15.9: cancelada pelo operador depois de entrar na fila do laço; o manual continua permitido.
+            return {"id": int(original["id"]), "skipped": True, "reason": "Reenvio cancelado pelo operador."}
+        if str(original.get("status") or "").upper() in {"ACK", "REJ"}:
+            return {
+                "id": int(original["id"]),
+                "message_id": str(original.get("msg_id") or ""),
+                "retry_count": int(original.get("retry_count") or 0),
+                "skipped": True,
+                "reason": "Mensagem já confirmada/rejeitada.",
+            }
+        return None
+
+    @staticmethod
+    def _retry_route_from_original(route: str, path: str, original: dict[str, Any]) -> tuple[str, str]:
+        """No modo auto, repete o meio e o path do envio original."""
+        requested_route = str(route or "auto").lower().strip().replace("-", "_")
+        if requested_route == "auto":
+            original_medium = str(original.get("tx_medium") or "").upper()
+            original_path = str(original.get("tx_path") or "")
+            if original_medium == "RF":
+                requested_route = "rf_custom" if original_path.strip() else "rf_direct"
+            else:
+                requested_route = "aprs_is"
+            if not path:
+                path = original_path
+        return requested_route, path
+
+    @staticmethod
+    def _validate_retry_route(requested_route: str) -> str:
+        aliases = {"aprsis": "aprs_is", "rf": "rf_direct", "rf_direto": "rf_direct", "rf_personalizado": "rf_custom"}
+        requested_route = aliases.get(requested_route, requested_route)
+        if requested_route not in {"aprs_is", "rf_direct", "rf_custom"}:
+            raise ValueError("Rota de retry inválida.")
+        return requested_route
+
+    def _retry_transmit(self, requested_route: str, path: str, source: str, destination: str, part: str, msg_id: str):
+        """Transmite de novo com o mesmo ID APRS. Devolve (meio, path efetivo, pacote)."""
+        if requested_route == "aprs_is":
+            status = self.status()
+            if not status.get("connected") or not status.get("verified"):
+                raise ConnectionError("Retry por APRS-IS exige conexão conectada e verificada.")
+            packet = f"{source}>{APP_TOCALL},TCPIP*::{destination:<9}:{part}{{{msg_id}"
+            self._send_raw(packet)
+            return "APRS-IS", "TCPIP*", packet
+
+        from .tnc_service import get_tnc_config, normalize_message_rf_path, service as tnc_service
+        tnc_status = tnc_service.status()
+        tnc_cfg = get_tnc_config()
+        if not tnc_status.get("connected") or tnc_status.get("tx_paused") or not tnc_cfg.get("auto_tx_enabled") or not tnc_cfg.get("tx_confirmed"):
+            raise ConnectionError("Retry por RF exige TNC conectado e TX RF habilitado/confirmado.")
+        path_items = normalize_message_rf_path(path) if requested_route == "rf_custom" else []
+        if requested_route == "rf_custom" and not path_items:
+            raise ValueError("Informe o path do retry RF personalizado.")
+        effective_path = ",".join(path_items)
+        result = tnc_service.queue_local_message(destination, part, msg_id, effective_path)
+        return "RF", effective_path, str(result.get("raw") or "")
+
     def retry_message(self, row_id: int, route: str = "auto", path: str = "", *, automatic: bool = False) -> dict[str, Any]:
         with self._retry_lock:
             original = db.get_message(row_id)
             if not original or original.get("direction") != "out" or original.get("message_type") != "message":
                 raise ValueError("Mensagem de saída não encontrada.")
-            if automatic and str(original.get("status") or "") == "Cancelada":
-                # v1.15.9: cancelada pelo operador depois de entrar na fila do laço; o manual continua permitido.
-                return {"id": int(original["id"]), "skipped": True, "reason": "Reenvio cancelado pelo operador."}
-            if str(original.get("status") or "").upper() in {"ACK", "REJ"}:
-                return {
-                    "id": int(original["id"]),
-                    "message_id": str(original.get("msg_id") or ""),
-                    "retry_count": int(original.get("retry_count") or 0),
-                    "skipped": True,
-                    "reason": "Mensagem já confirmada/rejeitada.",
-                }
+            skipped = self._retry_skip_reason(original, automatic)
+            if skipped is not None:
+                return skipped
 
             cfg = db.get_config()
             max_retries = max(0, int(cfg.get("message_retry_attempts") or 0))
@@ -917,13 +1007,7 @@ class APRSService:
             if retry_count >= max_retries:
                 raise ValueError("A mensagem já atingiu o limite configurado de tentativas.")
 
-            requested_route = str(route or "auto").lower().strip().replace("-", "_")
-            if requested_route == "auto":
-                requested_route = "rf_custom" if str(original.get("tx_medium") or "").upper() == "RF" and str(original.get("tx_path") or "").strip() else (
-                    "rf_direct" if str(original.get("tx_medium") or "").upper() == "RF" else "aprs_is"
-                )
-                if not path:
-                    path = str(original.get("tx_path") or "")
+            requested_route, path = self._retry_route_from_original(route, path, original)
 
             destination = str(original.get("to_call") or "").upper().strip()
             part = str(original.get("message") or "")
@@ -932,38 +1016,13 @@ class APRSService:
             if not re.fullmatch(r"[A-Za-z0-9]{1,5}", msg_id):
                 raise ValueError("A mensagem original não possui ID APRS reutilizável.")
 
-            from .tnc_service import get_tnc_config, normalize_message_rf_path, service as tnc_service
-            aliases = {"aprsis":"aprs_is","rf":"rf_direct","rf_direto":"rf_direct","rf_personalizado":"rf_custom"}
-            requested_route = aliases.get(requested_route, requested_route)
-            if requested_route not in {"aprs_is", "rf_direct", "rf_custom"}:
-                raise ValueError("Rota de retry inválida.")
-
-            medium = "APRS-IS" if requested_route == "aprs_is" else "RF"
-            effective_path = "TCPIP*"
-            if medium == "APRS-IS":
-                status = self.status()
-                if not status.get("connected") or not status.get("verified"):
-                    raise ConnectionError("Retry por APRS-IS exige conexão conectada e verificada.")
-                packet = f"{source}>{APP_TOCALL},TCPIP*::{destination:<9}:{part}{{{msg_id}"
-                self._send_raw(packet)
-                status_text = "Reenviada"
-            else:
-                tnc_status = tnc_service.status()
-                tnc_cfg = get_tnc_config()
-                if not tnc_status.get("connected") or tnc_status.get("tx_paused") or not tnc_cfg.get("auto_tx_enabled") or not tnc_cfg.get("tx_confirmed"):
-                    raise ConnectionError("Retry por RF exige TNC conectado e TX RF habilitado/confirmado.")
-                path_items = normalize_message_rf_path(path) if requested_route == "rf_custom" else []
-                if requested_route == "rf_custom" and not path_items:
-                    raise ValueError("Informe o path do retry RF personalizado.")
-                effective_path = ",".join(path_items)
-                result = tnc_service.queue_local_message(destination, part, msg_id, effective_path)
-                packet = str(result.get("raw") or "")
-                status_text = "Reenviada"
+            requested_route = self._validate_retry_route(requested_route)
+            medium, effective_path, packet = self._retry_transmit(requested_route, path, source, destination, part, msg_id)
 
             updated = db.mark_message_retry_sent(
                 int(original["id"]),
                 retry_count + 1,
-                status_text,
+                "Reenviada",
                 packet,
                 medium,
                 effective_path,
