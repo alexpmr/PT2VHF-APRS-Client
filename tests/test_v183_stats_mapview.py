@@ -23,7 +23,7 @@ def test_v183_aprs_application_device_classification():
 def test_v183_statistics_filter_controls_and_visible_percent_logic():
     html = read("pt2vhf_aprs/templates/index.html")
     js = read("pt2vhf_aprs/static/js/app.js")
-    database = read("pt2vhf_aprs/database.py")
+    database = read("pt2vhf_aprs/database.py") + read("pt2vhf_aprs/db_statistics.py")
 
     for control in ("clientStatsShowApps", "clientStatsShowDevices", "clientStatsShowUnknown"):
         assert f'id="{control}"' in html

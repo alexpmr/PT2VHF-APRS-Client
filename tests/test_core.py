@@ -1667,7 +1667,7 @@ def test_v1710_unified_map_items_objects_and_internet_handoff():
     root = Path(__file__).resolve().parent.parent
     html = (root / "pt2vhf_aprs" / "templates" / "index.html").read_text(encoding="utf-8")
     js = (root / "pt2vhf_aprs" / "static" / "js" / "app.js").read_text(encoding="utf-8")
-    database = (root / "pt2vhf_aprs" / "database.py").read_text(encoding="utf-8")
+    database = (root / "pt2vhf_aprs" / "database.py").read_text(encoding="utf-8") + (root / "pt2vhf_aprs" / "db_traffic.py").read_text(encoding="utf-8")
 
     assert 'id="mapPeriodHours"' in html
     assert 'id="mapItemsButton"' in html
