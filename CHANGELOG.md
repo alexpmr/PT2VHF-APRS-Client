@@ -1,3 +1,9 @@
+## 2.0.8 - 2026-11-29
+
+- **Conexões HTTPS mais confiáveis:** todas as conexões seguras do app (verificação de versão, mapa em PDF com OpenStreetMap, consulta QRZ, relevo e previsão do tempo) passam a usar o mesmo conjunto de certificados, do sistema e do certifi, sempre com verificação do certificado e do nome do servidor. Antes só a verificação de versão fazia isso, e as outras podiam falhar com `CERTIFICATE_VERIFY_FAILED`, principalmente no macOS. O certifi foi incluído nos 6 pacotes, inclusive no Windows 7 Legacy, que não o trazia.
+- **macOS: encerramento seguro igual ao Linux e ao Windows:** ao sair, as mensagens que ainda estavam na fila de transmissão são marcadas como canceladas, o banco é otimizado e o arquivo WAL é gravado no banco. `--version` mostra a versão e sai.
+- **Manutenção interna:** código reorganizado (banco de dados dividido por assunto, mensagens APRS e TNC em partes menores, imports sem uso removidos), sem mudança de comportamento; os 846 testes continuam passando.
+
 ## 2.0.7 - 2026-11-26
 
 - **Idioma certo no exterior (relato de usuários estrangeiros):** o app abre no idioma do sistema operacional quando é um dos 11 suportados e em **inglês** quando não é; nunca mais em português por engano. Causas corrigidas:

@@ -1,3 +1,20 @@
+## RESOLVIDO (v2.0.8) — HTTPS com certificados do sistema + certifi em todas as conexões (29/11/2026, PR #195)
+
+- **Causa:** só `release_check` usava o certifi; mapa em PDF (OpenStreetMap), QRZ, tiles de elevação e open-meteo usavam
+  o urllib padrão e falhavam com `CERTIFICATE_VERIFY_FAILED` no Python empacotado do macOS. O Win7 Legacy nem instalava o certifi.
+- **Correção:** `pt2vhf_aprs/tls.py` com contexto único (sistema + certifi, verificação de certificado e nome sempre ligada),
+  certifi nas 6 specs do PyInstaller e em `requirements-windows7.txt`; `tests/test_tls_context.py` barra `urlopen` sem o contexto.
+
+## RESOLVIDO (v2.0.8) — macOS sem o encerramento seguro do Linux/Windows (29/11/2026, PR #194)
+
+- `macos_app.py` passa a usar `service.shutdown()` e `db.shutdown_maintenance()` ao sair, registra no diagnóstico quando a
+  janela integrada não abre e aceita `--version`. Não testado num Mac físico antes da release.
+
+## RESOLVIDO (v2.0.8) — Refatorações sugeridas pelo Reversa (29/11/2026, PRs #188 a #193)
+
+- `database.py` dividido por assunto, recebimento/envio de mensagens APRS e TNC em funções menores, imports sem uso removidos.
+  Sem mudança de comportamento (846 testes verdes).
+
 ## RESOLVIDO (v2.0.7) — Botão "Verificar versão" volta ao estilo antigo (pedido do Alex, 26/11/2026)
 
 - Verde "Última versão" quando está na mais nova; âmbar com "Versão X disponível" quando há atualização.

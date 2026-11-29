@@ -3,6 +3,56 @@ from __future__ import annotations
 from typing import Any
 
 VERSION_NOTES: dict[str, dict[str, Any]] = {
+    "2.0.8": {
+        "title": "Conexões HTTPS mais confiáveis e encerramento seguro no macOS",
+        "items": [
+            "Todas as conexões seguras do app (verificação de versão, mapa em PDF, QRZ, relevo e previsão do tempo) usam agora o mesmo conjunto de certificados, do sistema e do certifi, sempre conferindo o certificado e o nome do servidor. Corrige erros CERTIFICATE_VERIFY_FAILED, principalmente no macOS.",
+            "macOS: ao sair, as mensagens que ainda esperavam envio ficam marcadas como canceladas e o banco é gravado e otimizado, como no Linux e no Windows.",
+            "Organização interna do código, sem mudança de comportamento.",
+        ],
+        "i18n": {
+            "en": {"title": "More reliable HTTPS connections and safe shutdown on macOS", "items": [
+                "All secure connections of the app (version check, PDF map, QRZ, elevation and weather) now use the same certificate set, from the system and certifi, always checking the certificate and the server name. Fixes CERTIFICATE_VERIFY_FAILED errors, mainly on macOS.",
+                "macOS: on exit, messages still waiting to be sent are marked as cancelled and the database is saved and optimized, as on Linux and Windows.",
+                "Internal code cleanup with no change in behaviour."]},
+            "es": {"title": "Conexiones HTTPS más fiables y cierre seguro en macOS", "items": [
+                "Todas las conexiones seguras de la aplicación (verificación de versión, mapa en PDF, QRZ, relieve y tiempo) usan ahora el mismo conjunto de certificados, del sistema y de certifi, verificando siempre el certificado y el nombre del servidor. Corrige errores CERTIFICATE_VERIFY_FAILED, sobre todo en macOS.",
+                "macOS: al salir, los mensajes que aún esperaban envío se marcan como cancelados y la base de datos se guarda y optimiza, como en Linux y Windows.",
+                "Limpieza interna del código sin cambios de comportamiento."]},
+            "fr": {"title": "Connexions HTTPS plus fiables et fermeture sûre sur macOS", "items": [
+                "Toutes les connexions sécurisées de l’application (vérification de version, carte PDF, QRZ, relief et météo) utilisent désormais le même ensemble de certificats, du système et de certifi, en vérifiant toujours le certificat et le nom du serveur. Corrige les erreurs CERTIFICATE_VERIFY_FAILED, surtout sur macOS.",
+                "macOS : à la fermeture, les messages encore en attente d’envoi sont marqués comme annulés et la base de données est enregistrée et optimisée, comme sous Linux et Windows.",
+                "Nettoyage interne du code sans changement de comportement."]},
+            "de-DE": {"title": "Zuverlässigere HTTPS-Verbindungen und sicheres Beenden unter macOS", "items": [
+                "Alle sicheren Verbindungen der App (Versionsprüfung, PDF-Karte, QRZ, Höhendaten und Wetter) verwenden jetzt dieselben Zertifikate aus dem System und certifi und prüfen immer Zertifikat und Servernamen. Behebt CERTIFICATE_VERIFY_FAILED-Fehler, vor allem unter macOS.",
+                "macOS: Beim Beenden werden noch wartende Nachrichten als abgebrochen markiert und die Datenbank wird gespeichert und optimiert, wie unter Linux und Windows.",
+                "Interne Code-Bereinigung ohne geändertes Verhalten."]},
+            "it-IT": {"title": "Connessioni HTTPS più affidabili e chiusura sicura su macOS", "items": [
+                "Tutte le connessioni sicure dell’app (verifica versione, mappa PDF, QRZ, rilievo e meteo) ora usano lo stesso insieme di certificati, del sistema e di certifi, verificando sempre il certificato e il nome del server. Corregge gli errori CERTIFICATE_VERIFY_FAILED, soprattutto su macOS.",
+                "macOS: all’uscita i messaggi ancora in attesa di invio vengono segnati come annullati e il database viene salvato e ottimizzato, come su Linux e Windows.",
+                "Pulizia interna del codice senza cambi di comportamento."]},
+            "ja-JP": {"title": "HTTPS 接続の信頼性向上と macOS での安全な終了", "items": [
+                "アプリのすべての安全な接続（バージョン確認、PDF 地図、QRZ、標高、天気）が、システムと certifi の同じ証明書を使い、常に証明書とサーバー名を検証するようになりました。主に macOS での CERTIFICATE_VERIFY_FAILED エラーを修正します。",
+                "macOS：終了時、送信待ちのメッセージはキャンセル済みとなり、Linux や Windows と同様にデータベースが保存・最適化されます。",
+                "動作に変更のない内部コードの整理。"]},
+            "pl-PL": {"title": "Bardziej niezawodne połączenia HTTPS i bezpieczne zamykanie na macOS", "items": [
+                "Wszystkie bezpieczne połączenia aplikacji (sprawdzanie wersji, mapa PDF, QRZ, ukształtowanie terenu i pogoda) używają teraz tego samego zestawu certyfikatów, z systemu i certifi, zawsze sprawdzając certyfikat i nazwę serwera. Usuwa błędy CERTIFICATE_VERIFY_FAILED, głównie na macOS.",
+                "macOS: przy zamykaniu wiadomości czekające na wysłanie są oznaczane jako anulowane, a baza danych jest zapisywana i optymalizowana, jak w Linuksie i Windows.",
+                "Wewnętrzne porządki w kodzie bez zmiany działania."]},
+            "nl-NL": {"title": "Betrouwbaardere HTTPS-verbindingen en veilig afsluiten op macOS", "items": [
+                "Alle beveiligde verbindingen van de app (versiecontrole, PDF-kaart, QRZ, hoogtegegevens en weer) gebruiken nu dezelfde certificaten, van het systeem en certifi, en controleren altijd het certificaat en de servernaam. Verhelpt CERTIFICATE_VERIFY_FAILED-fouten, vooral op macOS.",
+                "macOS: bij afsluiten worden berichten die nog wachtten op verzending als geannuleerd gemarkeerd en wordt de database opgeslagen en geoptimaliseerd, zoals op Linux en Windows.",
+                "Interne opschoning van de code zonder gedragswijziging."]},
+            "zh-CN": {"title": "HTTPS 连接更可靠，macOS 安全退出", "items": [
+                "应用的所有安全连接（版本检查、PDF 地图、QRZ、高程和天气）现在使用同一套来自系统和 certifi 的证书，并始终验证证书和服务器名称。修复了 CERTIFICATE_VERIFY_FAILED 错误，主要出现在 macOS 上。",
+                "macOS：退出时，仍在等待发送的消息会标记为已取消，数据库会像 Linux 和 Windows 一样保存并优化。",
+                "内部代码整理，行为不变。"]},
+            "th-TH": {"title": "การเชื่อมต่อ HTTPS ที่เชื่อถือได้มากขึ้น และปิดโปรแกรมอย่างปลอดภัยบน macOS", "items": [
+                "การเชื่อมต่อที่ปลอดภัยทั้งหมดของแอป (ตรวจสอบเวอร์ชัน แผนที่ PDF, QRZ, ความสูงภูมิประเทศ และสภาพอากาศ) ใช้ชุดใบรับรองเดียวกันจากระบบและ certifi และตรวจสอบใบรับรองกับชื่อเซิร์ฟเวอร์ทุกครั้ง แก้ข้อผิดพลาด CERTIFICATE_VERIFY_FAILED โดยเฉพาะบน macOS",
+                "macOS: เมื่อปิดแอป ข้อความที่ยังรอส่งจะถูกทำเครื่องหมายว่ายกเลิก และฐานข้อมูลจะถูกบันทึกและปรับให้เหมาะสม เช่นเดียวกับ Linux และ Windows",
+                "ปรับปรุงโค้ดภายในโดยไม่เปลี่ยนการทำงาน"]},
+        },
+    },
     "2.0.7": {
         "title": "Idioma certo no exterior e assistente de primeiro uso",
         "items": [

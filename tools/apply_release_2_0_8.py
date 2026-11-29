@@ -1,4 +1,4 @@
-"""Valida invariantes mínimas antes de empacotar a release v2.0.7."""
+"""Valida invariantes mínimas antes de empacotar a release v2.0.8."""
 import base64
 import hashlib
 from pathlib import Path
@@ -10,15 +10,16 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-assert read("VERSION").strip() == "2.0.7"
-assert '__version__ = "2.0.7"' in read("pt2vhf_aprs/__init__.py")
-assert "filevers=(2, 0, 7, 0)" in read("windows/version_info.txt")
-assert "prodvers=(2, 0, 7, 0)" in read("windows/version_info.txt")
-assert "## 2.0.7 - 2026-11-26" in read("CHANGELOG.md")
-assert '"2.0.7": {' in read("pt2vhf_aprs/version_notes.py")
+assert read("VERSION").strip() == "2.0.8"
+assert '__version__ = "2.0.8"' in read("pt2vhf_aprs/__init__.py")
+assert "filevers=(2, 0, 8, 0)" in read("windows/version_info.txt")
+assert "prodvers=(2, 0, 8, 0)" in read("windows/version_info.txt")
+assert "## 2.0.8 - 2026-11-29" in read("CHANGELOG.md")
+assert '"2.0.8": {' in read("pt2vhf_aprs/version_notes.py")
 for workflow in (".github/workflows/build-production-current.yml",
                  ".github/workflows/build-full-current.yml"):
-    assert "apply_release_2_0_7.py" in read(workflow)
+    assert "apply_release_2_0_8.py" in read(workflow)
+    assert "apply_release_2_0_7.py" not in read(workflow)
     assert "apply_release_2_0_6.py" not in read(workflow)
     assert "apply_release_2_0_5.py" not in read(workflow)
     assert "apply_release_2_0_4.py" not in read(workflow)
@@ -298,3 +299,15 @@ for iss in ("windows/installer.iss", "windows/installer_arm64.iss", "windows/ins
     first = [line for line in langs.splitlines() if line.startswith("Name:")][0]
     assert first.startswith('Name: "english"'), iss
 print("v2.0.7 onboarding/language-default invariants OK")
+
+# v2.0.8: HTTPS com o mesmo contexto TLS (sistema + certifi) em todas as conexões (#195) e encerramento seguro no macOS (#194).
+tls = read("pt2vhf_aprs/tls.py")
+assert "certifi" in tls
+for spec in ("windows/PT2VHF_APRS_Client.spec", "windows/PT2VHF_APRS_Client_Portable.spec",
+             "windows/PT2VHF_APRS_Client_Portable_ARM64.spec", "windows/PT2VHF_APRS_Client_Win7_Legacy.spec",
+             "linux/PT2VHF_APRS_Client_Linux.spec", "macos/PT2VHF_APRS_Client_macOS.spec"):
+    assert "certifi" in read(spec), spec
+assert "certifi" in read("requirements-windows7.txt")
+macos = read("macos_app.py")
+assert "shutdown_maintenance" in macos and "--version" in macos
+print("v2.0.8 TLS/macOS invariants OK")
