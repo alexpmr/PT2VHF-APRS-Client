@@ -46,13 +46,17 @@ def _open_browser() -> None:
 def _shutdown() -> None:
     global _server_handle
     try:
-        service.disconnect()
+        service.shutdown()
     except Exception:
         pass
     try:
         tnc_service.shutdown()
     except Exception:
         pass
+    try:
+        db.shutdown_maintenance()
+    except Exception as exc:
+        print(f"Falha na manutenção de encerramento: {exc}", file=sys.stderr)
     try:
         if _server_handle is not None:
             _server_handle.close()
@@ -222,11 +226,22 @@ def _run_integrated_window() -> int:
             f"Detalhes: {exc}",
             file=sys.stderr,
         )
+        diag_detail = str(exc)
+        try:
+            from pt2vhf_aprs import diagnostics as diag
+            diag.log_event("integrated_window_unavailable", error=diag_detail)
+        except Exception:
+            pass
         return _browser_loop()
 
 
 def main() -> int:
     global _server_handle, PORT, URL
+    # Smoke test seguro para binários PyInstaller (igual ao Linux).
+    if "--version" in sys.argv[1:]:
+        from pt2vhf_aprs import __version__
+        print(__version__)
+        return 0
     updater.register_exit_handler(_exit_for_update)
     db.init_db()
     if db.LAST_DB_RECOVERY:
