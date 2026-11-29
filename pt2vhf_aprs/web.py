@@ -28,6 +28,7 @@ from . import tnc_listen, db_check
 from . import device_ids
 from . import db_backup
 from . import desktop_notify
+from . import tls
 from .gps_service import service as gps_service
 from . import version_announce
 from . import saved_results
@@ -517,7 +518,7 @@ def get_elevation_tile(z: int, x: int, y: int) -> bytes:
             "User-Agent": f"PT2VHF-APRS-Client/{__version__}",
         },
     )
-    with urllib.request.urlopen(req, timeout=15) as response:
+    with tls.urlopen(req, timeout=15) as response:
         raw = response.read(2_000_000)
         content_type = str(response.headers.get("Content-Type") or "").lower()
     if len(raw) < 8 or raw[:8] != b"\x89PNG\r\n\x1a\n":
@@ -634,7 +635,8 @@ def get_update_status(force: bool = False) -> dict:
         payload["error"] = str(issue)
         with _update_cache_lock:
             payload["last_success_at"] = _update_cache.get("last_success_at")
-        diag.log_event("update_check_failed", error_code=issue.code, error=str(issue))
+        diag.log_event("update_check_failed", error_code=issue.code, error=str(issue),
+                      ca_sources=",".join(tls.ca_sources()))
         return payload
 
 

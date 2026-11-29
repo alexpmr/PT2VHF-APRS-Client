@@ -9,3 +9,5 @@ Pillow==10.4.0
 psutil==6.1.1
 pyinstaller==5.13.2
 reportlab==4.0.9
+# Raízes de CA para o HTTPS (pt2vhf_aprs/tls.py).
+certifi>=2024.8.30

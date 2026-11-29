@@ -14,6 +14,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from . import tls
+
 API_URL = "https://www.pt2vhf.com/update.php?product=aprs"
 WEB_URL = "https://www.pt2vhf.com/aprs"
 ORIGIN = "https://www.pt2vhf.com"
@@ -58,29 +60,12 @@ def station_callsign(config: Any) -> str | None:
 
 
 def _ssl_context() -> ssl.SSLContext:
-    """v1.15.7: certificados do sistema + pacote certifi embutido.
-
-    No binário ARM64 (Raspberry Pi) a consulta falhava ("check unavailable"); o
-    OpenSSL embutido nem sempre acha a pasta de certificados da distribuição.
-    """
-    try:
-        context = ssl.create_default_context()
-    except Exception:
-        # Repositório de certificados do sistema indisponível: segue só com certifi,
-        # sempre com verificação de certificado e de nome do servidor.
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-        context.check_hostname = True
-        context.verify_mode = ssl.CERT_REQUIRED
-    try:
-        import certifi
-        context.load_verify_locations(cafile=certifi.where())
-    except Exception:
-        pass
-    return context
+    """v1.15.7: certificados do sistema + certifi. Desde a 2.0.8 vem de tls.py (único no app)."""
+    return tls.ssl_context()
 
 
 def https_handler() -> urllib.request.HTTPSHandler:
-    return urllib.request.HTTPSHandler(context=_ssl_context())
+    return tls.https_handler()
 
 
 class ReleaseLookupError(RuntimeError):

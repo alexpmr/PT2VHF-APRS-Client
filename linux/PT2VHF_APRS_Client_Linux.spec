@@ -5,6 +5,10 @@ from PyInstaller.utils.hooks import collect_submodules, collect_data_files
 
 ROOT = Path(SPECPATH).parent
 hiddenimports = collect_submodules('aprslib') + collect_submodules('webview')
+# Raízes de CA para o HTTPS (tls.py): sem isso o Python empacotado pode não achar
+# os certificados do sistema (macOS) e falhar com CERTIFICATE_VERIFY_FAILED.
+hiddenimports += ['certifi']
+certifi_datas = collect_data_files('certifi')
 webview_datas = collect_data_files('webview')
 
 a = Analysis(
@@ -17,6 +21,7 @@ a = Analysis(
         (str(ROOT / 'pt2vhf_aprs' / 'data'), 'pt2vhf_aprs/data'),
         (str(ROOT / 'VERSION'), '.'),
         *webview_datas,
+        *certifi_datas,
     ],
     hiddenimports=hiddenimports,
     hookspath=[],

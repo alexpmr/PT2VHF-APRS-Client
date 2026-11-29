@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from . import __version__
+from . import __version__, tls
 
 SOURCE_URLS = (
     "https://aprs-deviceid.aprsfoundation.org/tocalls.yaml",
@@ -184,11 +184,7 @@ def user_snapshot_path(data_dir: Path) -> Path:
 
 
 def _download(url: str, timeout: float = 20.0) -> str:
-    try:
-        from .release_check import https_handler
-        opener = urllib.request.build_opener(https_handler())
-    except Exception:
-        opener = urllib.request.build_opener()
+    opener = tls.build_opener()
     request = urllib.request.Request(url, headers={"User-Agent": f"PT2VHF-APRS-Client/{__version__}"})
     with opener.open(request, timeout=timeout) as response:
         data = response.read(2_000_000)
