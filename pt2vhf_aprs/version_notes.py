@@ -3,6 +3,67 @@ from __future__ import annotations
 from typing import Any
 
 VERSION_NOTES: dict[str, dict[str, Any]] = {
+    "2.0.9": {
+        "title": "Quem entregou a sua mensagem e atualização automática",
+        "items": [
+            "Botão direito numa mensagem enviada → \"Quem participou da entrega\": mostra os digipeaters e iGates que repetiram a mensagem ou trouxeram o ACK, com os pacotes recebidos como prova (pedido de usuário).",
+            "Atualização automática: com a opção ligada (padrão), a versão nova é baixada, conferida por tamanho e SHA-256 e instalada sozinha quando o programa está livre; o botão do cabeçalho mostra o andamento. Nova tela de abertura.",
+            "Configuração → Retenções: cada seletor tem a largura das opções e o botão \"Limpar tudo\" fica colado nele.",
+            "Pequenas melhorias: \"Copiar pacote APRS\" no menu das mensagens; perfis de TNC pedem confirmação antes de excluir ou substituir.",
+        ],
+        "i18n": {
+            "en": {"title": "Who delivered your message, and automatic updates", "items": [
+                "Right-click a sent message → \"Who relayed this message\": shows the digipeaters and iGates that repeated it or brought back the ACK, with the received packets as evidence (user request).",
+                "Automatic updates: with the option on (default), the new version is downloaded, checked by size and SHA-256 and installed by itself when the program is idle; the header button shows the progress. New splash screen.",
+                "Settings → Retention: each selector is as wide as its options and the \"Clear all\" button sits right next to it.",
+                "Small improvements: \"Copy APRS packet\" in the message menu; TNC profiles ask for confirmation before deleting or replacing."]},
+            "es": {"title": "Quién entregó su mensaje y actualización automática", "items": [
+                "Clic derecho en un mensaje enviado → \"Quién participó en la entrega\": muestra los digipeaters e iGates que lo repitieron o trajeron el ACK, con los paquetes recibidos como prueba (pedido de usuario).",
+                "Actualización automática: con la opción activada (predeterminado), la nueva versión se descarga, se comprueba por tamaño y SHA-256 y se instala sola cuando el programa está libre; el botón del encabezado muestra el progreso. Nueva pantalla de inicio.",
+                "Configuración → Retención: cada selector tiene el ancho de sus opciones y el botón \"Limpiar todo\" queda junto a él.",
+                "Pequeñas mejoras: \"Copiar paquete APRS\" en el menú de mensajes; los perfiles de TNC piden confirmación antes de eliminar o reemplazar."]},
+            "fr": {"title": "Qui a remis votre message, et mise à jour automatique", "items": [
+                "Clic droit sur un message envoyé → « Qui a relayé ce message » : affiche les digipeaters et iGates qui l’ont répété ou ont rapporté l’ACK, avec les paquets reçus comme preuve (demande d’utilisateur).",
+                "Mise à jour automatique : option activée (par défaut), la nouvelle version est téléchargée, vérifiée par taille et SHA-256 et installée d’elle-même quand le programme est libre ; le bouton de l’en-tête affiche la progression. Nouvel écran d’accueil.",
+                "Configuration → Rétention : chaque sélecteur a la largeur de ses options et le bouton « Tout effacer » est juste à côté.",
+                "Petites améliorations : « Copier le paquet APRS » dans le menu des messages ; les profils TNC demandent confirmation avant suppression ou remplacement."]},
+            "de-DE": {"title": "Wer Ihre Nachricht zugestellt hat, und automatische Updates", "items": [
+                "Rechtsklick auf eine gesendete Nachricht → „Wer hat die Nachricht weitergeleitet“: zeigt die Digipeater und iGates, die sie wiederholt oder das ACK zurückgebracht haben, mit den empfangenen Paketen als Nachweis (Benutzerwunsch).",
+                "Automatische Updates: Bei eingeschalteter Option (Standard) wird die neue Version heruntergeladen, per Größe und SHA-256 geprüft und selbstständig installiert, sobald das Programm frei ist; die Schaltfläche im Kopfbereich zeigt den Fortschritt. Neuer Startbildschirm.",
+                "Einstellungen → Aufbewahrung: Jede Auswahl ist so breit wie ihre Optionen, und „Alles löschen“ steht direkt daneben.",
+                "Kleine Verbesserungen: „APRS-Paket kopieren“ im Nachrichtenmenü; TNC-Profile fragen vor dem Löschen oder Ersetzen nach."]},
+            "it-IT": {"title": "Chi ha consegnato il tuo messaggio e aggiornamento automatico", "items": [
+                "Clic destro su un messaggio inviato → \"Chi ha inoltrato il messaggio\": mostra i digipeater e gli iGate che lo hanno ripetuto o hanno riportato l’ACK, con i pacchetti ricevuti come prova (richiesta di un utente).",
+                "Aggiornamento automatico: con l’opzione attiva (predefinita), la nuova versione viene scaricata, verificata per dimensione e SHA-256 e installata da sola quando il programma è libero; il pulsante dell’intestazione mostra l’avanzamento. Nuova schermata iniziale.",
+                "Configurazione → Conservazione: ogni selettore è largo quanto le sue opzioni e il pulsante \"Cancella tutto\" è subito accanto.",
+                "Piccoli miglioramenti: \"Copia pacchetto APRS\" nel menu dei messaggi; i profili TNC chiedono conferma prima di eliminare o sostituire."]},
+            "ja-JP": {"title": "メッセージを届けた局の表示と自動アップデート", "items": [
+                "送信済みメッセージを右クリック →「配送に関わった局」：メッセージを中継した、または ACK を運んだデジピーターと iGate を、根拠となる受信パケットとともに表示します（ユーザーの要望）。",
+                "自動アップデート：オプションがオン（既定）の場合、新しいバージョンをダウンロードし、サイズと SHA-256 を確認して、プログラムが空いているときに自動でインストールします。ヘッダーのボタンに進行状況が表示されます。新しい起動画面。",
+                "設定 → 保存期間：各選択欄は選択肢の幅になり、「すべて消去」ボタンがすぐ隣に並びます。",
+                "小さな改善：メッセージのメニューに「APRS パケットをコピー」、TNC プロファイルの削除・上書き前に確認。"]},
+            "pl-PL": {"title": "Kto doręczył Twoją wiadomość oraz automatyczne aktualizacje", "items": [
+                "Prawy przycisk na wysłanej wiadomości → „Kto przekazał wiadomość”: pokazuje digipeatery i iGate’y, które ją powtórzyły lub przyniosły ACK, wraz z odebranymi pakietami jako dowodem (prośba użytkownika).",
+                "Automatyczne aktualizacje: gdy opcja jest włączona (domyślnie), nowa wersja jest pobierana, sprawdzana pod kątem rozmiaru i SHA-256 i instalowana sama, gdy program jest wolny; przycisk w nagłówku pokazuje postęp. Nowy ekran powitalny.",
+                "Konfiguracja → Retencja: każde pole wyboru ma szerokość swoich opcji, a przycisk „Wyczyść wszystko” jest tuż obok.",
+                "Drobne ulepszenia: „Kopiuj pakiet APRS” w menu wiadomości; profile TNC proszą o potwierdzenie przed usunięciem lub zastąpieniem."]},
+            "nl-NL": {"title": "Wie uw bericht bezorgde, en automatische updates", "items": [
+                "Rechtsklik op een verzonden bericht → „Wie heeft het bericht doorgegeven”: toont de digipeaters en iGates die het herhaalden of de ACK terugbrachten, met de ontvangen pakketten als bewijs (verzoek van een gebruiker).",
+                "Automatische updates: met de optie aan (standaard) wordt de nieuwe versie gedownload, gecontroleerd op grootte en SHA-256 en vanzelf geïnstalleerd wanneer het programma vrij is; de knop in de kopbalk toont de voortgang. Nieuw opstartscherm.",
+                "Instellingen → Bewaartermijn: elke keuzelijst is zo breed als de opties en de knop „Alles wissen” staat er direct naast.",
+                "Kleine verbeteringen: „APRS-pakket kopiëren” in het berichtenmenu; TNC-profielen vragen om bevestiging voor verwijderen of vervangen."]},
+            "zh-CN": {"title": "谁投递了您的消息，以及自动更新", "items": [
+                "右键单击已发送的消息 →“参与投递的电台”：显示转发该消息或带回 ACK 的数字中继和 iGate，并附上作为证据的已接收数据包（用户请求）。",
+                "自动更新：开启该选项（默认）时，新版本会被下载、按大小和 SHA-256 校验，并在程序空闲时自动安装；页眉按钮显示进度。新的启动画面。",
+                "设置 → 保留期限：每个选择框与其选项等宽，“全部清除”按钮紧挨其旁。",
+                "小改进：消息菜单新增“复制 APRS 数据包”；TNC 配置文件在删除或替换前会先确认。"]},
+            "th-TH": {"title": "ดูว่าใครส่งข้อความของคุณ และอัปเดตอัตโนมัติ", "items": [
+                "คลิกขวาที่ข้อความที่ส่งแล้ว → \"สถานีที่ช่วยส่งข้อความนี้\": แสดงดิจิพีทเตอร์และ iGate ที่ทวนข้อความหรือส่ง ACK กลับมา พร้อมแพ็กเก็ตที่ได้รับเป็นหลักฐาน (คำขอของผู้ใช้)",
+                "อัปเดตอัตโนมัติ: เมื่อเปิดตัวเลือก (ค่าเริ่มต้น) เวอร์ชันใหม่จะถูกดาวน์โหลด ตรวจสอบขนาดและ SHA-256 แล้วติดตั้งเองเมื่อโปรแกรมว่าง ปุ่มบนส่วนหัวแสดงความคืบหน้า หน้าจอเปิดโปรแกรมใหม่",
+                "การตั้งค่า → การเก็บรักษา: ช่องเลือกแต่ละช่องกว้างพอดีกับตัวเลือก และปุ่ม \"ล้างทั้งหมด\" อยู่ติดกัน",
+                "ปรับปรุงเล็กน้อย: \"คัดลอกแพ็กเก็ต APRS\" ในเมนูข้อความ และโปรไฟล์ TNC ถามยืนยันก่อนลบหรือแทนที่"]},
+        },
+    },
     "2.0.8": {
         "title": "Conexões HTTPS mais confiáveis e encerramento seguro no macOS",
         "items": [

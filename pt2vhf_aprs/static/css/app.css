@@ -4985,15 +4985,18 @@ html[lang="zh-CN"] body {
 .analysis-category-metric { padding: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); display: grid; gap: 5px; min-width: 0; }
 .analysis-category-metric span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .analysis-category-metric strong { color: var(--text); font-size: 19px; font-variant-numeric: tabular-nums; }
-.retention-category-row { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }
-.retention-category-row > .field { flex: 1; min-width: 0; }
+/* v2.0.9: o seletor tem a largura das opções e o "Limpar tudo" fica colado nele. */
+.retention-category-row { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.retention-category-row > .retention-label { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.retention-category-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.retention-category-controls select { width: auto !important; max-width: 100%; flex: 0 0 auto; }
 .retention-clear-button { flex-shrink: 0; font-size: 11px; padding: 8px; min-height: 34px; }
 .rf-record-cancel, .global-processing-cancel { cursor: pointer; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; font-size: 21px; line-height: 1; padding: 2px 7px; }
 .rf-record-progress-head { display: flex; gap: 10px; align-items: center; }
 .rf-record-progress-head strong { flex: 1; }
 .global-processing-card { position: relative; }
 .global-processing-cancel { align-self: flex-start; margin-left: 6px; }
-@media (max-width: 640px) { .retention-category-row { flex-wrap: wrap; } .retention-clear-button { width: 100%; } }
+@media (max-width: 640px) { .retention-category-controls select { flex: 1 1 auto; } }
 
 
 /* Map toolbar: compact layout without clipping menus or forcing horizontal scrolling. */
@@ -5320,3 +5323,13 @@ html[data-theme="light"] .header-update-button.is-latest { color: #1d7a45; }
 html[data-theme="light"] .header-update-button.is-update { color: #8a5a00; }
 /* Com o botão visível, a pílula de versão do cabeçalho seria repetida. */
 @media (min-width: 1100px) { .version-status.update { display: none; } }
+
+/* v2.0.9: janela "Quem participou da entrega" (botão direito numa mensagem enviada). */
+.message-delivery-card { width: min(640px, 94vw); max-height: 88vh; overflow: auto; }
+.message-delivery-card h4 { margin: 14px 0 6px; font-size: 13px; }
+.message-delivery-people, .message-delivery-evidence { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.message-delivery-people li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.message-delivery-people span { color: var(--muted); font-size: 12px; }
+.message-delivery-evidence li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 4px; font-size: 12px; }
+.message-delivery-evidence code { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+html[data-theme="light"] .message-delivery-card .message-alert-text { background: #f3f6f9; color: #17202a; }

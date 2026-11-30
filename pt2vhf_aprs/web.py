@@ -1938,6 +1938,15 @@ def create_app() -> Flask:
             return jsonify({"ok": False, "error": "Esta mensagem não está aguardando reenvio."}), 409
         return jsonify({"ok": True, "cancelled": cancelled})
 
+    @app.get("/api/messages/<int:row_id>/delivery")
+    def api_message_delivery(row_id: int):
+        # v2.0.9: rádios (digipeaters/iGates) que constam dos ecos e do ack desta mensagem enviada.
+        from .message_delivery import message_delivery
+        report = message_delivery(row_id)
+        if report is None:
+            return jsonify({"ok": False, "error": "Mensagem enviada não encontrada."}), 404
+        return jsonify({"ok": True, **report})
+
     @app.post("/api/messages/<int:row_id>/retry")
     def api_retry_message(row_id: int):
         try:
