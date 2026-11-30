@@ -1222,6 +1222,19 @@
               <input name="sound_on_personal_message" type="checkbox" checked>
               <span>Tocar sinal sonoro ao receber mensagem para minha estação</span>
             </label>
+            <label class="field message-sound-choice"><span>Som da mensagem nova</span>
+              <div class="message-sound-row">
+                <select name="notification_sound" id="messageSoundSelect">
+                  <option value="beep">Bipe duplo (padrão)</option>
+                  <option value="chime">Carrilhão</option>
+                  <option value="bell">Campainha</option>
+                  <option value="radio">Roger beep de rádio</option>
+                  <option value="morse">Morse "R" (recebido)</option>
+                  <option value="soft">Tom suave</option>
+                </select>
+                <button id="messageSoundPreview" type="button" class="btn secondary">Ouvir</button>
+              </div>
+            </label>
             <label class="check-field message-sound-check">
               <input name="desktop_notifications" type="checkbox" checked>
               <span>Avisar pelo sistema quando chegar mensagem com o programa minimizado ou em segundo plano</span>
@@ -1335,6 +1348,7 @@
         <h3>Atualizações</h3>
         <div class="form-grid two-cols">
           <label class="check-field"><input name="check_updates_on_start" type="checkbox" checked><span>Verificar atualizações automaticamente</span></label>
+          <label class="check-field" title="Ao achar versão nova: baixa, confere tamanho e SHA-256 e instala quando o programa está livre. Desmarcado: pergunta antes."><input name="auto_install_updates" type="checkbox" checked><span>Instalar versão nova automaticamente</span></label>
           <label class="check-field"><input name="share_callsign_on_update" type="checkbox" checked><span>Informar meu indicativo ao consultar versão nova</span></label>
           <label class="field">
             <span>Intervalo de verificação (minutos)</span>
@@ -1946,6 +1960,7 @@
     </div>
     <div class="official-site-notice-actions">
       <a id="officialSiteNoticeLink" href="https://www.pt2vhf.com" target="_blank" rel="noopener noreferrer">www.PT2VHF.com</a>
+      <span id="officialSiteNoticeProduct" class="official-site-product">PT2VHF APRS Client v{{ app_version }}</span>
       <span class="official-site-countdown"><span class="official-site-countdown-bar"><span id="officialSiteNoticeBar"></span></span><span id="officialSiteNoticeCountdown">⏱ 10 s</span></span>
       <button id="officialSiteNoticeClose" type="button" class="btn primary">Fechar</button>
     </div>
@@ -2155,6 +2170,7 @@
 <script src="{{ url_for('static', filename='js/tnc_profiles.js') }}"></script>
 <script src="{{ url_for('static', filename='js/db_backup.js') }}"></script>
 <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+<script src="{{ url_for('static', filename='js/message_sound.js') }}"></script>
 <script src="{{ url_for('static', filename='js/onboarding.js') }}"></script>
 <script src="{{ url_for('static', filename='js/gps.js') }}"></script>
 <script src="{{ url_for('static', filename='js/v1818.js') }}"></script>

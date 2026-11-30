@@ -206,6 +206,10 @@
     pendingTab: '',
     updateInfo: null,
     updateDownloading: false,
+    updateSilent: false,
+    updateHeaderLabel: null,
+    updateProgressTimer: null,
+    autoUpdateTimer: null,
     versionCheckInProgress: false,
     updateCheckTimer: null,
     updateSchedulerReady: false,
@@ -387,7 +391,9 @@
         el.classList.add('update');
         textEl.textContent = ui(`Versão ${data.latest_version} disponível`, `Version ${data.latest_version} available`);
         el.title = ui(`Instalada ${current}. Clique para baixar e instalar ${latest}.`, `Installed ${current}. Click to download and install ${latest}.`);
-        maybePromptUpdate(data);
+        // v2.0.9: verificação automática instala sozinha (padrão SDR Tool); a manual mostra a janela.
+        if (force) maybePromptUpdate(data);
+        else handleAvailableUpdate(data);
       } else if (data.status === 'latest') {
         el.classList.add('latest');
         textEl.textContent = ui('Atualizada', 'Up to date');
@@ -476,6 +482,86 @@
     }
     state.updatePromptedVersion = data.latest_version;
     showUpdateModal({ prompt: true });
+  }
+
+  // v2.0.9: OTA igual ao do PT2VHF SDR Tool. Com "Instalar versão nova automaticamente" (padrão),
+  // a versão nova é baixada, conferida (tamanho e SHA-256) e instalada sozinha assim que o programa
+  // fica livre; o botão do cabeçalho mostra o andamento em %. Falha na mesma versão só tenta de novo
+  // depois de 6 h. Desligado, volta a perguntar "Deseja atualizar agora?" (adiável por 24 h).
+  const AUTO_UPDATE_RETRY_FAIL_MS = 6 * 60 * 60 * 1000;
+  const AUTO_UPDATE_BUSY_RETRY_MS = 60 * 1000;
+  function autoInstallEnabled() {
+    const value = state.currentConfig?.auto_install_updates;
+    if (value === undefined || value === null || value === '') return true;
+    return value === true || Number(value) === 1;
+  }
+  function autoUpdateFailedRecently(version) {
+    try {
+      const at = Number(localStorage.getItem(`pt2vhf.autoUpdateFailed.${version}`) || 0);
+      return !!at && Date.now() - at < AUTO_UPDATE_RETRY_FAIL_MS;
+    } catch (_) { return false; }
+  }
+  function updateBusyReason() {
+    if (!$('#officialSiteNotice')?.classList.contains('hidden')) return ui('tela de abertura', 'splash screen');
+    if (document.querySelector('.message-alert-overlay:not(.hidden), .modal:not(.hidden)')) return ui('janela aberta', 'dialog open');
+    if (document.documentElement.classList.contains('is-processing')) return ui('operação em andamento', 'operation in progress');
+    if (state.configDirty) return ui('Configuração com alterações não salvas', 'unsaved Configuration changes');
+    return '';
+  }
+  function setHeaderUpdateLabel(text = '', title = '') {
+    state.updateHeaderLabel = text ? { text, title } : null;
+    syncHeaderUpdateButton();
+  }
+  function handleAvailableUpdate(data) {
+    if (!data || data.status !== 'update_available') return;
+    if (autoInstallEnabled() && data.asset_ready && data.install_supported) tryAutoInstallUpdate();
+    else maybePromptUpdate(data);
+  }
+  function tryAutoInstallUpdate() {
+    clearTimeout(state.autoUpdateTimer);
+    state.autoUpdateTimer = null;
+    const data = state.updateInfo;
+    if (!data || data.status !== 'update_available' || state.updateDownloading || !autoInstallEnabled()) return;
+    if (autoUpdateFailedRecently(data.latest_version)) {
+      setHeaderUpdateLabel(
+        ui('Falha ao atualizar · tentar novamente', 'Update failed · try again'),
+        ui('A instalação automática falhou há pouco; clique para tentar de novo.', 'Automatic installation failed recently; click to try again.')
+      );
+      return;
+    }
+    const busy = updateBusyReason();
+    if (busy) {
+      setHeaderUpdateLabel(
+        uiFmt('Versão {version} · instala ao ficar livre', 'Version {version} · installs when idle', { version: data.latest_version }),
+        uiFmt('Atualização automática adiada: {reason}', 'Automatic update postponed: {reason}', { reason: busy })
+      );
+      state.autoUpdateTimer = setTimeout(tryAutoInstallUpdate, AUTO_UPDATE_BUSY_RETRY_MS);
+      return;
+    }
+    void installLatestUpdate({ silent: true });
+  }
+  function startUpdateProgressPolling(version) {
+    stopUpdateProgressPolling();
+    const poll = async () => {
+      try {
+        const p = await api('/api/update/progress');
+        const pct = Math.min(99, Math.max(0, Number(p?.percent) || 0));
+        const bar = $('#updateProgressBar');
+        if (bar && pct > 0) bar.value = pct;
+        if (state.updateSilent) {
+          setHeaderUpdateLabel(
+            uiFmt('Atualizando para {version}… {pct}%', 'Updating to {version}… {pct}%', { version, pct }),
+            ui('Baixando e conferindo a versão nova de www.pt2vhf.com. O programa reinicia sozinho.', 'Downloading and verifying the new version from www.pt2vhf.com. The program restarts by itself.')
+          );
+        }
+      } catch (_) {}
+    };
+    void poll();
+    state.updateProgressTimer = setInterval(poll, 800);
+  }
+  function stopUpdateProgressPolling() {
+    if (state.updateProgressTimer) clearInterval(state.updateProgressTimer);
+    state.updateProgressTimer = null;
   }
 
   function showUpdateModal({ prompt = false } = {}) {
@@ -827,7 +913,7 @@
   $('#kmlExportCancel')?.addEventListener('click', () => $('#kmlExportModal')?.classList.add('hidden'));
   $('#kmlExportConfirm')?.addEventListener('click', () => void exportKml());
 
-  async function installLatestUpdate() {
+  async function installLatestUpdate({ silent = false } = {}) {
     let data = state.updateInfo;
     if (!data || data.status !== 'update_available') {
       await refreshVersionStatus(true);
@@ -860,6 +946,9 @@
 
     // Feedback visual antes mesmo da chamada HTTP: o clique nunca pode parecer inerte.
     state.updateDownloading = true;
+    state.updateSilent = silent;
+    if (!silent) setHeaderUpdateLabel();
+    if (progressBar) progressBar.max = 100;
     if (installButton) {
       installButton.disabled = true;
       installButton.textContent = ui('Preparando…', 'Preparing…');
@@ -879,7 +968,8 @@
       `Preparando o download de ${data.asset_name}…`,
       `Preparing download of ${data.asset_name}…`
     ), 'working');
-    $('#updateModal')?.classList.remove('hidden');
+    if (!silent) $('#updateModal')?.classList.remove('hidden');
+    startUpdateProgressPolling(data.latest_version);
     // Dá ao navegador uma oportunidade de pintar o estado "Preparando" antes do request longo.
     await new Promise(resolve => setTimeout(resolve, 0));
     setUpdateProgress(ui(
@@ -892,7 +982,11 @@
     const timeout = setTimeout(() => controller.abort(), 180000);
     try {
       const result = await api('/api/update/install', { method:'POST', signal:controller.signal });
+      stopUpdateProgressPolling();
       if (progressBar) progressBar.value = 100;
+      setHeaderUpdateLabel(
+        uiFmt('Instalando {version}… o programa vai reiniciar', 'Installing {version}… the program will restart', { version: result.version || data.latest_version })
+      );
       setUpdateProgress(String(result.message || ui(
         'Atualização pronta. O instalador auxiliar foi confirmado e a aplicação será reiniciada…',
         'Update ready. The updater helper was confirmed and the application will restart…'
@@ -908,9 +1002,19 @@
         `Não foi possível concluir a atualização automática.\n\nDetalhes: ${detail}`,
         `Automatic update could not be completed.\n\nDetails: ${detail}`
       );
+      stopUpdateProgressPolling();
       setUpdateProgress(message, 'error');
       toast(detail, 'error');
       state.updateDownloading = false;
+      if (silent) {
+        try { localStorage.setItem(`pt2vhf.autoUpdateFailed.${data.latest_version}`, String(Date.now())); } catch (_) {}
+        setHeaderUpdateLabel(
+          ui('Falha ao atualizar · tentar novamente', 'Update failed · try again'),
+          detail
+        );
+      } else {
+        setHeaderUpdateLabel();
+      }
       if (progressBar) {
         progressBar.classList.add('hidden');
         progressBar.removeAttribute('value');
@@ -953,7 +1057,11 @@
     if (!button || button.disabled) return;
     const info = state.updateInfo || {};
     button.classList.remove('is-latest', 'is-update');
-    if (info.status === 'update_available' && info.latest_version) {
+    if (state.updateHeaderLabel && info.status === 'update_available') {
+      button.classList.add('is-update');
+      button.textContent = state.updateHeaderLabel.text;
+      button.title = state.updateHeaderLabel.title || ui('Clique para ver e instalar a versão nova.', 'Click to see and install the new version.');
+    } else if (info.status === 'update_available' && info.latest_version) {
       button.classList.add('is-update');
       button.textContent = uiFmt('Versão {version} disponível', 'Version {version} available', { version: info.latest_version });
       button.title = ui('Clique para ver e instalar a versão nova.', 'Click to see and install the new version.');
@@ -6529,11 +6637,13 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
     const grid = $('#retentionPolicyGrid');
     if (!grid || grid.children.length) return;
     for (const [key, pt, en] of retentionCategories) {
+      // v2.0.9: rótulo em cima; seletor do tamanho das opções com o "Limpar tudo" colado ao lado.
       const label = document.createElement('label');
-      label.className = 'field';
-      const text = document.createElement('span');
-      text.textContent = ui(pt, en);
+      label.className = 'retention-label';
+      label.htmlFor = 'retentionPolicy_' + key;
+      label.textContent = ui(pt, en);
       const select = document.createElement('select');
+      select.id = 'retentionPolicy_' + key;
       select.dataset.retentionCategory = key;
       // Campos independentes do formulário principal, sem atributo name.
       for (const [days, labelPt, labelEn] of retentionPeriods) {
@@ -6547,10 +6657,14 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
       clearButton.className = 'btn secondary retention-clear-button';
       clearButton.dataset.retentionClearCategory = key;
       clearButton.textContent = ui('Limpar tudo', 'Clear all');
+      clearButton.title = ui('Apaga agora todos os registros desta categoria (pede confirmação)',
+        'Deletes every record in this category now (asks for confirmation)');
+      const controls = document.createElement('div');
+      controls.className = 'retention-category-controls';
+      controls.append(select, clearButton);
       const row = document.createElement('div');
-      row.className = 'retention-category-row';
-      label.append(text, select);
-      row.append(label, clearButton);
+      row.className = 'field retention-category-row';
+      row.append(label, controls);
       grid.appendChild(row);
     }
   }
@@ -7518,6 +7632,11 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
     const other = message.direction === 'out' ? message.to_call : message.from_call;
     const items = [['copy-text', ui('Copiar texto', 'Copy text')]];
     if (other && normalizedCall(other) !== own) items.push(['copy-call', `${ui('Copiar indicativo', 'Copy callsign')} (${other})`]);
+    if (message.raw) items.push(['copy-raw', ui('Copiar pacote APRS', 'Copy APRS packet')]);
+    // v2.0.9 (pedido de usuário): quem participou da entrega da mensagem enviada.
+    if (message.direction === 'out' && message.message_type === 'message') {
+      items.push(['delivery', ui('Quem participou da entrega', 'Who relayed this message')]);
+    }
     if (isRetryPendingMessage(message)) items.push(['cancel', ui('Cancelar reenvio', 'Cancel retries')]);
     if (message.direction === 'out' && message.message_type === 'message' && !['ACK', 'REJ', 'Substituída por retry'].includes(String(message.status || ''))) {
       items.push(['retry', ui('Reenviar agora', 'Resend now')]);
@@ -7539,7 +7658,9 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
       closeMessageMenu();
       if (action === 'copy-text') await copyToClipboard(String(message.message || ''));
       else if (action === 'copy-call') await copyToClipboard(String(other || ''));
+      else if (action === 'copy-raw') await copyToClipboard(String(message.raw || ''));
       else if (action === 'retry') await retryMessagePart(Number(message.id));
+      else if (action === 'delivery') await showMessageDelivery(message);
       else if (action === 'cancel') {
         try {
           const result = await api(`/api/messages/${Number(message.id)}/cancel`, { method:'POST' });
@@ -7549,6 +7670,56 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
       }
     });
     menu.querySelector('button')?.focus();
+  }
+  // v2.0.9: rádios que repetiram (digipeaters) ou levaram à Internet (iGates) a mensagem enviada,
+  // tirados só dos pacotes recebidos: ecos da própria mensagem e o ack/rej do destinatário.
+  function closeMessageDelivery() { $('#messageDeliveryModal')?.remove(); }
+  async function showMessageDelivery(message) {
+    let report;
+    try {
+      report = await api(`/api/messages/${Number(message.id)}/delivery`);
+    } catch (err) { toast(err.message, 'error'); return; }
+    closeMessageDelivery();
+    const roleLabel = role => role === 'igate' ? 'iGate' : ui('Digipeater', 'Digipeater');
+    const kindLabel = kind => kind === 'ack' ? ui('ACK do destinatário', 'Recipient ACK')
+      : kind === 'rej' ? ui('REJ do destinatário', 'Recipient REJ') : ui('Eco da sua mensagem', 'Echo of your message');
+    const people = (report.participants || []).map(p => `<li><strong translate="no">${escapeHtml(p.callsign)}</strong>
+        <span>${escapeHtml(p.roles.map(roleLabel).join(' + '))} · ${escapeHtml(uiFmt('{n} pacote(s)', '{n} packet(s)', {n: p.count}))}</span></li>`).join('');
+    const rows = (report.evidence || []).map(item => {
+      const via = [];
+      if (item.digipeaters.length) via.push(`${ui('digipeaters', 'digipeaters')}: ${item.digipeaters.join(' → ')}`);
+      else if (item.heard_direct) via.push(ui('ouvido direto, sem digipeater', 'heard direct, no digipeater'));
+      if (item.gateway) via.push(`${item.gateway_role === 'igate' ? 'iGate' : ui('servidor APRS-IS', 'APRS-IS server')}: ${item.gateway}`);
+      return `<li><div><strong>${escapeHtml(kindLabel(item.kind))}</strong> · ${escapeHtml(item.medium)} · ${escapeHtml(fmtDate(item.timestamp))}</div>
+        <div translate="no">${escapeHtml(via.join(' · ') || ui('sem caminho no pacote', 'no path in the packet'))}</div>
+        <code translate="no">${escapeHtml(item.raw)}</code></li>`;
+    }).join('');
+    const empty = ui('Nenhum eco nem confirmação desta mensagem foi recebido, então não há como saber quais rádios a repetiram. Pela Internet, o iGate que transmite no RF não é informado de volta; o ACK do destinatário, quando chega, mostra o caminho de volta.',
+      'No echo or acknowledgement of this message was received, so there is no way to tell which radios relayed it. Over the Internet the iGate that transmits it on RF is not reported back; the recipient\'s ACK, when it arrives, shows the return path.');
+    const overlay = document.createElement('div');
+    overlay.id = 'messageDeliveryModal';
+    overlay.className = 'message-alert-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.innerHTML = `<div class="message-alert-card message-delivery-card">
+      <div class="message-alert-icon">📡</div>
+      <div class="message-alert-content">
+        <div class="message-alert-eyebrow">${escapeHtml(ui('Entrega da mensagem', 'Message delivery'))}</div>
+        <h3><span translate="no">${escapeHtml(report.to_call)}</span>${report.msg_id ? ` · #<span translate="no">${escapeHtml(report.msg_id)}</span>` : ''}</h3>
+        <div class="message-alert-meta"><span>${escapeHtml(ui('Enviada por', 'Sent via'))}: ${escapeHtml(report.tx_medium || '—')}${report.tx_path ? ` (${escapeHtml(report.tx_path)})` : ''}</span>
+          <span>${escapeHtml(ui('Situação', 'Status'))}: ${escapeHtml(report.status || '—')}</span></div>
+        <div class="message-alert-text" translate="no">${escapeHtml(report.message)}</div>
+        ${people ? `<h4>${escapeHtml(ui('Rádios que participaram', 'Radios involved'))}</h4><ul class="message-delivery-people">${people}</ul>` : ''}
+        ${rows ? `<h4>${escapeHtml(ui('Pacotes recebidos como prova', 'Packets received as evidence'))}</h4><ul class="message-delivery-evidence">${rows}</ul>`
+          : `<p class="hint">${escapeHtml(empty)}</p>`}
+        <div class="message-alert-actions"><button type="button" class="btn" data-close>${escapeHtml(ui('Fechar', 'Close'))}</button></div>
+      </div></div>`;
+    overlay.addEventListener('click', event => {
+      if (event.target === overlay || event.target.closest('[data-close]')) closeMessageDelivery();
+    });
+    overlay.addEventListener('keydown', event => { if (event.key === 'Escape') closeMessageDelivery(); });
+    document.body.appendChild(overlay);
+    overlay.querySelector('[data-close]')?.focus();
   }
   function messageMenuHandler(event) {
     const row = event.target.closest('[data-message-id]');

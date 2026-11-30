@@ -1,4 +1,4 @@
-# PT2VHF APRS Client - v2.0.8
+# PT2VHF APRS Client - v2.0.9
 
 Cliente APRS-IS para Windows, Linux e macOS, com mapas, mensagens, topologia RF e TNC.
 
@@ -6,11 +6,13 @@ Cliente APRS-IS para Windows, Linux e macOS, com mapas, mensagens, topologia RF 
 
 
 <!-- DOWNLOAD_TABLE_START -->
-## Downloads — versão 2.0.8 (publicação pendente)
+## Downloads — versão 2.0.9 (publicação pendente)
 
-A v2.0.8 é distribuída somente pelo [site oficial PT2VHF](https://www.pt2vhf.com/aprs), com instalador e portátil Windows x64/ARM64, Linux x86_64 (AppImage/.deb/.tar.gz) e macOS Apple Silicon.
-O [OTA oficial](https://www.pt2vhf.com/update.php?product=aprs) oferece a v2.0.8 quando os pacotes forem publicados e conferidos por tamanho e SHA-256.
+A v2.0.9 é distribuída somente pelo [site oficial PT2VHF](https://www.pt2vhf.com/aprs), com instalador e portátil Windows x64/ARM64, Linux x86_64 (AppImage/.deb/.tar.gz) e macOS Apple Silicon.
+O [OTA oficial](https://www.pt2vhf.com/update.php?product=aprs) oferece a v2.0.9 quando os pacotes forem publicados e conferidos por tamanho e SHA-256.
 <!-- DOWNLOAD_TABLE_END -->
+
+A **v2.0.9** mostra, com o botão direito numa mensagem enviada, quais digipeaters e iGates participaram da entrega, instala sozinha as versões novas (opção ligada por padrão), deixa escolher o som de mensagem nova (que agora toca também no Linux e no macOS) e deixa o "Limpar tudo" de cada retenção ao lado do seletor.
 
 A **v2.0.8** usa o mesmo conjunto de certificados (sistema + certifi) em todas as conexões HTTPS, o que corrige erros `CERTIFICATE_VERIFY_FAILED` sobretudo no macOS, e traz ao macOS o encerramento seguro que o Linux e o Windows já tinham.
 

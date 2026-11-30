@@ -1,3 +1,11 @@
+## 2.0.9 - 2026-11-30
+
+- **Quem participou da entrega (pedido de usuário):** clique com o botão direito numa mensagem enviada e escolha "Quem participou da entrega". A janela mostra os digipeaters e iGates que repetiram a mensagem ou trouxeram o ACK de volta, e os pacotes recebidos que provam isso (eco da própria mensagem ouvido no RF/APRS-IS e o ACK/REJ do destinatário, com o caminho de cada um). Só aparecem rádios que constam do caminho de um pacote realmente recebido; quando nada voltou, a janela explica por quê.
+- **Atualização automática (#197):** nova opção "Instalar versão nova automaticamente" em Configuração → Atualizações, ligada por padrão. A versão nova é baixada de www.pt2vhf.com, conferida por tamanho e SHA-256 e instalada sozinha quando o programa está livre; o botão do cabeçalho mostra "Atualizando para X… NN%". Desligada, o app volta a perguntar antes de atualizar. Tela de abertura nova, igual à do PT2VHF SDR Tool.
+- **Som de mensagem nova à escolha (pedido do Alex):** em Configuração → Aplicativo → Mensagens, escolha entre bipe duplo (padrão), carrilhão, campainha, roger beep de rádio, Morse "R" e tom suave, com botão "Ouvir" para a prévia. No Windows o programa toca o som escolhido mesmo minimizado na bandeja; no Linux e no macOS, que antes não tocavam som nenhum ao chegar mensagem, o som agora sai pela janela do programa.
+- **Configuração → Retenções:** cada seletor de período tem a largura das próprias opções e o botão "Limpar tudo" fica colado nele (antes ficava na outra ponta da coluna).
+- **Melhorias nos recursos recentes:** "Copiar pacote APRS" no menu do botão direito das mensagens; os perfis de TNC (2.0.7) pedem confirmação antes de excluir um perfil e antes de substituir um perfil com o mesmo nome.
+
 ## 2.0.8 - 2026-11-29
 
 - **Conexões HTTPS mais confiáveis:** todas as conexões seguras do app (verificação de versão, mapa em PDF com OpenStreetMap, consulta QRZ, relevo e previsão do tempo) passam a usar o mesmo conjunto de certificados, do sistema e do certifi, sempre com verificação do certificado e do nome do servidor. Antes só a verificação de versão fazia isso, e as outras podiam falhar com `CERTIFICATE_VERIFY_FAILED`, principalmente no macOS. O certifi foi incluído nos 6 pacotes, inclusive no Windows 7 Legacy, que não o trazia.

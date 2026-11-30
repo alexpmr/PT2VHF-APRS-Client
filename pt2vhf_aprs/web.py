@@ -1256,12 +1256,16 @@ def create_app() -> Flask:
         # Compatibilidade com versões que ainda chamam a rota antiga.
         return _install_latest_update()
 
+    @app.get("/api/update/progress")
+    def api_update_progress():
+        return jsonify(updater.download_progress())
+
     @app.get("/api/update/pending")
     def api_update_pending():
         return jsonify({
             "pending": updater.pending_update(),
             "rollback": updater.rollback_available(),
-            "auto_update": True,
+            "auto_update": bool(db.get_config().get("auto_install_updates", 1)),
             "mode": updater.current_update_mode(),
             "install_supported": updater.install_supported(),
         })
@@ -1933,6 +1937,15 @@ def create_app() -> Flask:
         if not cancelled:
             return jsonify({"ok": False, "error": "Esta mensagem não está aguardando reenvio."}), 409
         return jsonify({"ok": True, "cancelled": cancelled})
+
+    @app.get("/api/messages/<int:row_id>/delivery")
+    def api_message_delivery(row_id: int):
+        # v2.0.9: rádios (digipeaters/iGates) que constam dos ecos e do ack desta mensagem enviada.
+        from .message_delivery import message_delivery
+        report = message_delivery(row_id)
+        if report is None:
+            return jsonify({"ok": False, "error": "Mensagem enviada não encontrada."}), 404
+        return jsonify({"ok": True, **report})
 
     @app.post("/api/messages/<int:row_id>/retry")
     def api_retry_message(row_id: int):

@@ -153,6 +153,9 @@ DEFAULT_CONFIG = {
     "share_callsign_on_update": 1,  # informa só o indicativo na consulta de versão (lista de estações no site)
     "auto_download_updates": 0,
     "install_updates_on_exit": 0,
+    # v2.0.9: como no PT2VHF SDR Tool, versão nova é baixada, conferida e instalada sozinha
+    # quando o programa está livre; desligado, o programa pergunta "Atualizar agora / Depois".
+    "auto_install_updates": 1,
     "message_retry_seconds": 60,
     "message_retry_attempts": 2,
     "strip_message_accents": 1,  # tira acentos das mensagens antes de enviar (padrão: ligado)
@@ -347,6 +350,7 @@ def _init_db_base() -> None:
                 share_callsign_on_update INTEGER NOT NULL DEFAULT 1,
                 auto_download_updates INTEGER NOT NULL DEFAULT 0,
                 install_updates_on_exit INTEGER NOT NULL DEFAULT 0,
+                auto_install_updates INTEGER NOT NULL DEFAULT 1,
                 message_retry_seconds INTEGER NOT NULL DEFAULT 60,
                 message_retry_attempts INTEGER NOT NULL DEFAULT 2,
                 strip_message_accents INTEGER NOT NULL DEFAULT 1,
@@ -822,6 +826,8 @@ def _init_db_base() -> None:
             conn.execute("ALTER TABLE config ADD COLUMN auto_download_updates INTEGER NOT NULL DEFAULT 1")
         if "install_updates_on_exit" not in config_columns:
             conn.execute("ALTER TABLE config ADD COLUMN install_updates_on_exit INTEGER NOT NULL DEFAULT 1")
+        if "auto_install_updates" not in config_columns:
+            conn.execute("ALTER TABLE config ADD COLUMN auto_install_updates INTEGER NOT NULL DEFAULT 1")
         if "message_retry_seconds" not in config_columns:
             conn.execute("ALTER TABLE config ADD COLUMN message_retry_seconds INTEGER NOT NULL DEFAULT 60")
         if "message_retry_attempts" not in config_columns:
@@ -957,6 +963,7 @@ _SAVE_CONFIG_BOOL_FIELDS = (
     "open_browser_on_start",
     "web_lan_enabled",
     "check_updates_on_start",
+    "auto_install_updates",
     "share_callsign_on_update",
     "strip_message_accents",
     "respond_to_queries",
@@ -1058,7 +1065,7 @@ _SAVE_CONFIG_NORMALIZE_AFTER_LANGUAGE: tuple[tuple[str, Any], ...] = (
     ("elevation_color", lambda value: (lambda c: c if re.fullmatch(r"#[0-9a-f]{6}", c) else "#e0ac3e")(
         str(value or "#e0ac3e").lower().strip())),
     ("notification_volume", _cfg_int(0, 0, 100)),
-    ("notification_sound", _cfg_choice("beep", {"beep", "chime", "radio"})),
+    ("notification_sound", _cfg_choice("beep", {"beep", "chime", "bell", "radio", "morse", "soft"})),
     ("message_popup_seconds", _cfg_int(5)),
     ("resource_cpu_critical_percent", _cfg_int(90)),
     ("resource_memory_critical_percent", _cfg_int(90)),
