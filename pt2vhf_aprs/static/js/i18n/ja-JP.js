@@ -1189,5 +1189,13 @@
  "Apaga agora todos os registros desta categoria (pede confirmação)": "このカテゴリのすべての記録を今すぐ削除します（確認あり）",
  "Copiar pacote APRS": "APRS パケットをコピー",
  "Substituir o perfil existente pela configuração atual?": "既存のプロファイルを現在の設定で置き換えますか？",
- "Excluir o perfil de TNC?": "TNC プロファイルを削除しますか？"
+ "Excluir o perfil de TNC?": "TNC プロファイルを削除しますか？",
+ "Som da mensagem nova": "新着メッセージの音",
+ "Bipe duplo (padrão)": "ダブルビープ（既定）",
+ "Carrilhão": "チャイム",
+ "Campainha": "ベル",
+ "Roger beep de rádio": "無線のロジャービープ",
+ "Morse \"R\" (recebido)": "モールス「R」（受信）",
+ "Tom suave": "やわらかい音",
+ "Ouvir": "試聴"
 };

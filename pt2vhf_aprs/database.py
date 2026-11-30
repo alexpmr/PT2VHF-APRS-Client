@@ -1065,7 +1065,7 @@ _SAVE_CONFIG_NORMALIZE_AFTER_LANGUAGE: tuple[tuple[str, Any], ...] = (
     ("elevation_color", lambda value: (lambda c: c if re.fullmatch(r"#[0-9a-f]{6}", c) else "#e0ac3e")(
         str(value or "#e0ac3e").lower().strip())),
     ("notification_volume", _cfg_int(0, 0, 100)),
-    ("notification_sound", _cfg_choice("beep", {"beep", "chime", "radio"})),
+    ("notification_sound", _cfg_choice("beep", {"beep", "chime", "bell", "radio", "morse", "soft"})),
     ("message_popup_seconds", _cfg_int(5)),
     ("resource_cpu_critical_percent", _cfg_int(90)),
     ("resource_memory_critical_percent", _cfg_int(90)),

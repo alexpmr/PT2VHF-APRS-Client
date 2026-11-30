@@ -5333,3 +5333,7 @@ html[data-theme="light"] .header-update-button.is-update { color: #8a5a00; }
 .message-delivery-evidence li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 4px; font-size: 12px; }
 .message-delivery-evidence code { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
 html[data-theme="light"] .message-delivery-card .message-alert-text { background: #f3f6f9; color: #17202a; }
+
+/* v2.0.9: escolha do som de mensagem nova, com prévia. */
+.message-sound-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.message-sound-row select { width: auto !important; flex: 0 0 auto; }

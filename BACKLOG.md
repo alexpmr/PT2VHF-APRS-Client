@@ -1,3 +1,9 @@
+## RESOLVIDO (v2.0.9) — Som de mensagem nova à escolha (pedido do Alex, 30/11/2026)
+
+- Configuração → Aplicativo → Mensagens: `notification_sound` (beep, chime, bell, radio, morse, soft) com prévia "Ouvir".
+  Windows toca pelo winsound (`MESSAGE_SOUNDS` em aprs_service.py, funciona na bandeja); Linux/macOS e acesso pela rede
+  tocam no navegador (`static/js/message_sound.js`). Antes, fora do Windows, não havia som de mensagem.
+
 ## RESOLVIDO (v2.0.9) — Quem participou da entrega de uma mensagem enviada (pedido de usuário, 30/11/2026)
 
 - Botão direito numa mensagem enviada → "Quem participou da entrega". `pt2vhf_aprs/message_delivery.py` procura na tabela

@@ -54,18 +54,40 @@ NOTICE_TONES = {
 }
 
 
-def _play_windows_message_sound(kind: str = "message") -> None:
+# v2.0.9 (pedido do Alex): sons à escolha para mensagem nova. Frequência 0 = pausa.
+# A mesma tabela está em static/js/message_sound.js (prévia e Linux/macOS).
+MESSAGE_SOUNDS = {
+    "beep": ((880, 120), (1175, 180)),
+    "chime": ((1047, 150), (1319, 150), (1568, 260)),
+    "bell": ((1568, 80), (0, 60), (1568, 80), (0, 60), (1568, 80)),
+    "radio": ((1200, 60), (0, 40), (1600, 90)),
+    "morse": ((700, 70), (0, 70), (700, 210), (0, 70), (700, 70)),
+    "soft": ((660, 220),),
+}
+
+
+def message_sound_tones(name: Any) -> tuple[tuple[int, int], ...]:
+    return MESSAGE_SOUNDS.get(str(name or "").lower().strip(), MESSAGE_SOUNDS["beep"])
+
+
+def _play_windows_message_sound(kind: str = "message", sound: str | None = None) -> None:
     """Toca um aviso curto no Windows sem bloquear a thread de recepção APRS."""
     try:
         import winsound
     except ImportError:
         return
-    tones = NOTICE_TONES.get(kind) or NOTICE_TONES["message"]
+    if kind == "message":
+        tones = message_sound_tones(sound)
+    else:
+        tones = NOTICE_TONES.get(kind) or NOTICE_TONES["message"]
 
     def _sound() -> None:
         try:
             for frequency, duration in tones:
-                winsound.Beep(frequency, duration)
+                if frequency <= 0:
+                    time.sleep(duration / 1000.0)
+                else:
+                    winsound.Beep(frequency, duration)
         except Exception:
             try:
                 winsound.MessageBeep(winsound.MB_ICONASTERISK)
@@ -75,9 +97,9 @@ def _play_windows_message_sound(kind: str = "message") -> None:
     threading.Thread(target=_sound, name="pt2vhf-message-sound", daemon=True).start()
 
 
-def _notify_personal_message(from_call: str, message: str) -> None:
+def _notify_personal_message(from_call: str, message: str, sound: str | None = None) -> None:
     """Notificação local best-effort, sem interferir na thread APRS."""
-    _play_windows_message_sound()
+    _play_windows_message_sound("message", sound)
 
     def _notify() -> None:
         title = f"APRS de {from_call}"
@@ -663,7 +685,7 @@ class APRSService:
             return
 
         if is_personal_message and bool(cfg.get("sound_on_personal_message", 1)):
-            _notify_personal_message(from_call, message_text)
+            _notify_personal_message(from_call, message_text, cfg.get("notification_sound"))
 
         if is_personal_message:
             self._maybe_auto_reply(from_call, message_text, via_rf=via_rf, message_id=msg_id)

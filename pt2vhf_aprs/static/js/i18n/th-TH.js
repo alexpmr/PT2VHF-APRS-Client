@@ -1250,5 +1250,13 @@
  "Apaga agora todos os registros desta categoria (pede confirmação)": "ลบข้อมูลทั้งหมดในหมวดนี้ทันที (จะถามยืนยันก่อน)",
  "Copiar pacote APRS": "คัดลอกแพ็กเก็ต APRS",
  "Substituir o perfil existente pela configuração atual?": "แทนที่โปรไฟล์เดิมด้วยการตั้งค่าปัจจุบันหรือไม่",
- "Excluir o perfil de TNC?": "ลบโปรไฟล์ TNC หรือไม่"
+ "Excluir o perfil de TNC?": "ลบโปรไฟล์ TNC หรือไม่",
+ "Som da mensagem nova": "เสียงข้อความใหม่",
+ "Bipe duplo (padrão)": "บี๊บสองครั้ง (ค่าเริ่มต้น)",
+ "Carrilhão": "เสียงระฆังไล่โทน",
+ "Campainha": "กริ่ง",
+ "Roger beep de rádio": "เสียงโรเจอร์บี๊บแบบวิทยุ",
+ "Morse \"R\" (recebido)": "มอร์ส \"R\" (ได้รับแล้ว)",
+ "Tom suave": "เสียงนุ่ม",
+ "Ouvir": "ฟังเสียง"
 };

@@ -1247,5 +1247,13 @@
  "Apaga agora todos os registros desta categoria (pede confirmação)": "Supprime maintenant tous les enregistrements de cette catégorie (demande confirmation)",
  "Copiar pacote APRS": "Copier le paquet APRS",
  "Substituir o perfil existente pela configuração atual?": "Remplacer le profil existant par la configuration actuelle ?",
- "Excluir o perfil de TNC?": "Supprimer le profil TNC ?"
+ "Excluir o perfil de TNC?": "Supprimer le profil TNC ?",
+ "Som da mensagem nova": "Son de nouveau message",
+ "Bipe duplo (padrão)": "Double bip (par défaut)",
+ "Carrilhão": "Carillon",
+ "Campainha": "Sonnette",
+ "Roger beep de rádio": "Roger beep radio",
+ "Morse \"R\" (recebido)": "Morse « R » (reçu)",
+ "Tom suave": "Tonalité douce",
+ "Ouvir": "Écouter"
 };

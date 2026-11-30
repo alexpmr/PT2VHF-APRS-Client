@@ -919,5 +919,13 @@
  "Apaga agora todos os registros desta categoria (pede confirmação)": "Deletes every record in this category now (asks for confirmation)",
  "Copiar pacote APRS": "Copy APRS packet",
  "Substituir o perfil existente pela configuração atual?": "Replace the existing profile with the current settings?",
- "Excluir o perfil de TNC?": "Delete the TNC profile?"
+ "Excluir o perfil de TNC?": "Delete the TNC profile?",
+ "Som da mensagem nova": "New message sound",
+ "Bipe duplo (padrão)": "Double beep (default)",
+ "Carrilhão": "Chime",
+ "Campainha": "Bell",
+ "Roger beep de rádio": "Radio roger beep",
+ "Morse \"R\" (recebido)": "Morse \"R\" (received)",
+ "Tom suave": "Soft tone",
+ "Ouvir": "Listen"
 };

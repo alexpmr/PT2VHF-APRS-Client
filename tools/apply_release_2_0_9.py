@@ -320,4 +320,5 @@ assert "function showMessageDelivery(" in js and "['delivery', ui('Quem particip
 assert "retention-category-controls" in js and ".retention-category-controls select" in read("pt2vhf_aprs/static/css/app.css")
 assert "Excluir o perfil de TNC?" in read("pt2vhf_aprs/static/js/tnc_profiles.js")
 assert "auto_install_updates" in database and "/api/update/progress" in read("pt2vhf_aprs/web.py")
-print("v2.0.9 delivery/retention/OTA invariants OK")
+assert "MESSAGE_SOUNDS" in read("pt2vhf_aprs/aprs_service.py") and "js/message_sound.js" in html
+print("v2.0.9 delivery/retention/OTA/sound invariants OK")

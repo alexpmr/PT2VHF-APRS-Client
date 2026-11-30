@@ -1189,5 +1189,13 @@
  "Apaga agora todos os registros desta categoria (pede confirmação)": "立即删除此类别的所有记录（会先确认）",
  "Copiar pacote APRS": "复制 APRS 数据包",
  "Substituir o perfil existente pela configuração atual?": "用当前设置替换现有配置文件？",
- "Excluir o perfil de TNC?": "删除 TNC 配置文件？"
+ "Excluir o perfil de TNC?": "删除 TNC 配置文件？",
+ "Som da mensagem nova": "新消息提示音",
+ "Bipe duplo (padrão)": "双音提示（默认）",
+ "Carrilhão": "钟声",
+ "Campainha": "铃声",
+ "Roger beep de rádio": "电台 Roger 提示音",
+ "Morse \"R\" (recebido)": "摩尔斯“R”（已收到）",
+ "Tom suave": "柔和音",
+ "Ouvir": "试听"
 };

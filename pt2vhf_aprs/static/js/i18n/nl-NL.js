@@ -1189,5 +1189,13 @@
  "Apaga agora todos os registros desta categoria (pede confirmação)": "Verwijdert nu alle records in deze categorie (vraagt om bevestiging)",
  "Copiar pacote APRS": "APRS-pakket kopiëren",
  "Substituir o perfil existente pela configuração atual?": "Bestaand profiel vervangen door de huidige instellingen?",
- "Excluir o perfil de TNC?": "TNC-profiel verwijderen?"
+ "Excluir o perfil de TNC?": "TNC-profiel verwijderen?",
+ "Som da mensagem nova": "Geluid bij nieuw bericht",
+ "Bipe duplo (padrão)": "Dubbele piep (standaard)",
+ "Carrilhão": "Klokkenspel",
+ "Campainha": "Bel",
+ "Roger beep de rádio": "Radio-rogerpiep",
+ "Morse \"R\" (recebido)": "Morse „R” (ontvangen)",
+ "Tom suave": "Zachte toon",
+ "Ouvir": "Beluisteren"
 };
