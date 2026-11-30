@@ -1256,12 +1256,16 @@ def create_app() -> Flask:
         # Compatibilidade com versões que ainda chamam a rota antiga.
         return _install_latest_update()
 
+    @app.get("/api/update/progress")
+    def api_update_progress():
+        return jsonify(updater.download_progress())
+
     @app.get("/api/update/pending")
     def api_update_pending():
         return jsonify({
             "pending": updater.pending_update(),
             "rollback": updater.rollback_available(),
-            "auto_update": True,
+            "auto_update": bool(db.get_config().get("auto_install_updates", 1)),
             "mode": updater.current_update_mode(),
             "install_supported": updater.install_supported(),
         })

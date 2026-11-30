@@ -41,6 +41,10 @@ INNO_APP_IDS = {
 }
 
 _update_operation_lock = threading.Lock()
+# v2.0.9: andamento do download (bytes recebidos/esperados), lido pela interface
+# enquanto /api/update/install trabalha, como o botão "Atualizando… NN%" do SDR Tool.
+_progress_lock = threading.Lock()
+_download_progress: dict[str, Any] = {"active": False, "version": "", "received": 0, "total": 0}
 _exit_handler_lock = threading.Lock()
 _exit_handler: Callable[[], None] | None = None
 
@@ -422,6 +426,19 @@ def _windows_native_download(url: str, target: Path, timeout: int = 150) -> None
         )
 
 
+def _set_progress(**values: Any) -> None:
+    with _progress_lock:
+        _download_progress.update(values)
+
+
+def download_progress() -> dict[str, Any]:
+    with _progress_lock:
+        data = dict(_download_progress)
+    total = int(data.get("total") or 0)
+    data["percent"] = min(100, int(int(data.get("received") or 0) * 100 / total)) if total > 0 else 0
+    return data
+
+
 def download_asset(version: str, asset: dict[str, Any]) -> dict[str, Any]:
     url = str(asset.get("url") or "").strip()
     name = str(asset.get("name") or "").strip()
@@ -453,6 +470,7 @@ def download_asset(version: str, asset: dict[str, Any]) -> dict[str, Any]:
         expected_size=expected_size,
     )
 
+    _set_progress(active=True, version=str(version).lstrip("vV"), received=0, total=expected_size)
     try:
         req = urllib.request.Request(
             url,
@@ -468,6 +486,8 @@ def download_asset(version: str, asset: dict[str, Any]) -> dict[str, Any]:
                         break
                     out.write(chunk)
                     digest.update(chunk)
+                    with _progress_lock:
+                        _download_progress["received"] += len(chunk)
         except Exception as exc:
             if sys.platform != "win32" or not _is_tls_certificate_error(exc):
                 raise
@@ -481,6 +501,7 @@ def download_asset(version: str, asset: dict[str, Any]) -> dict[str, Any]:
                 asset=name,
             )
             _windows_native_download(url, temp)
+            _set_progress(received=expected_size)
             with temp.open("rb") as downloaded:
                 for chunk in iter(lambda: downloaded.read(1024 * 1024), b""):
                     digest.update(chunk)
@@ -528,6 +549,8 @@ def download_asset(version: str, asset: dict[str, Any]) -> dict[str, Any]:
     except Exception:
         temp.unlink(missing_ok=True)
         raise
+    finally:
+        _set_progress(active=False)
 
 
 def _portable_backup_path(executable: Path | None = None) -> Path:

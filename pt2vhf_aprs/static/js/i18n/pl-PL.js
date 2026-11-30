@@ -1156,5 +1156,18 @@
  "Grid Locator": "Lokator QTH",
  "Versão {version} disponível": "Dostępna wersja {version}",
  "Você está na versão mais recente.": "Masz najnowszą wersję.",
- "Clique para ver e instalar a versão nova.": "Kliknij, aby zobaczyć i zainstalować nową wersję."
+ "Clique para ver e instalar a versão nova.": "Kliknij, aby zobaczyć i zainstalować nową wersję.",
+ "Instalar versão nova automaticamente": "Instaluj nową wersję automatycznie",
+ "Ao achar versão nova: baixa, confere tamanho e SHA-256 e instala quando o programa está livre. Desmarcado: pergunta antes.": "Po znalezieniu nowej wersji: pobiera ją, sprawdza rozmiar i SHA-256 i instaluje, gdy program jest wolny. Wyłączone: najpierw pyta.",
+ "tela de abertura": "ekran startowy",
+ "janela aberta": "otwarte okno",
+ "operação em andamento": "operacja w toku",
+ "Configuração com alterações não salvas": "niezapisane zmiany w Konfiguracji",
+ "Falha ao atualizar · tentar novamente": "Aktualizacja nieudana · spróbuj ponownie",
+ "A instalação automática falhou há pouco; clique para tentar de novo.": "Automatyczna instalacja niedawno się nie powiodła; kliknij, aby spróbować ponownie.",
+ "Versão {version} · instala ao ficar livre": "Wersja {version} · zainstaluje się, gdy program będzie wolny",
+ "Atualização automática adiada: {reason}": "Automatyczna aktualizacja odłożona: {reason}",
+ "Atualizando para {version}… {pct}%": "Aktualizacja do {version}… {pct}%",
+ "Baixando e conferindo a versão nova de www.pt2vhf.com. O programa reinicia sozinho.": "Pobieranie i sprawdzanie nowej wersji z www.pt2vhf.com. Program uruchomi się ponownie sam.",
+ "Instalando {version}… o programa vai reiniciar": "Instalowanie {version}… program uruchomi się ponownie"
 };

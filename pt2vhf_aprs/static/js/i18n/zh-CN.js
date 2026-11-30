@@ -1156,5 +1156,18 @@
  "Grid Locator": "网格定位",
  "Versão {version} disponível": "版本 {version} 可用",
  "Você está na versão mais recente.": "您使用的是最新版本。",
- "Clique para ver e instalar a versão nova.": "点击查看并安装新版本。"
+ "Clique para ver e instalar a versão nova.": "点击查看并安装新版本。",
+ "Instalar versão nova automaticamente": "自动安装新版本",
+ "Ao achar versão nova: baixa, confere tamanho e SHA-256 e instala quando o programa está livre. Desmarcado: pergunta antes.": "发现新版本时：下载并校验大小和 SHA-256，程序空闲时安装。未勾选：先询问。",
+ "tela de abertura": "启动画面",
+ "janela aberta": "有窗口打开",
+ "operação em andamento": "操作进行中",
+ "Configuração com alterações não salvas": "配置有未保存的更改",
+ "Falha ao atualizar · tentar novamente": "更新失败 · 重试",
+ "A instalação automática falhou há pouco; clique para tentar de novo.": "自动安装刚刚失败；点击重试。",
+ "Versão {version} · instala ao ficar livre": "版本 {version} · 空闲时安装",
+ "Atualização automática adiada: {reason}": "自动更新已推迟：{reason}",
+ "Atualizando para {version}… {pct}%": "正在更新到 {version}… {pct}%",
+ "Baixando e conferindo a versão nova de www.pt2vhf.com. O programa reinicia sozinho.": "正在从 www.pt2vhf.com 下载并校验新版本。程序会自动重启。",
+ "Instalando {version}… o programa vai reiniciar": "正在安装 {version}… 程序将重启"
 };

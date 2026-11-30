@@ -1335,6 +1335,7 @@
         <h3>Atualizações</h3>
         <div class="form-grid two-cols">
           <label class="check-field"><input name="check_updates_on_start" type="checkbox" checked><span>Verificar atualizações automaticamente</span></label>
+          <label class="check-field" title="Ao achar versão nova: baixa, confere tamanho e SHA-256 e instala quando o programa está livre. Desmarcado: pergunta antes."><input name="auto_install_updates" type="checkbox" checked><span>Instalar versão nova automaticamente</span></label>
           <label class="check-field"><input name="share_callsign_on_update" type="checkbox" checked><span>Informar meu indicativo ao consultar versão nova</span></label>
           <label class="field">
             <span>Intervalo de verificação (minutos)</span>
@@ -1946,6 +1947,7 @@
     </div>
     <div class="official-site-notice-actions">
       <a id="officialSiteNoticeLink" href="https://www.pt2vhf.com" target="_blank" rel="noopener noreferrer">www.PT2VHF.com</a>
+      <span id="officialSiteNoticeProduct" class="official-site-product">PT2VHF APRS Client v{{ app_version }}</span>
       <span class="official-site-countdown"><span class="official-site-countdown-bar"><span id="officialSiteNoticeBar"></span></span><span id="officialSiteNoticeCountdown">⏱ 10 s</span></span>
       <button id="officialSiteNoticeClose" type="button" class="btn primary">Fechar</button>
     </div>

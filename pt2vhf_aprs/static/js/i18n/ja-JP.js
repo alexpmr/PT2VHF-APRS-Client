@@ -1156,5 +1156,18 @@
  "Grid Locator": "グリッドロケーター",
  "Versão {version} disponível": "バージョン {version} が利用可能",
  "Você está na versão mais recente.": "最新バージョンです。",
- "Clique para ver e instalar a versão nova.": "クリックして新しいバージョンを確認・インストールします。"
+ "Clique para ver e instalar a versão nova.": "クリックして新しいバージョンを確認・インストールします。",
+ "Instalar versão nova automaticamente": "新しいバージョンを自動インストール",
+ "Ao achar versão nova: baixa, confere tamanho e SHA-256 e instala quando o programa está livre. Desmarcado: pergunta antes.": "新しいバージョンが見つかると、ダウンロードしてサイズと SHA-256 を確認し、プログラムが空いているときにインストールします。オフ: 事前に確認します。",
+ "tela de abertura": "起動画面",
+ "janela aberta": "ウィンドウが開いています",
+ "operação em andamento": "処理中",
+ "Configuração com alterações não salvas": "設定に未保存の変更があります",
+ "Falha ao atualizar · tentar novamente": "更新失敗 · 再試行",
+ "A instalação automática falhou há pouco; clique para tentar de novo.": "自動インストールが先ほど失敗しました。クリックして再試行してください。",
+ "Versão {version} · instala ao ficar livre": "バージョン {version} · 空き次第インストール",
+ "Atualização automática adiada: {reason}": "自動更新を延期: {reason}",
+ "Atualizando para {version}… {pct}%": "{version} に更新中… {pct}%",
+ "Baixando e conferindo a versão nova de www.pt2vhf.com. O programa reinicia sozinho.": "www.pt2vhf.com から新しいバージョンをダウンロードして確認しています。プログラムは自動で再起動します。",
+ "Instalando {version}… o programa vai reiniciar": "{version} をインストール中… プログラムが再起動します"
 };

@@ -1214,5 +1214,18 @@
  "Grid Locator": "Grid Locator",
  "Versão {version} disponível": "Versión {version} disponible",
  "Você está na versão mais recente.": "Tiene la versión más reciente.",
- "Clique para ver e instalar a versão nova.": "Haga clic para ver e instalar la versión nueva."
+ "Clique para ver e instalar a versão nova.": "Haga clic para ver e instalar la versión nueva.",
+ "Instalar versão nova automaticamente": "Instalar la nueva versión automáticamente",
+ "Ao achar versão nova: baixa, confere tamanho e SHA-256 e instala quando o programa está livre. Desmarcado: pergunta antes.": "Al encontrar una versión nueva: la descarga, comprueba tamaño y SHA-256 y la instala cuando el programa está libre. Desmarcado: pregunta antes.",
+ "tela de abertura": "pantalla de inicio",
+ "janela aberta": "ventana abierta",
+ "operação em andamento": "operación en curso",
+ "Configuração com alterações não salvas": "Configuración con cambios sin guardar",
+ "Falha ao atualizar · tentar novamente": "Error al actualizar · reintentar",
+ "A instalação automática falhou há pouco; clique para tentar de novo.": "La instalación automática falló hace poco; haga clic para intentarlo de nuevo.",
+ "Versão {version} · instala ao ficar livre": "Versión {version} · se instala al quedar libre",
+ "Atualização automática adiada: {reason}": "Actualización automática pospuesta: {reason}",
+ "Atualizando para {version}… {pct}%": "Actualizando a {version}… {pct}%",
+ "Baixando e conferindo a versão nova de www.pt2vhf.com. O programa reinicia sozinho.": "Descargando y comprobando la nueva versión desde www.pt2vhf.com. El programa se reinicia solo.",
+ "Instalando {version}… o programa vai reiniciar": "Instalando {version}… el programa se reiniciará"
 };

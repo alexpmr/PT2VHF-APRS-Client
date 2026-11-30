@@ -206,6 +206,10 @@
     pendingTab: '',
     updateInfo: null,
     updateDownloading: false,
+    updateSilent: false,
+    updateHeaderLabel: null,
+    updateProgressTimer: null,
+    autoUpdateTimer: null,
     versionCheckInProgress: false,
     updateCheckTimer: null,
     updateSchedulerReady: false,
@@ -387,7 +391,9 @@
         el.classList.add('update');
         textEl.textContent = ui(`Versão ${data.latest_version} disponível`, `Version ${data.latest_version} available`);
         el.title = ui(`Instalada ${current}. Clique para baixar e instalar ${latest}.`, `Installed ${current}. Click to download and install ${latest}.`);
-        maybePromptUpdate(data);
+        // v2.0.9: verificação automática instala sozinha (padrão SDR Tool); a manual mostra a janela.
+        if (force) maybePromptUpdate(data);
+        else handleAvailableUpdate(data);
       } else if (data.status === 'latest') {
         el.classList.add('latest');
         textEl.textContent = ui('Atualizada', 'Up to date');
@@ -476,6 +482,86 @@
     }
     state.updatePromptedVersion = data.latest_version;
     showUpdateModal({ prompt: true });
+  }
+
+  // v2.0.9: OTA igual ao do PT2VHF SDR Tool. Com "Instalar versão nova automaticamente" (padrão),
+  // a versão nova é baixada, conferida (tamanho e SHA-256) e instalada sozinha assim que o programa
+  // fica livre; o botão do cabeçalho mostra o andamento em %. Falha na mesma versão só tenta de novo
+  // depois de 6 h. Desligado, volta a perguntar "Deseja atualizar agora?" (adiável por 24 h).
+  const AUTO_UPDATE_RETRY_FAIL_MS = 6 * 60 * 60 * 1000;
+  const AUTO_UPDATE_BUSY_RETRY_MS = 60 * 1000;
+  function autoInstallEnabled() {
+    const value = state.currentConfig?.auto_install_updates;
+    if (value === undefined || value === null || value === '') return true;
+    return value === true || Number(value) === 1;
+  }
+  function autoUpdateFailedRecently(version) {
+    try {
+      const at = Number(localStorage.getItem(`pt2vhf.autoUpdateFailed.${version}`) || 0);
+      return !!at && Date.now() - at < AUTO_UPDATE_RETRY_FAIL_MS;
+    } catch (_) { return false; }
+  }
+  function updateBusyReason() {
+    if (!$('#officialSiteNotice')?.classList.contains('hidden')) return ui('tela de abertura', 'splash screen');
+    if (document.querySelector('.message-alert-overlay:not(.hidden), .modal:not(.hidden)')) return ui('janela aberta', 'dialog open');
+    if (document.documentElement.classList.contains('is-processing')) return ui('operação em andamento', 'operation in progress');
+    if (state.configDirty) return ui('Configuração com alterações não salvas', 'unsaved Configuration changes');
+    return '';
+  }
+  function setHeaderUpdateLabel(text = '', title = '') {
+    state.updateHeaderLabel = text ? { text, title } : null;
+    syncHeaderUpdateButton();
+  }
+  function handleAvailableUpdate(data) {
+    if (!data || data.status !== 'update_available') return;
+    if (autoInstallEnabled() && data.asset_ready && data.install_supported) tryAutoInstallUpdate();
+    else maybePromptUpdate(data);
+  }
+  function tryAutoInstallUpdate() {
+    clearTimeout(state.autoUpdateTimer);
+    state.autoUpdateTimer = null;
+    const data = state.updateInfo;
+    if (!data || data.status !== 'update_available' || state.updateDownloading || !autoInstallEnabled()) return;
+    if (autoUpdateFailedRecently(data.latest_version)) {
+      setHeaderUpdateLabel(
+        ui('Falha ao atualizar · tentar novamente', 'Update failed · try again'),
+        ui('A instalação automática falhou há pouco; clique para tentar de novo.', 'Automatic installation failed recently; click to try again.')
+      );
+      return;
+    }
+    const busy = updateBusyReason();
+    if (busy) {
+      setHeaderUpdateLabel(
+        uiFmt('Versão {version} · instala ao ficar livre', 'Version {version} · installs when idle', { version: data.latest_version }),
+        uiFmt('Atualização automática adiada: {reason}', 'Automatic update postponed: {reason}', { reason: busy })
+      );
+      state.autoUpdateTimer = setTimeout(tryAutoInstallUpdate, AUTO_UPDATE_BUSY_RETRY_MS);
+      return;
+    }
+    void installLatestUpdate({ silent: true });
+  }
+  function startUpdateProgressPolling(version) {
+    stopUpdateProgressPolling();
+    const poll = async () => {
+      try {
+        const p = await api('/api/update/progress');
+        const pct = Math.min(99, Math.max(0, Number(p?.percent) || 0));
+        const bar = $('#updateProgressBar');
+        if (bar && pct > 0) bar.value = pct;
+        if (state.updateSilent) {
+          setHeaderUpdateLabel(
+            uiFmt('Atualizando para {version}… {pct}%', 'Updating to {version}… {pct}%', { version, pct }),
+            ui('Baixando e conferindo a versão nova de www.pt2vhf.com. O programa reinicia sozinho.', 'Downloading and verifying the new version from www.pt2vhf.com. The program restarts by itself.')
+          );
+        }
+      } catch (_) {}
+    };
+    void poll();
+    state.updateProgressTimer = setInterval(poll, 800);
+  }
+  function stopUpdateProgressPolling() {
+    if (state.updateProgressTimer) clearInterval(state.updateProgressTimer);
+    state.updateProgressTimer = null;
   }
 
   function showUpdateModal({ prompt = false } = {}) {
@@ -827,7 +913,7 @@
   $('#kmlExportCancel')?.addEventListener('click', () => $('#kmlExportModal')?.classList.add('hidden'));
   $('#kmlExportConfirm')?.addEventListener('click', () => void exportKml());
 
-  async function installLatestUpdate() {
+  async function installLatestUpdate({ silent = false } = {}) {
     let data = state.updateInfo;
     if (!data || data.status !== 'update_available') {
       await refreshVersionStatus(true);
@@ -860,6 +946,9 @@
 
     // Feedback visual antes mesmo da chamada HTTP: o clique nunca pode parecer inerte.
     state.updateDownloading = true;
+    state.updateSilent = silent;
+    if (!silent) setHeaderUpdateLabel();
+    if (progressBar) progressBar.max = 100;
     if (installButton) {
       installButton.disabled = true;
       installButton.textContent = ui('Preparando…', 'Preparing…');
@@ -879,7 +968,8 @@
       `Preparando o download de ${data.asset_name}…`,
       `Preparing download of ${data.asset_name}…`
     ), 'working');
-    $('#updateModal')?.classList.remove('hidden');
+    if (!silent) $('#updateModal')?.classList.remove('hidden');
+    startUpdateProgressPolling(data.latest_version);
     // Dá ao navegador uma oportunidade de pintar o estado "Preparando" antes do request longo.
     await new Promise(resolve => setTimeout(resolve, 0));
     setUpdateProgress(ui(
@@ -892,7 +982,11 @@
     const timeout = setTimeout(() => controller.abort(), 180000);
     try {
       const result = await api('/api/update/install', { method:'POST', signal:controller.signal });
+      stopUpdateProgressPolling();
       if (progressBar) progressBar.value = 100;
+      setHeaderUpdateLabel(
+        uiFmt('Instalando {version}… o programa vai reiniciar', 'Installing {version}… the program will restart', { version: result.version || data.latest_version })
+      );
       setUpdateProgress(String(result.message || ui(
         'Atualização pronta. O instalador auxiliar foi confirmado e a aplicação será reiniciada…',
         'Update ready. The updater helper was confirmed and the application will restart…'
@@ -908,9 +1002,19 @@
         `Não foi possível concluir a atualização automática.\n\nDetalhes: ${detail}`,
         `Automatic update could not be completed.\n\nDetails: ${detail}`
       );
+      stopUpdateProgressPolling();
       setUpdateProgress(message, 'error');
       toast(detail, 'error');
       state.updateDownloading = false;
+      if (silent) {
+        try { localStorage.setItem(`pt2vhf.autoUpdateFailed.${data.latest_version}`, String(Date.now())); } catch (_) {}
+        setHeaderUpdateLabel(
+          ui('Falha ao atualizar · tentar novamente', 'Update failed · try again'),
+          detail
+        );
+      } else {
+        setHeaderUpdateLabel();
+      }
       if (progressBar) {
         progressBar.classList.add('hidden');
         progressBar.removeAttribute('value');
@@ -953,7 +1057,11 @@
     if (!button || button.disabled) return;
     const info = state.updateInfo || {};
     button.classList.remove('is-latest', 'is-update');
-    if (info.status === 'update_available' && info.latest_version) {
+    if (state.updateHeaderLabel && info.status === 'update_available') {
+      button.classList.add('is-update');
+      button.textContent = state.updateHeaderLabel.text;
+      button.title = state.updateHeaderLabel.title || ui('Clique para ver e instalar a versão nova.', 'Click to see and install the new version.');
+    } else if (info.status === 'update_available' && info.latest_version) {
       button.classList.add('is-update');
       button.textContent = uiFmt('Versão {version} disponível', 'Version {version} available', { version: info.latest_version });
       button.title = ui('Clique para ver e instalar a versão nova.', 'Click to see and install the new version.');

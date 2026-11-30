@@ -1217,5 +1217,18 @@
  "Grid Locator": "กริดโลเคเตอร์",
  "Versão {version} disponível": "มีเวอร์ชัน {version} แล้ว",
  "Você está na versão mais recente.": "คุณใช้เวอร์ชันล่าสุดแล้ว",
- "Clique para ver e instalar a versão nova.": "คลิกเพื่อดูและติดตั้งเวอร์ชันใหม่"
+ "Clique para ver e instalar a versão nova.": "คลิกเพื่อดูและติดตั้งเวอร์ชันใหม่",
+ "Instalar versão nova automaticamente": "ติดตั้งเวอร์ชันใหม่อัตโนมัติ",
+ "Ao achar versão nova: baixa, confere tamanho e SHA-256 e instala quando o programa está livre. Desmarcado: pergunta antes.": "เมื่อพบเวอร์ชันใหม่: ดาวน์โหลด ตรวจขนาดและ SHA-256 แล้วติดตั้งเมื่อโปรแกรมว่าง ไม่เลือก: ถามก่อน",
+ "tela de abertura": "หน้าจอเปิดโปรแกรม",
+ "janela aberta": "มีหน้าต่างเปิดอยู่",
+ "operação em andamento": "กำลังดำเนินการ",
+ "Configuração com alterações não salvas": "การตั้งค่ามีการเปลี่ยนแปลงที่ยังไม่บันทึก",
+ "Falha ao atualizar · tentar novamente": "อัปเดตล้มเหลว · ลองอีกครั้ง",
+ "A instalação automática falhou há pouco; clique para tentar de novo.": "การติดตั้งอัตโนมัติเพิ่งล้มเหลว คลิกเพื่อลองอีกครั้ง",
+ "Versão {version} · instala ao ficar livre": "เวอร์ชัน {version} · จะติดตั้งเมื่อว่าง",
+ "Atualização automática adiada: {reason}": "เลื่อนการอัปเดตอัตโนมัติ: {reason}",
+ "Atualizando para {version}… {pct}%": "กำลังอัปเดตเป็น {version}… {pct}%",
+ "Baixando e conferindo a versão nova de www.pt2vhf.com. O programa reinicia sozinho.": "กำลังดาวน์โหลดและตรวจสอบเวอร์ชันใหม่จาก www.pt2vhf.com โปรแกรมจะเริ่มใหม่เอง",
+ "Instalando {version}… o programa vai reiniciar": "กำลังติดตั้ง {version}… โปรแกรมจะเริ่มใหม่"
 };

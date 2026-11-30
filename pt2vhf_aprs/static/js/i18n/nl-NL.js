@@ -1156,5 +1156,18 @@
  "Grid Locator": "Grid Locator",
  "Versão {version} disponível": "Versie {version} beschikbaar",
  "Você está na versão mais recente.": "Je hebt de nieuwste versie.",
- "Clique para ver e instalar a versão nova.": "Klik om de nieuwe versie te bekijken en te installeren."
+ "Clique para ver e instalar a versão nova.": "Klik om de nieuwe versie te bekijken en te installeren.",
+ "Instalar versão nova automaticamente": "Nieuwe versie automatisch installeren",
+ "Ao achar versão nova: baixa, confere tamanho e SHA-256 e instala quando o programa está livre. Desmarcado: pergunta antes.": "Bij een nieuwe versie: downloaden, grootte en SHA-256 controleren en installeren zodra het programma vrij is. Uit: eerst vragen.",
+ "tela de abertura": "startscherm",
+ "janela aberta": "venster open",
+ "operação em andamento": "bewerking bezig",
+ "Configuração com alterações não salvas": "niet-opgeslagen wijzigingen in Configuratie",
+ "Falha ao atualizar · tentar novamente": "Bijwerken mislukt · opnieuw proberen",
+ "A instalação automática falhou há pouco; clique para tentar de novo.": "Automatische installatie is net mislukt; klik om het opnieuw te proberen.",
+ "Versão {version} · instala ao ficar livre": "Versie {version} · installeert zodra vrij",
+ "Atualização automática adiada: {reason}": "Automatisch bijwerken uitgesteld: {reason}",
+ "Atualizando para {version}… {pct}%": "Bijwerken naar {version}… {pct}%",
+ "Baixando e conferindo a versão nova de www.pt2vhf.com. O programa reinicia sozinho.": "Nieuwe versie wordt gedownload en gecontroleerd van www.pt2vhf.com. Het programma herstart vanzelf.",
+ "Instalando {version}… o programa vai reiniciar": "{version} wordt geïnstalleerd… het programma herstart"
 };

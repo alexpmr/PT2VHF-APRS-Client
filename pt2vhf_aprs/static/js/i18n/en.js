@@ -886,5 +886,18 @@
  "Versão {version} disponível": "Version {version} available",
  "Você está na versão mais recente.": "You are on the latest version.",
  "Clique para ver e instalar a versão nova.": "Click to see and install the new version.",
- "Última versão": "Latest version"
+ "Última versão": "Latest version",
+ "Instalar versão nova automaticamente": "Install new version automatically",
+ "Ao achar versão nova: baixa, confere tamanho e SHA-256 e instala quando o programa está livre. Desmarcado: pergunta antes.": "When a new version is found: downloads it, checks size and SHA-256 and installs it when the program is idle. Unchecked: asks first.",
+ "tela de abertura": "splash screen",
+ "janela aberta": "dialog open",
+ "operação em andamento": "operation in progress",
+ "Configuração com alterações não salvas": "unsaved Configuration changes",
+ "Falha ao atualizar · tentar novamente": "Update failed · try again",
+ "A instalação automática falhou há pouco; clique para tentar de novo.": "Automatic installation failed recently; click to try again.",
+ "Versão {version} · instala ao ficar livre": "Version {version} · installs when idle",
+ "Atualização automática adiada: {reason}": "Automatic update postponed: {reason}",
+ "Atualizando para {version}… {pct}%": "Updating to {version}… {pct}%",
+ "Baixando e conferindo a versão nova de www.pt2vhf.com. O programa reinicia sozinho.": "Downloading and verifying the new version from www.pt2vhf.com. The program restarts by itself.",
+ "Instalando {version}… o programa vai reiniciar": "Installing {version}… the program will restart"
 };
