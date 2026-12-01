@@ -1,4 +1,4 @@
-"""Valida invariantes mínimas antes de empacotar a release v2.0.9."""
+"""Valida invariantes mínimas antes de empacotar a release v2.0.8."""
 import base64
 import hashlib
 from pathlib import Path
@@ -10,16 +10,15 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-assert read("VERSION").strip() == "2.0.9"
-assert '__version__ = "2.0.9"' in read("pt2vhf_aprs/__init__.py")
-assert "filevers=(2, 0, 9, 0)" in read("windows/version_info.txt")
-assert "prodvers=(2, 0, 9, 0)" in read("windows/version_info.txt")
-assert "## 2.0.9 - 2026-11-30" in read("CHANGELOG.md")
-assert '"2.0.9": {' in read("pt2vhf_aprs/version_notes.py")
+assert read("VERSION").strip() == "2.0.8"
+assert '__version__ = "2.0.8"' in read("pt2vhf_aprs/__init__.py")
+assert "filevers=(2, 0, 8, 0)" in read("windows/version_info.txt")
+assert "prodvers=(2, 0, 8, 0)" in read("windows/version_info.txt")
+assert "## 2.0.8 - 2026-11-29" in read("CHANGELOG.md")
+assert '"2.0.8": {' in read("pt2vhf_aprs/version_notes.py")
 for workflow in (".github/workflows/build-production-current.yml",
                  ".github/workflows/build-full-current.yml"):
-    assert "apply_release_2_0_9.py" in read(workflow)
-    assert "apply_release_2_0_8.py" not in read(workflow)
+    assert "apply_release_2_0_8.py" in read(workflow)
     assert "apply_release_2_0_7.py" not in read(workflow)
     assert "apply_release_2_0_6.py" not in read(workflow)
     assert "apply_release_2_0_5.py" not in read(workflow)
@@ -312,13 +311,3 @@ assert "certifi" in read("requirements-windows7.txt")
 macos = read("macos_app.py")
 assert "shutdown_maintenance" in macos and "--version" in macos
 print("v2.0.8 TLS/macOS invariants OK")
-
-# v2.0.9: quem participou da entrega (botão direito), Retenções com Limpar ao lado, OTA automático e splash do SDR Tool (#197).
-assert "def message_delivery(" in read("pt2vhf_aprs/message_delivery.py")
-assert '"/api/messages/<int:row_id>/delivery"' in read("pt2vhf_aprs/web.py")
-assert "function showMessageDelivery(" in js and "['delivery', ui('Quem participou da entrega'" in js
-assert "retention-category-controls" in js and ".retention-category-controls select" in read("pt2vhf_aprs/static/css/app.css")
-assert "Excluir o perfil de TNC?" in read("pt2vhf_aprs/static/js/tnc_profiles.js")
-assert "auto_install_updates" in database and "/api/update/progress" in read("pt2vhf_aprs/web.py")
-assert "MESSAGE_SOUNDS" in read("pt2vhf_aprs/aprs_service.py") and "js/message_sound.js" in html
-print("v2.0.9 delivery/retention/OTA/sound invariants OK")

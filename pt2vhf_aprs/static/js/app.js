@@ -6637,13 +6637,11 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
     const grid = $('#retentionPolicyGrid');
     if (!grid || grid.children.length) return;
     for (const [key, pt, en] of retentionCategories) {
-      // v2.0.9: rótulo em cima; seletor do tamanho das opções com o "Limpar tudo" colado ao lado.
       const label = document.createElement('label');
-      label.className = 'retention-label';
-      label.htmlFor = 'retentionPolicy_' + key;
-      label.textContent = ui(pt, en);
+      label.className = 'field';
+      const text = document.createElement('span');
+      text.textContent = ui(pt, en);
       const select = document.createElement('select');
-      select.id = 'retentionPolicy_' + key;
       select.dataset.retentionCategory = key;
       // Campos independentes do formulário principal, sem atributo name.
       for (const [days, labelPt, labelEn] of retentionPeriods) {
@@ -6657,14 +6655,10 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
       clearButton.className = 'btn secondary retention-clear-button';
       clearButton.dataset.retentionClearCategory = key;
       clearButton.textContent = ui('Limpar tudo', 'Clear all');
-      clearButton.title = ui('Apaga agora todos os registros desta categoria (pede confirmação)',
-        'Deletes every record in this category now (asks for confirmation)');
-      const controls = document.createElement('div');
-      controls.className = 'retention-category-controls';
-      controls.append(select, clearButton);
       const row = document.createElement('div');
-      row.className = 'field retention-category-row';
-      row.append(label, controls);
+      row.className = 'retention-category-row';
+      label.append(text, select);
+      row.append(label, clearButton);
       grid.appendChild(row);
     }
   }
@@ -7632,11 +7626,6 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
     const other = message.direction === 'out' ? message.to_call : message.from_call;
     const items = [['copy-text', ui('Copiar texto', 'Copy text')]];
     if (other && normalizedCall(other) !== own) items.push(['copy-call', `${ui('Copiar indicativo', 'Copy callsign')} (${other})`]);
-    if (message.raw) items.push(['copy-raw', ui('Copiar pacote APRS', 'Copy APRS packet')]);
-    // v2.0.9 (pedido de usuário): quem participou da entrega da mensagem enviada.
-    if (message.direction === 'out' && message.message_type === 'message') {
-      items.push(['delivery', ui('Quem participou da entrega', 'Who relayed this message')]);
-    }
     if (isRetryPendingMessage(message)) items.push(['cancel', ui('Cancelar reenvio', 'Cancel retries')]);
     if (message.direction === 'out' && message.message_type === 'message' && !['ACK', 'REJ', 'Substituída por retry'].includes(String(message.status || ''))) {
       items.push(['retry', ui('Reenviar agora', 'Resend now')]);
@@ -7658,9 +7647,7 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
       closeMessageMenu();
       if (action === 'copy-text') await copyToClipboard(String(message.message || ''));
       else if (action === 'copy-call') await copyToClipboard(String(other || ''));
-      else if (action === 'copy-raw') await copyToClipboard(String(message.raw || ''));
       else if (action === 'retry') await retryMessagePart(Number(message.id));
-      else if (action === 'delivery') await showMessageDelivery(message);
       else if (action === 'cancel') {
         try {
           const result = await api(`/api/messages/${Number(message.id)}/cancel`, { method:'POST' });
@@ -7670,56 +7657,6 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
       }
     });
     menu.querySelector('button')?.focus();
-  }
-  // v2.0.9: rádios que repetiram (digipeaters) ou levaram à Internet (iGates) a mensagem enviada,
-  // tirados só dos pacotes recebidos: ecos da própria mensagem e o ack/rej do destinatário.
-  function closeMessageDelivery() { $('#messageDeliveryModal')?.remove(); }
-  async function showMessageDelivery(message) {
-    let report;
-    try {
-      report = await api(`/api/messages/${Number(message.id)}/delivery`);
-    } catch (err) { toast(err.message, 'error'); return; }
-    closeMessageDelivery();
-    const roleLabel = role => role === 'igate' ? 'iGate' : ui('Digipeater', 'Digipeater');
-    const kindLabel = kind => kind === 'ack' ? ui('ACK do destinatário', 'Recipient ACK')
-      : kind === 'rej' ? ui('REJ do destinatário', 'Recipient REJ') : ui('Eco da sua mensagem', 'Echo of your message');
-    const people = (report.participants || []).map(p => `<li><strong translate="no">${escapeHtml(p.callsign)}</strong>
-        <span>${escapeHtml(p.roles.map(roleLabel).join(' + '))} · ${escapeHtml(uiFmt('{n} pacote(s)', '{n} packet(s)', {n: p.count}))}</span></li>`).join('');
-    const rows = (report.evidence || []).map(item => {
-      const via = [];
-      if (item.digipeaters.length) via.push(`${ui('digipeaters', 'digipeaters')}: ${item.digipeaters.join(' → ')}`);
-      else if (item.heard_direct) via.push(ui('ouvido direto, sem digipeater', 'heard direct, no digipeater'));
-      if (item.gateway) via.push(`${item.gateway_role === 'igate' ? 'iGate' : ui('servidor APRS-IS', 'APRS-IS server')}: ${item.gateway}`);
-      return `<li><div><strong>${escapeHtml(kindLabel(item.kind))}</strong> · ${escapeHtml(item.medium)} · ${escapeHtml(fmtDate(item.timestamp))}</div>
-        <div translate="no">${escapeHtml(via.join(' · ') || ui('sem caminho no pacote', 'no path in the packet'))}</div>
-        <code translate="no">${escapeHtml(item.raw)}</code></li>`;
-    }).join('');
-    const empty = ui('Nenhum eco nem confirmação desta mensagem foi recebido, então não há como saber quais rádios a repetiram. Pela Internet, o iGate que transmite no RF não é informado de volta; o ACK do destinatário, quando chega, mostra o caminho de volta.',
-      'No echo or acknowledgement of this message was received, so there is no way to tell which radios relayed it. Over the Internet the iGate that transmits it on RF is not reported back; the recipient\'s ACK, when it arrives, shows the return path.');
-    const overlay = document.createElement('div');
-    overlay.id = 'messageDeliveryModal';
-    overlay.className = 'message-alert-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.innerHTML = `<div class="message-alert-card message-delivery-card">
-      <div class="message-alert-icon">📡</div>
-      <div class="message-alert-content">
-        <div class="message-alert-eyebrow">${escapeHtml(ui('Entrega da mensagem', 'Message delivery'))}</div>
-        <h3><span translate="no">${escapeHtml(report.to_call)}</span>${report.msg_id ? ` · #<span translate="no">${escapeHtml(report.msg_id)}</span>` : ''}</h3>
-        <div class="message-alert-meta"><span>${escapeHtml(ui('Enviada por', 'Sent via'))}: ${escapeHtml(report.tx_medium || '—')}${report.tx_path ? ` (${escapeHtml(report.tx_path)})` : ''}</span>
-          <span>${escapeHtml(ui('Situação', 'Status'))}: ${escapeHtml(report.status || '—')}</span></div>
-        <div class="message-alert-text" translate="no">${escapeHtml(report.message)}</div>
-        ${people ? `<h4>${escapeHtml(ui('Rádios que participaram', 'Radios involved'))}</h4><ul class="message-delivery-people">${people}</ul>` : ''}
-        ${rows ? `<h4>${escapeHtml(ui('Pacotes recebidos como prova', 'Packets received as evidence'))}</h4><ul class="message-delivery-evidence">${rows}</ul>`
-          : `<p class="hint">${escapeHtml(empty)}</p>`}
-        <div class="message-alert-actions"><button type="button" class="btn" data-close>${escapeHtml(ui('Fechar', 'Close'))}</button></div>
-      </div></div>`;
-    overlay.addEventListener('click', event => {
-      if (event.target === overlay || event.target.closest('[data-close]')) closeMessageDelivery();
-    });
-    overlay.addEventListener('keydown', event => { if (event.key === 'Escape') closeMessageDelivery(); });
-    document.body.appendChild(overlay);
-    overlay.querySelector('[data-close]')?.focus();
   }
   function messageMenuHandler(event) {
     const row = event.target.closest('[data-message-id]');
