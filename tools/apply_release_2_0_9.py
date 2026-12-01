@@ -14,7 +14,7 @@ assert read("VERSION").strip() == "2.0.9"
 assert '__version__ = "2.0.9"' in read("pt2vhf_aprs/__init__.py")
 assert "filevers=(2, 0, 9, 0)" in read("windows/version_info.txt")
 assert "prodvers=(2, 0, 9, 0)" in read("windows/version_info.txt")
-assert "## 2.0.9 - 2026-11-30" in read("CHANGELOG.md")
+assert "## 2.0.9 - 2026-12-01" in read("CHANGELOG.md")
 assert '"2.0.9": {' in read("pt2vhf_aprs/version_notes.py")
 for workflow in (".github/workflows/build-production-current.yml",
                  ".github/workflows/build-full-current.yml"):
@@ -313,12 +313,7 @@ macos = read("macos_app.py")
 assert "shutdown_maintenance" in macos and "--version" in macos
 print("v2.0.8 TLS/macOS invariants OK")
 
-# v2.0.9: quem participou da entrega (botão direito), Retenções com Limpar ao lado, OTA automático e splash do SDR Tool (#197).
-assert "def message_delivery(" in read("pt2vhf_aprs/message_delivery.py")
-assert '"/api/messages/<int:row_id>/delivery"' in read("pt2vhf_aprs/web.py")
-assert "function showMessageDelivery(" in js and "['delivery', ui('Quem participou da entrega'" in js
-assert "retention-category-controls" in js and ".retention-category-controls select" in read("pt2vhf_aprs/static/css/app.css")
-assert "Excluir o perfil de TNC?" in read("pt2vhf_aprs/static/js/tnc_profiles.js")
+# v2.0.9: splash e OTA com instalação automática iguais aos do PT2VHF SDR Tool (#197).
 assert "auto_install_updates" in database and "/api/update/progress" in read("pt2vhf_aprs/web.py")
-assert "MESSAGE_SOUNDS" in read("pt2vhf_aprs/aprs_service.py") and "js/message_sound.js" in html
-print("v2.0.9 delivery/retention/OTA/sound invariants OK")
+assert 'name="auto_install_updates"' in html
+print("v2.0.9 splash/OTA invariants OK")

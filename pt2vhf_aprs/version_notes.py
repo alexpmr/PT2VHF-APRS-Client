@@ -4,75 +4,42 @@ from typing import Any
 
 VERSION_NOTES: dict[str, dict[str, Any]] = {
     "2.0.9": {
-        "title": "Quem entregou a sua mensagem e atualização automática",
+        "title": "Atualização automática e nova tela de abertura",
         "items": [
-            "Botão direito numa mensagem enviada → \"Quem participou da entrega\": mostra os digipeaters e iGates que repetiram a mensagem ou trouxeram o ACK, com os pacotes recebidos como prova (pedido de usuário).",
-            "Atualização automática: com a opção ligada (padrão), a versão nova é baixada, conferida por tamanho e SHA-256 e instalada sozinha quando o programa está livre; o botão do cabeçalho mostra o andamento. Nova tela de abertura.",
-            "Som de mensagem nova à escolha em Configuração → Aplicativo → Mensagens (bipe, carrilhão, campainha, roger beep, Morse \"R\", tom suave), com prévia; agora toca também no Linux e no macOS.",
-            "Configuração → Retenções: cada seletor tem a largura das opções e o botão \"Limpar tudo\" fica colado nele.",
-            "Pequenas melhorias: \"Copiar pacote APRS\" no menu das mensagens; perfis de TNC pedem confirmação antes de excluir ou substituir.",
+            "Atualização automática: com a nova opção \"Instalar versão nova automaticamente\" (ligada por padrão), a versão nova é baixada de www.pt2vhf.com, conferida por tamanho e SHA-256 e instalada sozinha quando o programa está livre; o botão do cabeçalho mostra o andamento. Desligada, o app pergunta antes de atualizar.",
+            "Nova tela de abertura, igual à do PT2VHF SDR Tool, com a versão do programa no rodapé.",
         ],
         "i18n": {
-            "en": {"title": "Who delivered your message, and automatic updates", "items": [
-                "Right-click a sent message → \"Who relayed this message\": shows the digipeaters and iGates that repeated it or brought back the ACK, with the received packets as evidence (user request).",
-                "Automatic updates: with the option on (default), the new version is downloaded, checked by size and SHA-256 and installed by itself when the program is idle; the header button shows the progress. New splash screen.",
-                "Choose the new message sound in Settings → Messages (beep, chime, bell, roger beep, Morse \"R\", soft tone), with a preview; it now also plays on Linux and macOS.",
-                "Settings → Retention: each selector is as wide as its options and the \"Clear all\" button sits right next to it.",
-                "Small improvements: \"Copy APRS packet\" in the message menu; TNC profiles ask for confirmation before deleting or replacing."]},
-            "es": {"title": "Quién entregó su mensaje y actualización automática", "items": [
-                "Clic derecho en un mensaje enviado → \"Quién participó en la entrega\": muestra los digipeaters e iGates que lo repitieron o trajeron el ACK, con los paquetes recibidos como prueba (pedido de usuario).",
-                "Actualización automática: con la opción activada (predeterminado), la nueva versión se descarga, se comprueba por tamaño y SHA-256 y se instala sola cuando el programa está libre; el botón del encabezado muestra el progreso. Nueva pantalla de inicio.",
-                "Elija el sonido de mensaje nuevo en Configuración → Mensajes (pitido, carillón, timbre, roger beep, Morse \"R\", tono suave), con vista previa; ahora también suena en Linux y macOS.",
-                "Configuración → Retención: cada selector tiene el ancho de sus opciones y el botón \"Limpiar todo\" queda junto a él.",
-                "Pequeñas mejoras: \"Copiar paquete APRS\" en el menú de mensajes; los perfiles de TNC piden confirmación antes de eliminar o reemplazar."]},
-            "fr": {"title": "Qui a remis votre message, et mise à jour automatique", "items": [
-                "Clic droit sur un message envoyé → « Qui a relayé ce message » : affiche les digipeaters et iGates qui l’ont répété ou ont rapporté l’ACK, avec les paquets reçus comme preuve (demande d’utilisateur).",
-                "Mise à jour automatique : option activée (par défaut), la nouvelle version est téléchargée, vérifiée par taille et SHA-256 et installée d’elle-même quand le programme est libre ; le bouton de l’en-tête affiche la progression. Nouvel écran d’accueil.",
-                "Choisissez le son de nouveau message dans Configuration → Messages (bip, carillon, sonnette, roger beep, Morse « R », tonalité douce), avec aperçu ; il est désormais joué aussi sous Linux et macOS.",
-                "Configuration → Rétention : chaque sélecteur a la largeur de ses options et le bouton « Tout effacer » est juste à côté.",
-                "Petites améliorations : « Copier le paquet APRS » dans le menu des messages ; les profils TNC demandent confirmation avant suppression ou remplacement."]},
-            "de-DE": {"title": "Wer Ihre Nachricht zugestellt hat, und automatische Updates", "items": [
-                "Rechtsklick auf eine gesendete Nachricht → „Wer hat die Nachricht weitergeleitet“: zeigt die Digipeater und iGates, die sie wiederholt oder das ACK zurückgebracht haben, mit den empfangenen Paketen als Nachweis (Benutzerwunsch).",
-                "Automatische Updates: Bei eingeschalteter Option (Standard) wird die neue Version heruntergeladen, per Größe und SHA-256 geprüft und selbstständig installiert, sobald das Programm frei ist; die Schaltfläche im Kopfbereich zeigt den Fortschritt. Neuer Startbildschirm.",
-                "Ton für neue Nachrichten wählbar unter Einstellungen → Nachrichten (Piep, Glockenspiel, Klingel, Roger-Piep, Morse „R“, sanfter Ton), mit Vorschau; jetzt auch unter Linux und macOS.",
-                "Einstellungen → Aufbewahrung: Jede Auswahl ist so breit wie ihre Optionen, und „Alles löschen“ steht direkt daneben.",
-                "Kleine Verbesserungen: „APRS-Paket kopieren“ im Nachrichtenmenü; TNC-Profile fragen vor dem Löschen oder Ersetzen nach."]},
-            "it-IT": {"title": "Chi ha consegnato il tuo messaggio e aggiornamento automatico", "items": [
-                "Clic destro su un messaggio inviato → \"Chi ha inoltrato il messaggio\": mostra i digipeater e gli iGate che lo hanno ripetuto o hanno riportato l’ACK, con i pacchetti ricevuti come prova (richiesta di un utente).",
-                "Aggiornamento automatico: con l’opzione attiva (predefinita), la nuova versione viene scaricata, verificata per dimensione e SHA-256 e installata da sola quando il programma è libero; il pulsante dell’intestazione mostra l’avanzamento. Nuova schermata iniziale.",
-                "Scegli il suono del nuovo messaggio in Configurazione → Messaggi (bip, carillon, campanello, roger beep, Morse \"R\", tono morbido), con anteprima; ora suona anche su Linux e macOS.",
-                "Configurazione → Conservazione: ogni selettore è largo quanto le sue opzioni e il pulsante \"Cancella tutto\" è subito accanto.",
-                "Piccoli miglioramenti: \"Copia pacchetto APRS\" nel menu dei messaggi; i profili TNC chiedono conferma prima di eliminare o sostituire."]},
-            "ja-JP": {"title": "メッセージを届けた局の表示と自動アップデート", "items": [
-                "送信済みメッセージを右クリック →「配送に関わった局」：メッセージを中継した、または ACK を運んだデジピーターと iGate を、根拠となる受信パケットとともに表示します（ユーザーの要望）。",
-                "自動アップデート：オプションがオン（既定）の場合、新しいバージョンをダウンロードし、サイズと SHA-256 を確認して、プログラムが空いているときに自動でインストールします。ヘッダーのボタンに進行状況が表示されます。新しい起動画面。",
-                "新着メッセージの音を 設定 → メッセージ で選べます（ビープ、チャイム、ベル、ロジャービープ、モールス「R」、やわらかい音）。試聴付きで、Linux と macOS でも鳴るようになりました。",
-                "設定 → 保存期間：各選択欄は選択肢の幅になり、「すべて消去」ボタンがすぐ隣に並びます。",
-                "小さな改善：メッセージのメニューに「APRS パケットをコピー」、TNC プロファイルの削除・上書き前に確認。"]},
-            "pl-PL": {"title": "Kto doręczył Twoją wiadomość oraz automatyczne aktualizacje", "items": [
-                "Prawy przycisk na wysłanej wiadomości → „Kto przekazał wiadomość”: pokazuje digipeatery i iGate’y, które ją powtórzyły lub przyniosły ACK, wraz z odebranymi pakietami jako dowodem (prośba użytkownika).",
-                "Automatyczne aktualizacje: gdy opcja jest włączona (domyślnie), nowa wersja jest pobierana, sprawdzana pod kątem rozmiaru i SHA-256 i instalowana sama, gdy program jest wolny; przycisk w nagłówku pokazuje postęp. Nowy ekran powitalny.",
-                "Wybór dźwięku nowej wiadomości w Konfiguracja → Wiadomości (sygnał, kurant, dzwonek, roger beep, Morse „R”, łagodny ton), z odsłuchem; teraz działa też w Linuksie i macOS.",
-                "Konfiguracja → Retencja: każde pole wyboru ma szerokość swoich opcji, a przycisk „Wyczyść wszystko” jest tuż obok.",
-                "Drobne ulepszenia: „Kopiuj pakiet APRS” w menu wiadomości; profile TNC proszą o potwierdzenie przed usunięciem lub zastąpieniem."]},
-            "nl-NL": {"title": "Wie uw bericht bezorgde, en automatische updates", "items": [
-                "Rechtsklik op een verzonden bericht → „Wie heeft het bericht doorgegeven”: toont de digipeaters en iGates die het herhaalden of de ACK terugbrachten, met de ontvangen pakketten als bewijs (verzoek van een gebruiker).",
-                "Automatische updates: met de optie aan (standaard) wordt de nieuwe versie gedownload, gecontroleerd op grootte en SHA-256 en vanzelf geïnstalleerd wanneer het programma vrij is; de knop in de kopbalk toont de voortgang. Nieuw opstartscherm.",
-                "Kies het geluid bij een nieuw bericht in Instellingen → Berichten (piep, klokkenspel, bel, rogerpiep, Morse „R”, zachte toon), met voorbeeld; klinkt nu ook op Linux en macOS.",
-                "Instellingen → Bewaartermijn: elke keuzelijst is zo breed als de opties en de knop „Alles wissen” staat er direct naast.",
-                "Kleine verbeteringen: „APRS-pakket kopiëren” in het berichtenmenu; TNC-profielen vragen om bevestiging voor verwijderen of vervangen."]},
-            "zh-CN": {"title": "谁投递了您的消息，以及自动更新", "items": [
-                "右键单击已发送的消息 →“参与投递的电台”：显示转发该消息或带回 ACK 的数字中继和 iGate，并附上作为证据的已接收数据包（用户请求）。",
-                "自动更新：开启该选项（默认）时，新版本会被下载、按大小和 SHA-256 校验，并在程序空闲时自动安装；页眉按钮显示进度。新的启动画面。",
-                "可在 设置 → 消息 中选择新消息提示音（双音、钟声、铃声、Roger 提示音、摩尔斯“R”、柔和音），并可试听；现在 Linux 和 macOS 上也会响。",
-                "设置 → 保留期限：每个选择框与其选项等宽，“全部清除”按钮紧挨其旁。",
-                "小改进：消息菜单新增“复制 APRS 数据包”；TNC 配置文件在删除或替换前会先确认。"]},
-            "th-TH": {"title": "ดูว่าใครส่งข้อความของคุณ และอัปเดตอัตโนมัติ", "items": [
-                "คลิกขวาที่ข้อความที่ส่งแล้ว → \"สถานีที่ช่วยส่งข้อความนี้\": แสดงดิจิพีทเตอร์และ iGate ที่ทวนข้อความหรือส่ง ACK กลับมา พร้อมแพ็กเก็ตที่ได้รับเป็นหลักฐาน (คำขอของผู้ใช้)",
-                "อัปเดตอัตโนมัติ: เมื่อเปิดตัวเลือก (ค่าเริ่มต้น) เวอร์ชันใหม่จะถูกดาวน์โหลด ตรวจสอบขนาดและ SHA-256 แล้วติดตั้งเองเมื่อโปรแกรมว่าง ปุ่มบนส่วนหัวแสดงความคืบหน้า หน้าจอเปิดโปรแกรมใหม่",
-                "เลือกเสียงข้อความใหม่ได้ที่ การตั้งค่า → ข้อความ (บี๊บ ระฆัง กริ่ง โรเจอร์บี๊บ มอร์ส \"R\" เสียงนุ่ม) พร้อมปุ่มฟังตัวอย่าง และตอนนี้มีเสียงบน Linux และ macOS ด้วย",
-                "การตั้งค่า → การเก็บรักษา: ช่องเลือกแต่ละช่องกว้างพอดีกับตัวเลือก และปุ่ม \"ล้างทั้งหมด\" อยู่ติดกัน",
-                "ปรับปรุงเล็กน้อย: \"คัดลอกแพ็กเก็ต APRS\" ในเมนูข้อความ และโปรไฟล์ TNC ถามยืนยันก่อนลบหรือแทนที่"]},
+            "en": {"title": "Automatic updates and new splash screen", "items": [
+                "Automatic updates: with the new \"Install new versions automatically\" option (on by default), the new version is downloaded from www.pt2vhf.com, checked by size and SHA-256 and installed by itself when the program is idle; the header button shows the progress. With it off, the app asks before updating.",
+                "New splash screen, matching the PT2VHF SDR Tool, with the program version in the footer."]},
+            "es": {"title": "Actualización automática y nueva pantalla de inicio", "items": [
+                "Actualización automática: con la nueva opción \"Instalar la nueva versión automáticamente\" (activada por defecto), la nueva versión se descarga de www.pt2vhf.com, se comprueba por tamaño y SHA-256 y se instala sola cuando el programa está libre; el botón del encabezado muestra el progreso. Desactivada, la app pregunta antes de actualizar.",
+                "Nueva pantalla de inicio, igual a la de PT2VHF SDR Tool, con la versión del programa en el pie."]},
+            "fr": {"title": "Mise à jour automatique et nouvel écran d’accueil", "items": [
+                "Mise à jour automatique : avec la nouvelle option « Installer automatiquement les nouvelles versions » (activée par défaut), la nouvelle version est téléchargée depuis www.pt2vhf.com, vérifiée par taille et SHA-256 et installée d’elle-même quand le programme est libre ; le bouton de l’en-tête affiche la progression. Désactivée, l’application demande avant de mettre à jour.",
+                "Nouvel écran d’accueil, identique à celui de PT2VHF SDR Tool, avec la version du programme en bas."]},
+            "de-DE": {"title": "Automatische Updates und neuer Startbildschirm", "items": [
+                "Automatische Updates: Mit der neuen Option „Neue Versionen automatisch installieren“ (standardmäßig an) wird die neue Version von www.pt2vhf.com geladen, per Größe und SHA-256 geprüft und selbstständig installiert, sobald das Programm frei ist; die Schaltfläche im Kopfbereich zeigt den Fortschritt. Ausgeschaltet fragt die App vor dem Update nach.",
+                "Neuer Startbildschirm wie beim PT2VHF SDR Tool, mit der Programmversion in der Fußzeile."]},
+            "it-IT": {"title": "Aggiornamento automatico e nuova schermata iniziale", "items": [
+                "Aggiornamento automatico: con la nuova opzione \"Installa automaticamente le nuove versioni\" (attiva per impostazione predefinita), la nuova versione viene scaricata da www.pt2vhf.com, verificata per dimensione e SHA-256 e installata da sola quando il programma è libero; il pulsante dell’intestazione mostra l’avanzamento. Disattivata, l’app chiede prima di aggiornare.",
+                "Nuova schermata iniziale, uguale a quella di PT2VHF SDR Tool, con la versione del programma in basso."]},
+            "ja-JP": {"title": "自動アップデートと新しい起動画面", "items": [
+                "自動アップデート：新しいオプション「新しいバージョンを自動でインストール」（既定でオン）により、新しいバージョンを www.pt2vhf.com からダウンロードし、サイズと SHA-256 を確認して、プログラムが空いているときに自動でインストールします。ヘッダーのボタンに進行状況が表示されます。オフにすると、更新前に確認します。",
+                "PT2VHF SDR Tool と同じ新しい起動画面。下部にプログラムのバージョンを表示します。"]},
+            "pl-PL": {"title": "Automatyczne aktualizacje i nowy ekran powitalny", "items": [
+                "Automatyczne aktualizacje: dzięki nowej opcji „Instaluj nowe wersje automatycznie” (domyślnie włączonej) nowa wersja jest pobierana z www.pt2vhf.com, sprawdzana pod kątem rozmiaru i SHA-256 i instalowana sama, gdy program jest wolny; przycisk w nagłówku pokazuje postęp. Po wyłączeniu aplikacja pyta przed aktualizacją.",
+                "Nowy ekran powitalny, taki jak w PT2VHF SDR Tool, z wersją programu w stopce."]},
+            "nl-NL": {"title": "Automatische updates en nieuw opstartscherm", "items": [
+                "Automatische updates: met de nieuwe optie „Nieuwe versies automatisch installeren” (standaard aan) wordt de nieuwe versie van www.pt2vhf.com gedownload, gecontroleerd op grootte en SHA-256 en vanzelf geïnstalleerd wanneer het programma vrij is; de knop in de kopbalk toont de voortgang. Uitgeschakeld vraagt de app eerst.",
+                "Nieuw opstartscherm, gelijk aan dat van PT2VHF SDR Tool, met de programmaversie onderaan."]},
+            "zh-CN": {"title": "自动更新和新的启动画面", "items": [
+                "自动更新：新增选项“自动安装新版本”（默认开启），新版本会从 www.pt2vhf.com 下载，按大小和 SHA-256 校验，并在程序空闲时自动安装；页眉按钮显示进度。关闭后，应用会在更新前询问。",
+                "新的启动画面，与 PT2VHF SDR Tool 相同，底部显示程序版本。"]},
+            "th-TH": {"title": "อัปเดตอัตโนมัติและหน้าจอเปิดโปรแกรมใหม่", "items": [
+                "อัปเดตอัตโนมัติ: ตัวเลือกใหม่ \"ติดตั้งเวอร์ชันใหม่โดยอัตโนมัติ\" (เปิดเป็นค่าเริ่มต้น) จะดาวน์โหลดเวอร์ชันใหม่จาก www.pt2vhf.com ตรวจสอบขนาดและ SHA-256 แล้วติดตั้งเองเมื่อโปรแกรมว่าง ปุ่มบนส่วนหัวแสดงความคืบหน้า หากปิดไว้ แอปจะถามก่อนอัปเดต",
+                "หน้าจอเปิดโปรแกรมใหม่ เหมือนของ PT2VHF SDR Tool พร้อมเวอร์ชันโปรแกรมที่ด้านล่าง"]},
         },
     },
     "2.0.8": {

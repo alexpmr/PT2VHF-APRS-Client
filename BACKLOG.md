@@ -1,27 +1,6 @@
-## RESOLVIDO (v2.0.9) — Som de mensagem nova à escolha (pedido do Alex, 30/11/2026)
+## RESOLVIDO (v2.0.9) — Splash e OTA com instalação automática iguais aos do PT2VHF SDR Tool (#197, pedido do Alex, 01/12/2026)
 
-- Configuração → Aplicativo → Mensagens: `notification_sound` (beep, chime, bell, radio, morse, soft) com prévia "Ouvir".
-  Windows toca pelo winsound (`MESSAGE_SOUNDS` em aprs_service.py, funciona na bandeja); Linux/macOS e acesso pela rede
-  tocam no navegador (`static/js/message_sound.js`). Antes, fora do Windows, não havia som de mensagem.
-
-## RESOLVIDO (v2.0.9) — Quem participou da entrega de uma mensagem enviada (pedido de usuário, 30/11/2026)
-
-- Botão direito numa mensagem enviada → "Quem participou da entrega". `pt2vhf_aprs/message_delivery.py` procura na tabela
-  `packets` os ecos da própria mensagem e o ack/rej do destinatário e lista digipeaters (caminho até o último `*`, sem
-  apelidos WIDEn-N) e iGates (depois de qAR/qAO; qAC/qAS/qAX contam como servidor, não iGate). Rota
-  `GET /api/messages/<id>/delivery`; testes em `tests/test_v209_message_delivery.py`.
-- Limite conhecido: mensagem enviada só pela Internet não traz de volta o iGate que a pôs no RF; só o ACK mostra a volta.
-
-## RESOLVIDO (v2.0.9) — Retenções: seletor do tamanho das opções com "Limpar tudo" ao lado (30/11/2026)
-
-- O print com "Waypoints Meshtastic"/Traceroutes era do Mesh Analyzer. No APRS Client a tela já tinha "Limpar tudo" por
-  categoria (`category_clear.py`); o ajuste foi visual: seletor com largura das opções e botão colado nele.
-
-## RESOLVIDO (v2.0.9) — Splash e OTA com instalação automática iguais aos do SDR Tool (#197)
-
-## RESOLVIDO (v2.0.9) — Melhorias nos recursos recentes
-
-- "Copiar pacote APRS" no menu das mensagens; perfis de TNC pedem confirmação antes de excluir ou substituir.
+- `auto_install_updates` (padrão ligado), progresso em `/api/update/progress`, splash com o banner e o rodapé do SDR Tool.
 
 ## RESOLVIDO (v2.0.8) — HTTPS com certificados do sistema + certifi em todas as conexões (29/11/2026, PR #195)
 

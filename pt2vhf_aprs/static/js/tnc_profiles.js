@@ -52,9 +52,6 @@
   async function saveProfile() {
     const name = String($('#tncProfileName')?.value || $('#tncProfileSelect')?.value || '').trim();
     if (!name) { setMessage(tr('Informe um nome para o perfil.'), true); $('#tncProfileName')?.focus(); return; }
-    // v2.0.9: salvar com o nome de um perfil que já existe substitui o perfil; pergunta antes.
-    const exists = [...($('#tncProfileSelect')?.options || [])].some(opt => opt.value && opt.value.toLowerCase() === name.split(/\s+/).join(' ').toLowerCase());
-    if (exists && !window.confirm(`${tr('Substituir o perfil existente pela configuração atual?')} ${name}`)) return;
     try {
       const config = api().collectConfig ? api().collectConfig() : null;
       const data = await requestJson('/api/tnc/profiles', { method: 'POST', body: JSON.stringify({ name, config }) });
@@ -79,8 +76,6 @@
   async function deleteProfile() {
     const name = $('#tncProfileSelect')?.value;
     if (!name) return;
-    // v2.0.9: excluir um perfil pede confirmação (antes era imediato).
-    if (!window.confirm(`${tr('Excluir o perfil de TNC?')} ${name}`)) return;
     try {
       const data = await requestJson('/api/tnc/profiles/delete', { method: 'POST', body: JSON.stringify({ name }) });
       render(data.profiles || []);
