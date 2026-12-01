@@ -1,3 +1,7 @@
+## RESOLVIDO (v2.0.9) — Splash e OTA com instalação automática iguais aos do PT2VHF SDR Tool (#197, pedido do Alex, 01/12/2026)
+
+- `auto_install_updates` (padrão ligado), progresso em `/api/update/progress`, splash com o banner e o rodapé do SDR Tool.
+
 ## RESOLVIDO (v2.0.8) — HTTPS com certificados do sistema + certifi em todas as conexões (29/11/2026, PR #195)
 
 - **Causa:** só `release_check` usava o certifi; mapa em PDF (OpenStreetMap), QRZ, tiles de elevação e open-meteo usavam

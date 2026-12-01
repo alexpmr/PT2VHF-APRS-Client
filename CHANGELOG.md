@@ -1,3 +1,8 @@
+## 2.0.9 - 2026-12-01
+
+- **Atualização automática (#197):** nova opção "Instalar versão nova automaticamente" em Configuração → Atualizações, ligada por padrão. A versão nova é baixada de www.pt2vhf.com, conferida por tamanho e SHA-256 e instalada sozinha quando o programa está livre (ocupado, tenta de novo a cada minuto); o botão do cabeçalho mostra "Atualizando para X… NN%". Desligada, o app volta a perguntar antes de atualizar.
+- **Nova tela de abertura**, igual à do PT2VHF SDR Tool, com "PT2VHF APRS Client vX.Y.Z" no rodapé.
+
 ## 2.0.8 - 2026-11-29
 
 - **Conexões HTTPS mais confiáveis:** todas as conexões seguras do app (verificação de versão, mapa em PDF com OpenStreetMap, consulta QRZ, relevo e previsão do tempo) passam a usar o mesmo conjunto de certificados, do sistema e do certifi, sempre com verificação do certificado e do nome do servidor. Antes só a verificação de versão fazia isso, e as outras podiam falhar com `CERTIFICATE_VERIFY_FAILED`, principalmente no macOS. O certifi foi incluído nos 6 pacotes, inclusive no Windows 7 Legacy, que não o trazia.

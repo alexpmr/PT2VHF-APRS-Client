@@ -3,6 +3,45 @@ from __future__ import annotations
 from typing import Any
 
 VERSION_NOTES: dict[str, dict[str, Any]] = {
+    "2.0.9": {
+        "title": "Atualização automática e nova tela de abertura",
+        "items": [
+            "Atualização automática: com a nova opção \"Instalar versão nova automaticamente\" (ligada por padrão), a versão nova é baixada de www.pt2vhf.com, conferida por tamanho e SHA-256 e instalada sozinha quando o programa está livre; o botão do cabeçalho mostra o andamento. Desligada, o app pergunta antes de atualizar.",
+            "Nova tela de abertura, igual à do PT2VHF SDR Tool, com a versão do programa no rodapé.",
+        ],
+        "i18n": {
+            "en": {"title": "Automatic updates and new splash screen", "items": [
+                "Automatic updates: with the new \"Install new versions automatically\" option (on by default), the new version is downloaded from www.pt2vhf.com, checked by size and SHA-256 and installed by itself when the program is idle; the header button shows the progress. With it off, the app asks before updating.",
+                "New splash screen, matching the PT2VHF SDR Tool, with the program version in the footer."]},
+            "es": {"title": "Actualización automática y nueva pantalla de inicio", "items": [
+                "Actualización automática: con la nueva opción \"Instalar la nueva versión automáticamente\" (activada por defecto), la nueva versión se descarga de www.pt2vhf.com, se comprueba por tamaño y SHA-256 y se instala sola cuando el programa está libre; el botón del encabezado muestra el progreso. Desactivada, la app pregunta antes de actualizar.",
+                "Nueva pantalla de inicio, igual a la de PT2VHF SDR Tool, con la versión del programa en el pie."]},
+            "fr": {"title": "Mise à jour automatique et nouvel écran d’accueil", "items": [
+                "Mise à jour automatique : avec la nouvelle option « Installer automatiquement les nouvelles versions » (activée par défaut), la nouvelle version est téléchargée depuis www.pt2vhf.com, vérifiée par taille et SHA-256 et installée d’elle-même quand le programme est libre ; le bouton de l’en-tête affiche la progression. Désactivée, l’application demande avant de mettre à jour.",
+                "Nouvel écran d’accueil, identique à celui de PT2VHF SDR Tool, avec la version du programme en bas."]},
+            "de-DE": {"title": "Automatische Updates und neuer Startbildschirm", "items": [
+                "Automatische Updates: Mit der neuen Option „Neue Versionen automatisch installieren“ (standardmäßig an) wird die neue Version von www.pt2vhf.com geladen, per Größe und SHA-256 geprüft und selbstständig installiert, sobald das Programm frei ist; die Schaltfläche im Kopfbereich zeigt den Fortschritt. Ausgeschaltet fragt die App vor dem Update nach.",
+                "Neuer Startbildschirm wie beim PT2VHF SDR Tool, mit der Programmversion in der Fußzeile."]},
+            "it-IT": {"title": "Aggiornamento automatico e nuova schermata iniziale", "items": [
+                "Aggiornamento automatico: con la nuova opzione \"Installa automaticamente le nuove versioni\" (attiva per impostazione predefinita), la nuova versione viene scaricata da www.pt2vhf.com, verificata per dimensione e SHA-256 e installata da sola quando il programma è libero; il pulsante dell’intestazione mostra l’avanzamento. Disattivata, l’app chiede prima di aggiornare.",
+                "Nuova schermata iniziale, uguale a quella di PT2VHF SDR Tool, con la versione del programma in basso."]},
+            "ja-JP": {"title": "自動アップデートと新しい起動画面", "items": [
+                "自動アップデート：新しいオプション「新しいバージョンを自動でインストール」（既定でオン）により、新しいバージョンを www.pt2vhf.com からダウンロードし、サイズと SHA-256 を確認して、プログラムが空いているときに自動でインストールします。ヘッダーのボタンに進行状況が表示されます。オフにすると、更新前に確認します。",
+                "PT2VHF SDR Tool と同じ新しい起動画面。下部にプログラムのバージョンを表示します。"]},
+            "pl-PL": {"title": "Automatyczne aktualizacje i nowy ekran powitalny", "items": [
+                "Automatyczne aktualizacje: dzięki nowej opcji „Instaluj nowe wersje automatycznie” (domyślnie włączonej) nowa wersja jest pobierana z www.pt2vhf.com, sprawdzana pod kątem rozmiaru i SHA-256 i instalowana sama, gdy program jest wolny; przycisk w nagłówku pokazuje postęp. Po wyłączeniu aplikacja pyta przed aktualizacją.",
+                "Nowy ekran powitalny, taki jak w PT2VHF SDR Tool, z wersją programu w stopce."]},
+            "nl-NL": {"title": "Automatische updates en nieuw opstartscherm", "items": [
+                "Automatische updates: met de nieuwe optie „Nieuwe versies automatisch installeren” (standaard aan) wordt de nieuwe versie van www.pt2vhf.com gedownload, gecontroleerd op grootte en SHA-256 en vanzelf geïnstalleerd wanneer het programma vrij is; de knop in de kopbalk toont de voortgang. Uitgeschakeld vraagt de app eerst.",
+                "Nieuw opstartscherm, gelijk aan dat van PT2VHF SDR Tool, met de programmaversie onderaan."]},
+            "zh-CN": {"title": "自动更新和新的启动画面", "items": [
+                "自动更新：新增选项“自动安装新版本”（默认开启），新版本会从 www.pt2vhf.com 下载，按大小和 SHA-256 校验，并在程序空闲时自动安装；页眉按钮显示进度。关闭后，应用会在更新前询问。",
+                "新的启动画面，与 PT2VHF SDR Tool 相同，底部显示程序版本。"]},
+            "th-TH": {"title": "อัปเดตอัตโนมัติและหน้าจอเปิดโปรแกรมใหม่", "items": [
+                "อัปเดตอัตโนมัติ: ตัวเลือกใหม่ \"ติดตั้งเวอร์ชันใหม่โดยอัตโนมัติ\" (เปิดเป็นค่าเริ่มต้น) จะดาวน์โหลดเวอร์ชันใหม่จาก www.pt2vhf.com ตรวจสอบขนาดและ SHA-256 แล้วติดตั้งเองเมื่อโปรแกรมว่าง ปุ่มบนส่วนหัวแสดงความคืบหน้า หากปิดไว้ แอปจะถามก่อนอัปเดต",
+                "หน้าจอเปิดโปรแกรมใหม่ เหมือนของ PT2VHF SDR Tool พร้อมเวอร์ชันโปรแกรมที่ด้านล่าง"]},
+        },
+    },
     "2.0.8": {
         "title": "Conexões HTTPS mais confiáveis e encerramento seguro no macOS",
         "items": [
