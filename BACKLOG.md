@@ -2,11 +2,11 @@
 
 - Porte do módulo do PT2VHF Mesh Analyzer v0.7.0, alinhado à v0.7.1 em 03/12/2026 (mesmo contrato, mesma configuração
   assinada e mesma chave pública `c166fd0e203c8a4c`). Botão ♥ no cabeçalho, cartões em Sobre e Ajuda, 11 idiomas, só no
-  acesso local. Pix só com a chave + "Copiar chave Pix" (sem valores, QR Code nem Copia e Cola), marca Pix da referência.
+  acesso local. Pix só com a chave, ao lado de "Chave Pix:" e sem botão de copiar (pedido do Alex, 03/12/2026; sem valores, QR Code nem Copia e Cola), marca Pix da referência.
 - **Critérios de aceite** (issue #201): nada consultado antes de abrir a tela; HTTPS com TLS ≥ 1.2, 8 s, sem
   redirecionamento, sem cookies; Ed25519 antes do JSON; JSON estrito e esquema fechado; validade e versão sem retrocesso;
-  cache atômico de até 24 h; bloqueio em falha de segurança; endereços por comparação exata; chave Pix só como texto e
-  copiada do dado recebido;
+  cache atômico de até 24 h; bloqueio em falha de segurança; endereços por comparação exata; chave Pix só como texto, vinda da
+  configuração assinada;
   aviso do beneficiário sempre visível; rotas e tela só no próprio computador; chave confiável exata e revogadas vazia.
 - **Pendências do Alex:** colar a chave Pix no aplicativo do banco e conferir o nome do beneficiário; abrir a tela no
   executável gerado pelo CI (Windows, Linux, macOS e Win7 Legacy, onde a `cryptography` 42.0.5 não foi testada num

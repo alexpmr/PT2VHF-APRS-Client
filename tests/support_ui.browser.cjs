@@ -13,7 +13,6 @@ const WARNING = 'Antes de confirmar o Pix, confira o nome e os dados do benefici
 const UNAVAILABLE = 'Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.';
 
 const TEST_KEY = 'teste-nao-usar@example.invalid';
-const COPIED = 'Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.';
 
 async function checkLayout(page, label) {
   // Marca Pix: 180 px (mínimo 145), proporcional, fundo branco, sozinha na linha, título abaixo.
@@ -46,7 +45,13 @@ async function checkLayout(page, label) {
   });
   assert.ok(overflow.box <= 0 && overflow.overlay <= 0 && overflow.left >= 0 && overflow.right >= 0 && !overflow.wide.length,
     label + ': sem rolagem horizontal ' + JSON.stringify(overflow));
-  assert.equal(await page.locator('#supportPix button').count(), 1, label + ': um só botão no bloco Pix');
+  assert.equal(await page.locator('#supportPix button, #supportPix code').count(), 0, label + ': sem botão de copiar nem caixa da chave');
+  const sameLine = await page.evaluate(() => {
+    const label = document.querySelector('#supportPixTitle span').getBoundingClientRect();
+    const key = document.getElementById('supportPixKey').getClientRects()[0];
+    return key && Math.abs(key.top - label.top) < 4 && key.left > label.left;
+  });
+  assert.ok(sameLine, label + ': chave ao lado de "Chave Pix:"');
 }
 
 async function openApp(browser, origin, opts = {}) {
@@ -104,10 +109,9 @@ async function shot(page, name) {
     await dialog.waitFor({ state: 'visible' });
     await page.locator('#supportPix').waitFor({ state: 'visible' });
     assert.equal(app.support.filter(r => r.url().endsWith('/api/support/status')).length >= 1, true);
-    // Pix: só a chave (texto), o botão de copiar, o beneficiário e o aviso.
+    // Pix: "Chave Pix:" com a chave ao lado (texto), o beneficiário e o aviso.
     assert.equal(await page.locator('#supportPixKey').textContent(), TEST_KEY);
-    assert.equal(await page.locator('#supportPixTitle').textContent(), 'Chave Pix');
-    assert.equal(await page.locator('#supportCopy').textContent(), 'Copiar chave Pix');
+    assert.equal((await page.locator('#supportPixTitle').innerText()).replace(/\s+/g, ' '), 'Chave Pix: ' + TEST_KEY);
     assert.equal(await page.locator('#supportBeneficiary').textContent(), 'TESTE NAO USAR — BRASILIA');
     assert.ok(await page.getByText(WARNING).isVisible(), 'aviso do beneficiário sempre visível');
     for (const gone of ['#supportAmounts', '#supportCustom', '#supportQr', '#supportPayload', '#supportDialog canvas',
@@ -127,13 +131,6 @@ async function shot(page, name) {
     await checkLayout(page, 'tema escuro 1366');
     await shot(page, '1-tela-pt-escuro');
 
-    // Copiar usa a chave recebida, mesmo se o texto da tela for alterado.
-    await page.evaluate(() => { document.getElementById('supportPixKey').textContent = 'golpe@example.invalid'; });
-    await page.locator('#supportCopy').click();
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), TEST_KEY);
-    assert.equal(await page.locator('#supportCopyStatus').textContent(), COPIED);
-    assert.equal(await page.locator('#supportPixKey').textContent(), TEST_KEY, 'texto da tela restaurado');
-    await shot(page, '2-chave-copiada');
     assert.equal(app.support.filter(r => r.url().includes('/api/support/pix')).length, 0, 'nenhuma geração de código');
 
     // Links: o backend abre; a tela informa só o nome do meio.
@@ -245,7 +242,7 @@ async function shot(page, name) {
     } else {
       console.log('AVISO: sem endereço de rede local; acesso remoto não exercitado no navegador');
     }
-    console.log('PASS: tela de apoio no Chromium (chave Pix, copiar, marca Pix, links, foco, idiomas, temas claro e escuro, 1366/380/320 px, indisponível)');
+    console.log('PASS: tela de apoio no Chromium (chave Pix ao lado do título, marca Pix, links, foco, idiomas, temas claro e escuro, 1366/380/320 px, indisponível)');
   } finally {
     await browser.close();
   }

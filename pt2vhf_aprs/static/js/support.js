@@ -1,6 +1,7 @@
 /* v2.0.10: PT2VHF Support — contribuições voluntárias (Pix, Buy Me a Coffee, GitHub Sponsors).
- * Porte da tela do PT2VHF Mesh Analyzer, alinhado à v0.7.1: o Pix mostra só a chave (com "Copiar chave
- * Pix") e o beneficiário esperado; não há valores nem código de pagamento gerado. A tela só abre por
+ * Porte da tela do PT2VHF Mesh Analyzer, alinhado à v0.7.1: o Pix mostra só a chave (ao lado de "Chave
+ * Pix:", sem botão de copiar, a pedido do Alex) e o beneficiário esperado; não há valores nem código de
+ * pagamento gerado. A tela só abre por
  * clique do usuário: não há aviso automático nem lembrete. Os meios vêm de /api/support/status, que só
  * devolve o que passou pela assinatura Ed25519. Tudo que chega do servidor entra na tela como texto puro
  * (textContent). Este arquivo só é servido ao próprio computador; pela rede local a tela não existe. */
@@ -81,10 +82,6 @@
     $('supportLinks').hidden = !anyLink;
   }
 
-  function resetSupportCopy() {
-    $('supportCopyStatus').textContent = '';
-  }
-
   async function loadSupport() {
     clearTimeout(supportPoll);
     let s;
@@ -106,7 +103,6 @@
     if (isOpen()) return;
     supportOpener = document.activeElement;
     supportTries = 0;
-    resetSupportCopy();
     renderSupport({ state: 'loading', available: false, methods: {} });
     $('supportDialog').classList.remove('hidden');
     $('supportClose').focus();
@@ -116,37 +112,8 @@
   function closeSupport() {
     clearTimeout(supportPoll);
     $('supportDialog').classList.add('hidden');
-    resetSupportCopy();
     if (supportOpener && document.contains(supportOpener)) supportOpener.focus();
     supportOpener = null;
-  }
-
-  async function supportCopy() {
-    if (!supportKey) return;
-    // A cópia sai sempre da chave recebida do backend, guardada em memória, não do texto da tela.
-    const shown = $('supportPixKey');
-    if (shown.textContent !== supportKey) shown.textContent = supportKey;
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(supportKey);
-      copied = true;
-    } catch (_) {
-      // Reserva para janelas sem a API de área de transferência: seleciona a chave (já recolocada
-      // a partir da memória) e copia.
-      try {
-        const range = document.createRange();
-        range.selectNodeContents(shown);
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        copied = document.execCommand('copy');
-      } catch (__) {
-        copied = false;
-      }
-    }
-    $('supportCopyStatus').textContent = copied
-      ? t('Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.')
-      : t('Não foi possível copiar. Selecione a chave e copie manualmente.');
   }
 
   async function supportOpenLink(event) {
@@ -183,6 +150,5 @@
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
-  $('supportCopy').addEventListener('click', supportCopy);
   for (const id of ['supportBmc', 'supportSponsors']) $(id).addEventListener('click', supportOpenLink);
 })();

@@ -1270,5 +1270,6 @@
  "Copiar chave Pix": "คัดลอกคีย์ Pix",
  "Outras formas de contribuir": "ช่องทางสนับสนุนอื่น",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "คัดลอกคีย์ Pix แล้ว วางในแอปธนาคารของคุณ ที่ตัวเลือก Pix",
- "Não foi possível copiar. Selecione a chave e copie manualmente.": "คัดลอกไม่สำเร็จ โปรดเลือกคีย์แล้วคัดลอกเอง"
+ "Não foi possível copiar. Selecione a chave e copie manualmente.": "คัดลอกไม่สำเร็จ โปรดเลือกคีย์แล้วคัดลอกเอง",
+ "Chave Pix:": "คีย์ Pix:"
 };

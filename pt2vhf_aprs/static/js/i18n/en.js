@@ -939,5 +939,6 @@
  "Copiar chave Pix": "Copy Pix key",
  "Outras formas de contribuir": "Other ways to contribute",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Pix key copied. Paste it into your bank's app, under the Pix option.",
- "Não foi possível copiar. Selecione a chave e copie manualmente.": "Could not copy. Select the key and copy it manually."
+ "Não foi possível copiar. Selecione a chave e copie manualmente.": "Could not copy. Select the key and copy it manually.",
+ "Chave Pix:": "Pix key:"
 };

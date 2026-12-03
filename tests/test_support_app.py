@@ -34,7 +34,6 @@ INTRO_LEAD = ("Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade,
               "limitações de funcionalidades.")
 INTRO_MORE = ("Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o "
               "desenvolvimento de novas funcionalidades.")
-COPIED = "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix."
 PIX_MARK_SHA256 = "6caf53ff67ba4669d0e72988e0ed5b0715e5cf0d714e78e873b5bd0ff6f25dd4"   # igual à do Mesh Analyzer v0.7.1
 TEST_KEY = "teste-nao-usar@example.invalid"
 
@@ -44,8 +43,7 @@ SUPPORT_TEXTS = (
     "Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.",
     INTRO_LEAD,
     INTRO_MORE,
-    "Chave Pix",
-    "Copiar chave Pix",
+    "Chave Pix:",
     "Beneficiário esperado:",
     WARNING,
     "Outras formas de contribuir",
@@ -57,8 +55,6 @@ SUPPORT_TEXTS = (
     "Fechar",
     UNAVAILABLE,
     "Verificando os meios de contribuição...",
-    COPIED,
-    "Não foi possível copiar. Selecione a chave e copie manualmente.",
     "O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir "
     "voluntariamente com o projeto.",
 )
@@ -66,7 +62,9 @@ SUPPORT_TEXTS = (
 REMOVED_TEXTS = (
     "Pix — contribuição em reais", "Escolha um valor para gerar o QR Code e o Pix Copia e Cola.",
     "Valor da contribuição", "Outro valor (R$)", "Gerar Pix", "QR Code Pix", "Pix Copia e Cola", "Copiar código Pix",
-    "Valor livre", "Informe um valor.", "Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.",
+    "Valor livre", "Informe um valor.", "Copiar chave Pix",
+    "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.",
+    "Não foi possível copiar. Selecione a chave e copie manualmente.", "Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.",
 )
 
 
@@ -294,15 +292,16 @@ def test_dialog_texts():
 def test_pix_block_shows_only_the_key():
     dialog = _dialog()
     pix = dialog[dialog.index('<section id="supportPix"'):dialog.index("</section>")]
-    # Ordem: marca Pix, título, chave com o botão ao lado, beneficiário e o aviso sempre visível.
-    order = ['id="supportPixMark"', '<h3 id="supportPixTitle">Chave Pix</h3>',
-             '<code id="supportPixKey" translate="no"></code><button type="button" id="supportCopy"',
+    # Pedido do Alex (03/12/2026): abaixo da marca, "Chave Pix:" com a chave ao lado, sem botão de copiar
+    # nem caixa da chave; depois o beneficiário e o aviso sempre visível.
+    order = ['id="supportPixMark"',
+             '<h3 id="supportPixTitle"><span>Chave Pix:</span> <span id="supportPixKey" translate="no"></span></h3>',
              "<b>Beneficiário esperado:</b> <span id=\"supportBeneficiary\" translate=\"no\"></span>",
              "<b>" + WARNING + "</b>"]
     positions = [pix.index(item) for item in order]
     assert positions == sorted(positions)
-    assert pix.count("<button") == 1                                  # um só botão no bloco Pix
-    for forbidden in ("supportAmounts", "supportCustom", "supportQr", "supportPayload", "supportSavePng", "<canvas",
+    assert "<button" not in pix and "<code" not in pix                # sem botão de copiar nem caixa da chave
+    for forbidden in ("supportCopy", "supportAmounts", "supportCustom", "supportQr", "supportPayload", "supportSavePng", "<canvas",
                       "<input", "<textarea", "Copia e Cola", "QR Code"):
         assert forbidden not in dialog, forbidden
     for text in REMOVED_TEXTS:
@@ -345,13 +344,12 @@ def test_never_opens_by_itself():
     assert not re.search(r"set(?:Timeout|Interval)\(\s*openSupport", JS)
 
 
-def test_key_is_shown_as_text_and_copied_from_the_received_data():
-    render = JS[JS.index("function renderSupport"):JS.index("function resetSupportCopy")]
+def test_key_is_shown_as_text_from_the_received_data():
+    render = JS[JS.index("function renderSupport"):JS.index("async function loadSupport")]
     assert "$('supportPixKey').textContent = supportKey" in render
     assert "typeof pix.key === 'string'" in render
-    copy = JS[JS.index("async function supportCopy"):JS.index("async function supportOpenLink")]
-    assert "writeText(supportKey)" in copy
-    assert "$('supportPixKey').textContent)" not in copy and "= $('supportPixKey').textContent" not in copy
+    for gone in ("supportCopy", "clipboard", "execCommand"):
+        assert gone not in JS, gone
 
 
 def _catalog(locale):

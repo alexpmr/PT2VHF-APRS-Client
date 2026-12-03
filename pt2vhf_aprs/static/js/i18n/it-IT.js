@@ -1267,5 +1267,6 @@
  "Copiar chave Pix": "Copia chiave Pix",
  "Outras formas de contribuir": "Altri modi per contribuire",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Chiave Pix copiata. Incollala nell'app della tua banca, nell'opzione Pix.",
- "Não foi possível copiar. Selecione a chave e copie manualmente.": "Impossibile copiare. Seleziona la chiave e copiala manualmente."
+ "Não foi possível copiar. Selecione a chave e copie manualmente.": "Impossibile copiare. Seleziona la chiave e copiala manualmente.",
+ "Chave Pix:": "Chiave Pix:"
 };

@@ -1209,5 +1209,6 @@
  "Copiar chave Pix": "Pix-sleutel kopiëren",
  "Outras formas de contribuir": "Andere manieren om bij te dragen",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Pix-sleutel gekopieerd. Plak hem in de app van je bank, bij de optie Pix.",
- "Não foi possível copiar. Selecione a chave e copie manualmente.": "Kopiëren is mislukt. Selecteer de sleutel en kopieer die handmatig."
+ "Não foi possível copiar. Selecione a chave e copie manualmente.": "Kopiëren is mislukt. Selecteer de sleutel en kopieer die handmatig.",
+ "Chave Pix:": "Pix-sleutel:"
 };

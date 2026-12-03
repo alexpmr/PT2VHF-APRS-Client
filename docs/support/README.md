@@ -27,12 +27,14 @@ os da referência, com os nomes trocados e sem os do gerador de pagamento (abaix
 
 ## Pix só com a chave (v0.7.1)
 
-O bloco Pix mostra, nesta ordem: a marca Pix, o título "Chave Pix", a chave em fonte monoespaçada com
-o botão "Copiar chave Pix" ao lado, "Beneficiário esperado: NOME — CIDADE" e o aviso "Antes de
-confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco." (sempre
-visível). A chave entra na tela como texto (`textContent`) e a cópia usa a chave recebida, guardada em
-memória, mesmo que o texto da tela seja alterado. Não há valores sugeridos, campo de valor, "Gerar
-Pix", QR Code, Pix Copia e Cola nem "Salvar QR Code".
+O bloco Pix mostra, nesta ordem: a marca Pix, "Chave Pix:" com a chave ao lado (em fonte
+monoespaçada), "Beneficiário esperado: NOME — CIDADE" e o aviso "Antes de confirmar o Pix, confira o
+nome e os dados do beneficiário apresentados pelo seu banco." (sempre visível). A chave entra na tela
+como texto (`textContent`), vinda só da configuração assinada.
+
+**Diferença da referência (decisão do Alex, 03/12/2026):** aqui não há botão "Copiar chave Pix" nem a
+caixa da chave; a chave fica na mesma linha do título e um clique a seleciona inteira para copiar à mão.
+Não há valores sugeridos, campo de valor, "Gerar Pix", QR Code, Pix Copia e Cola nem "Salvar QR Code".
 
 O gerador de BR Code e QR Code **não foi portado**: `pix.py` aqui só valida a chave, o beneficiário e
 os valores sugeridos (`suggested_amounts` continua obrigatório e validado no esquema, para aceitar a

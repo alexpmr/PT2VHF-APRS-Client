@@ -1209,5 +1209,6 @@
  "Copiar chave Pix": "复制 Pix 密钥",
  "Outras formas de contribuir": "其他支持方式",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "已复制 Pix 密钥。请在银行应用的 Pix 选项中粘贴。",
- "Não foi possível copiar. Selecione a chave e copie manualmente.": "无法复制。请选中密钥并手动复制。"
+ "Não foi possível copiar. Selecione a chave e copie manualmente.": "无法复制。请选中密钥并手动复制。",
+ "Chave Pix:": "Pix 密钥："
 };
