@@ -9,7 +9,7 @@ Sobe dois servidores do app de verdade em 0.0.0.0, cada um com uma pasta de dado
 Depois roda tests/support_ui.browser.cjs no Chromium. Nada sai para a internet e nenhum navegador
 do sistema é aberto (a abertura de links é registrada, não executada).
 
-Uso: python tools/smoke_support_ui.py   (precisa de `playwright` no Node)
+Uso: python tools/smoke_support_ui.py   (precisa de `playwright` no Node; jsQR opcional em JSQR_PATH)
 Opcional: SUPPORT_PUBLISHED_DIR=<pasta com support.json e .sig baixados do site> abre também a tela
 com a configuração publicada, conferida pela chave de produção embutida.
 """

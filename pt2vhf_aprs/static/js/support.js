@@ -1,7 +1,7 @@
 /* v2.0.10: PT2VHF Support — contribuições voluntárias (Pix, Buy Me a Coffee, GitHub Sponsors).
- * Porte da tela do PT2VHF Mesh Analyzer, alinhado à v0.7.1: o Pix mostra só a chave (ao lado de "Chave
- * Pix:", sem botão de copiar, a pedido do Alex) e o beneficiário esperado; não há valores nem código de
- * pagamento gerado. A tela só abre por
+ * Porte da tela do PT2VHF Mesh Analyzer v0.7.1. A pedido do Alex, o Pix mostra uma imagem fixa (marca
+ * Pix + QR Code + chave) no lugar da chave em texto, mais o beneficiário esperado; o app não gera valores
+ * nem código de pagamento. A tela só abre por
  * clique do usuário: não há aviso automático nem lembrete. Os meios vêm de /api/support/status, que só
  * devolve o que passou pela assinatura Ed25519. Tudo que chega do servidor entra na tela como texto puro
  * (textContent). Este arquivo só é servido ao próprio computador; pela rede local a tela não existe. */
@@ -58,10 +58,10 @@
     const pix = s.methods && s.methods.pix;
     const usable = s.available === true;
     $('supportStatus').textContent = s.state === 'loading' ? t('Verificando os meios de contribuição...') : (usable ? '' : t(UNAVAILABLE));
-    // A chave vem só da configuração assinada; sem chave válida, o bloco Pix não aparece.
+    // O bloco Pix (imagem com QR Code e chave, pedido do Alex) só aparece com o Pix ligado e com chave
+    // válida na configuração assinada: desligar o Pix no site continua escondendo a imagem.
     supportKey = usable && pix && pix.enabled === true && typeof pix.key === 'string' ? pix.key : '';
     $('supportPix').hidden = !supportKey;
-    $('supportPixKey').textContent = supportKey;
     $('supportBeneficiary').textContent = supportKey ? String(pix.merchant_name) + ' — ' + String(pix.merchant_city) : '';
     let anyLink = false;
     for (const [id, method] of [['supportBmc', 'buy_me_a_coffee'], ['supportSponsors', 'github_sponsors']]) {

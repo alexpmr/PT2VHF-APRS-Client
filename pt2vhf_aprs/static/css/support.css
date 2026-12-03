@@ -17,14 +17,11 @@
 #supportIntro span { display: block; margin-top: 4px; color: var(--muted); }
 #supportStatus:empty { display: none; }
 
-/* Bloco Pix (referência Mesh Analyzer v0.7.1): faixa Verde Pix, marca, "Chave Pix:" com a chave, beneficiário e aviso. */
+/* Bloco Pix: faixa Verde Pix, imagem enviada pelo Alex (marca + QR Code + chave), beneficiário e aviso. */
 #supportPix { --pix: #77b6a8; margin: 14px 0 6px; padding: 14px 16px 12px; border: 1px solid var(--line); border-left: 4px solid var(--pix); border-radius: 10px; background: rgba(119, 182, 168, .06); }
 #supportPix[hidden], .support-links[hidden], .support-link[hidden] { display: none; }
-/* Marca Pix: imagem original sem alteração, só redução proporcional; fundo branco nos dois temas; sozinha na linha. */
-#supportPixMark { display: block; width: 180px; min-width: 145px; max-width: 100%; height: auto; margin: 0 0 12px; background: #fff; border-radius: 8px; }
-.support-box #supportPix h3 { margin: 0 0 12px; font-size: 16px; }
-/* A chave fica ao lado de "Chave Pix:" (pedido do Alex), selecionável com um clique para copiar à mão. */
-#supportPixKey { font-family: Consolas, Menlo, monospace; overflow-wrap: anywhere; user-select: all; }
+/* Imagem do Alex (marca Pix + QR Code + chave): proporcional, fundo branco nos dois temas, grande o bastante para ler o QR. */
+#supportPixImage { display: block; width: 280px; max-width: 100%; height: auto; margin: 0 auto 12px; background: #fff; border-radius: 8px; }
 .support-warning { margin: 10px 0 0 !important; border-left: 3px solid var(--warn); padding: 6px 10px; background: rgba(244, 189, 80, .12); border-radius: 4px; }
 
 /* Outras formas de contribuir: blocos lado a lado (um por linha em telas estreitas). */

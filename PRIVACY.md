@@ -104,8 +104,8 @@ os metadados normais de HTTPS (endereço IP e User-Agent `PT2VHF-APRS-Client/<ve
 sem indicativo e sem identificador do computador. Depois de aberta, a tela consulta de novo no máximo
 uma vez por hora.
 
-A tela mostra a chave Pix e o beneficiário que vieram da configuração assinada, como texto; não há
-valor, QR Code nem código de pagamento gerado. A chave Pix e qualquer dado de
+A tela mostra uma imagem fixa com a marca Pix, o QR Code Pix (sem valor) e a chave, e o beneficiário
+que veio da configuração assinada; o aplicativo não gera valor nem código de pagamento. A chave Pix e qualquer dado de
 pagamento **não são gravados em log** e nada é enviado de volta ao site PT2VHF. O aplicativo não
 pede senha, token, código de autenticação ou dados de cartão, não acompanha pagamentos e não sabe se
 alguém contribuiu. Buy Me a Coffee e GitHub Sponsors abrem no navegador padrão do sistema e seguem as
