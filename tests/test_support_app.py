@@ -371,14 +371,29 @@ def test_production_trust_anchor_is_exact():
     assert trust.SITE_URL == "https://www.pt2vhf.com"
 
 
+def _versioned_files():
+    """Arquivos versionados (git ls-files); sem git, varre o repositório fora de ambientes e builds."""
+    import subprocess
+    try:
+        out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True, timeout=30).stdout
+        names = [n for n in out.decode("utf-8", "replace").split("\0") if n]
+        if names:
+            return [ROOT / n for n in names]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    skip = ("node_modules", "__pycache__", "site-packages", "build", "dist")
+    return [p for p in ROOT.rglob("*") if p.is_file() and not any(
+        part.startswith((".git", ".venv", "venv")) or part in skip for part in p.relative_to(ROOT).parts)]
+
+
 def test_no_private_key_in_the_repository():
     suffixes = {".py", ".md", ".json", ".pem", ".key", ".txt", ".yml", ".yaml", ".js", ".html", ".spec", ".iss", ".sh",
-                ".ps1", ".bat", ".cfg", ".toml", ".ini", ".env"}
-    skip = {".git", "node_modules", "__pycache__", ".venv", "venv"}
-    for path in ROOT.rglob("*"):
-        if path.is_file() and path.suffix.lower() in suffixes and not skip.intersection(path.parts):
-            text = path.read_text(encoding="utf-8", errors="replace")
-            assert "PRIVATE" + " KEY-----" not in text, path     # PEM, cifrada ou não
+                ".ps1", ".bat", ".cfg", ".toml", ".ini", ".env", ".cjs"}
+    files = [p for p in _versioned_files() if p.is_file() and p.suffix.lower() in suffixes]
+    assert any(p.name == "trust.py" for p in files)
+    for path in files:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert "PRIVATE" + " KEY-----" not in text, path     # PEM, cifrada ou não
 
 
 def test_published_example_and_schema_match_the_application():
