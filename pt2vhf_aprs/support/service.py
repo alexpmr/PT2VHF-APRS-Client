@@ -83,22 +83,6 @@ class SupportService:
             raise ValueError(MESSAGE_UNAVAILABLE)
         return urls.validate(method, entry["url"])
 
-    def pix(self, amount=None) -> dict:
-        """Pix Copia e Cola e matriz do QR, a partir da configuração validada.
-
-        ``amount``: texto digitado ou valor sugerido; None gera um código de valor livre, em que
-        quem paga informa o valor no aplicativo do banco.
-        """
-        config = self._current()
-        method = config["methods"]["pix"] if config else None
-        if not method or not method["enabled"]:
-            raise ValueError(MESSAGE_UNAVAILABLE)
-        value = None if amount is None else pix.parse_amount(amount)
-        payload = pix.build_payload(method["key"], method["merchant_name"], method["merchant_city"], value)
-        return {"success": True, "amount": None if value is None else pix.format_amount(value), "payload": payload,
-                "qr": pix.qr_rows(payload), "merchant_name": method["merchant_name"],
-                "merchant_city": method["merchant_city"]}
-
     def _current(self):
         """Configuração em uso agora (ou None), carregando o cache se ainda não foi lido."""
         if self._state is None:
@@ -114,7 +98,7 @@ class SupportService:
                 if not method["enabled"]:
                     continue
                 if name == "pix":
-                    methods[name] = {"enabled": True, "merchant_name": method["merchant_name"],
+                    methods[name] = {"enabled": True, "key": method["key"], "merchant_name": method["merchant_name"],
                                      "merchant_city": method["merchant_city"],
                                      "currency": pix.CURRENCY,
                                      "amounts": [pix.format_amount(a) for a in method["amounts"]],

@@ -1202,5 +1202,12 @@
  "Valor fora da faixa permitida.": "金額が許容範囲外です。",
  "Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.": "Pix コードをコピーしました。コピーしただけでは支払いは完了しません。銀行アプリで手続きしてください。",
  "Não foi possível copiar. Selecione o código e copie manualmente.": "コピーできませんでした。コードを選択して手動でコピーしてください。",
- "O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.": "PT2VHF APRS Client は無料で、広告も有料機能もありません。よろしければ、任意でプロジェクトにご寄付いただけます。"
+ "O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.": "PT2VHF APRS Client は無料で、広告も有料機能もありません。よろしければ、任意でプロジェクトにご寄付いただけます。",
+ "Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades.": "PT2VHF のアプリはすべて完全無料で、広告、必須の定期購入、機能制限はありません。",
+ "Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.": "任意の寄付は、インフラ、試験用機材、新機能の開発の維持に役立ちます。",
+ "Chave Pix": "Pix キー",
+ "Copiar chave Pix": "Pix キーをコピー",
+ "Outras formas de contribuir": "その他の支援方法",
+ "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Pix キーをコピーしました。銀行アプリの Pix の項目に貼り付けてください。",
+ "Não foi possível copiar. Selecione a chave e copie manualmente.": "コピーできませんでした。キーを選択して手動でコピーしてください。"
 };

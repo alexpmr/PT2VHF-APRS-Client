@@ -10,12 +10,12 @@ Módulos, pensados para serem reaproveitados em outros aplicativos PT2VHF:
 * ``crypto``   verificação da assinatura Ed25519;
 * ``schema``   JSON estrito e validação da configuração;
 * ``urls``     lista de destinos permitidos;
-* ``pix``      BR Code, CRC16 e QR Code locais;
+* ``pix``      validação da chave Pix e do beneficiário (sem Copia e Cola nem QR Code);
 * ``client``   download HTTPS;
 * ``store``    cache e estado contra retrocesso;
 * ``service``  orquestração e falha segura.
 
-Portado do PT2VHF Mesh Analyzer v0.7.0 (mesmo contrato, mesma chave, mesma configuração).
+Portado do PT2VHF Mesh Analyzer v0.7.0, alinhado à v0.7.1 (mesmo contrato, mesma chave, mesma configuração).
 Documentação em docs/support/.
 """
 from .errors import SecurityError, SupportError, TransportError

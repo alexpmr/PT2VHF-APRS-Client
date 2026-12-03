@@ -9,18 +9,44 @@ const OK = process.env.SUPPORT_OK_URL;
 const OFFLINE = process.env.SUPPORT_OFFLINE_URL;
 const LAN = process.env.SUPPORT_LAN_URL;
 const SHOTS = process.env.SUPPORT_SHOTS;
-const JSQR = process.env.JSQR_PATH;
 const WARNING = 'Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.';
 const UNAVAILABLE = 'Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.';
 
-function crc16(text) {
-  // Implementação independente da do app, só para conferir o BR Code lido do QR.
-  let crc = 0xffff;
-  for (const byte of Buffer.from(text, 'ascii')) {
-    crc ^= byte << 8;
-    for (let i = 0; i < 8; i++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
-  }
-  return crc.toString(16).toUpperCase().padStart(4, '0');
+const TEST_KEY = 'teste-nao-usar@example.invalid';
+const COPIED = 'Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.';
+
+async function checkLayout(page, label) {
+  // Marca Pix: 180 px (mínimo 145), proporcional, fundo branco, sozinha na linha, título abaixo.
+  const mark = await page.evaluate(() => {
+    const img = document.getElementById('supportPixMark');
+    const r = img.getBoundingClientRect();
+    const title = document.getElementById('supportPixTitle').getBoundingClientRect();
+    const cs = getComputedStyle(img);
+    return { w: r.width, h: r.height, nw: img.naturalWidth, nh: img.naturalHeight, complete: img.complete,
+      bg: cs.backgroundColor, shadow: cs.boxShadow, filter: cs.filter, titleBelow: title.top >= r.bottom };
+  });
+  assert.ok(mark.complete && mark.nw === 360 && mark.nh === 160, label + ': imagem da marca carregada');
+  assert.ok(mark.w >= 145 && mark.w <= 180, label + ': largura da marca ' + mark.w);
+  assert.ok(Math.abs(mark.w / mark.h - 360 / 160) < 0.02, label + ': proporção mantida');
+  assert.equal(mark.bg, 'rgb(255, 255, 255)', label + ': fundo branco');
+  assert.equal(mark.shadow, 'none');
+  assert.equal(mark.filter, 'none');
+  assert.ok(mark.titleBelow, label + ': título abaixo da marca');
+  const stripe = await page.evaluate(() => getComputedStyle(document.getElementById('supportPix')).borderLeftColor);
+  assert.equal(stripe, 'rgb(119, 182, 168)', label + ': faixa Verde Pix');
+  // Sem rolagem horizontal na tela de apoio: a caixa cabe na janela e nada dentro dela passa da largura.
+  // (A página do app por trás tem largura mínima própria em janelas muito estreitas; isso é anterior a esta tela.)
+  const overflow = await page.evaluate(() => {
+    const overlay = document.getElementById('supportDialog');
+    const box = overlay.querySelector('.support-box');
+    const r = box.getBoundingClientRect();
+    const wide = [...box.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > r.right + 0.5).map(el => el.id || el.className);
+    return { box: box.scrollWidth - box.clientWidth, overlay: overlay.scrollWidth - overlay.clientWidth,
+      left: r.left, right: window.innerWidth - r.right, wide };
+  });
+  assert.ok(overflow.box <= 0 && overflow.overlay <= 0 && overflow.left >= 0 && overflow.right >= 0 && !overflow.wide.length,
+    label + ': sem rolagem horizontal ' + JSON.stringify(overflow));
+  assert.equal(await page.locator('#supportPix button').count(), 1, label + ': um só botão no bloco Pix');
 }
 
 async function openApp(browser, origin, opts = {}) {
@@ -78,61 +104,37 @@ async function shot(page, name) {
     await dialog.waitFor({ state: 'visible' });
     await page.locator('#supportPix').waitFor({ state: 'visible' });
     assert.equal(app.support.filter(r => r.url().endsWith('/api/support/status')).length >= 1, true);
-    const amounts = await page.locator('#supportAmounts button').allTextContents();
-    assert.deepEqual(amounts.slice(0, 4).map(s => s.replace(/\s/g, ' ')), ['R$ 10,00', 'R$ 25,00', 'R$ 50,00', 'R$ 100,00']);
-    assert.equal(amounts[4], 'Valor livre');
+    // Pix: só a chave (texto), o botão de copiar, o beneficiário e o aviso.
+    assert.equal(await page.locator('#supportPixKey').textContent(), TEST_KEY);
+    assert.equal(await page.locator('#supportPixTitle').textContent(), 'Chave Pix');
+    assert.equal(await page.locator('#supportCopy').textContent(), 'Copiar chave Pix');
+    assert.equal(await page.locator('#supportBeneficiary').textContent(), 'TESTE NAO USAR — BRASILIA');
     assert.ok(await page.getByText(WARNING).isVisible(), 'aviso do beneficiário sempre visível');
+    for (const gone of ['#supportAmounts', '#supportCustom', '#supportQr', '#supportPayload', '#supportDialog canvas',
+      '#supportDialog input', '#supportDialog textarea']) {
+      assert.equal(await page.locator(gone).count(), 0, gone);
+    }
+    assert.equal(await page.locator('#supportPixKey').evaluate(el => el.children.length), 0, 'chave só como texto');
     assert.equal(await page.locator('#supportBmc small').textContent(), 'buymeacoffee.com');
     assert.equal(await page.locator('#supportSponsors small').textContent(), 'github.com');
-    assert.equal(await page.locator('#supportSiteHost').textContent(), '(www.pt2vhf.com)');
-    await shot(page, '1-tela-pt');
+    assert.equal(await page.locator('#supportLinks h3').textContent(), 'Outras formas de contribuir');
+    const sideBySide = await page.evaluate(() => {
+      const a = document.getElementById('supportBmc').getBoundingClientRect();
+      const b = document.getElementById('supportSponsors').getBoundingClientRect();
+      return Math.abs(a.top - b.top) < 2 && b.left > a.right;
+    });
+    assert.ok(sideBySide, 'Buy Me a Coffee e GitHub Sponsors lado a lado');
+    await checkLayout(page, 'tema escuro 1366');
+    await shot(page, '1-tela-pt-escuro');
 
-    // Pix de R$ 25,00: QR desenhado no canvas, Pix Copia e Cola com o valor.
-    await page.locator('#supportAmounts button', { hasText: 'R$ 25,00' }).click();
-    await page.locator('#supportPixResult').waitFor({ state: 'visible' });
-    const payload = await page.locator('#supportPayload').inputValue();
-    assert.match(payload, /^000201.*540525\.00.*6304[0-9A-F]{4}$/);
-    assert.equal(payload.slice(-4), crc16(payload.slice(0, -4)), 'CRC16 conferido de forma independente');
-    assert.equal(await page.locator('#supportBeneficiary').textContent(), 'TESTE NAO USAR — BRASILIA');
-    assert.equal(await page.locator('#supportAmounts button', { hasText: 'R$ 25,00' }).getAttribute('aria-pressed'), 'true');
-    if (JSQR) {
-      await page.addScriptTag({ path: JSQR });
-      const decoded = await page.evaluate(() => {
-        const c = document.getElementById('supportQr');
-        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height);
-        const r = window.jsQR(d.data, c.width, c.height);
-        return r && r.data;
-      });
-      assert.equal(decoded, payload, 'QR Code lido de volta é igual ao Pix Copia e Cola');
-      console.log('QR Code decodificado com jsQR: igual ao Pix Copia e Cola');
-    } else {
-      console.log('AVISO: JSQR_PATH ausente; QR Code não decodificado nesta execução');
-    }
-    await shot(page, '2-pix-25');
-
-    // Copiar usa o código em memória, mesmo se o campo for alterado.
-    await page.evaluate(() => { document.getElementById('supportPayload').value = 'ADULTERADO'; });
+    // Copiar usa a chave recebida, mesmo se o texto da tela for alterado.
+    await page.evaluate(() => { document.getElementById('supportPixKey').textContent = 'golpe@example.invalid'; });
     await page.locator('#supportCopy').click();
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), payload);
-    assert.match(await page.locator('#supportCopyStatus').textContent(), /Copiar não confirma o pagamento/);
-
-    // Valor livre: sem campo 54.
-    await page.locator('#supportAmounts button', { hasText: 'Valor livre' }).click();
-    await page.locator('#supportPixResult').waitFor({ state: 'visible' });
-    const free = await page.locator('#supportPayload').inputValue();
-    assert.ok(!/5303986540/.test(free) && free.includes('5303986' + '5802BR'), 'sem valor no código livre');
-
-    // Outro valor: válido, fora da faixa e inválido.
-    await page.locator('#supportCustom').fill('12,34');
-    await page.locator('#supportCustomGo').click();
-    await page.waitForFunction(() => document.getElementById('supportPayload').value.includes('540512.34'));
-    for (const [typed, message] of [['0,50', 'Valor fora da faixa permitida.'], ['10000,01', 'Valor fora da faixa permitida.'],
-      ['abc', 'Valor inválido.'], ['', 'Informe um valor.']]) {
-      await page.locator('#supportCustom').fill(typed);
-      await page.locator('#supportCustomGo').click();
-      await page.waitForFunction(m => document.getElementById('supportStatus').textContent === m, message);
-      assert.ok(await page.locator('#supportPixResult').isHidden(), typed);
-    }
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), TEST_KEY);
+    assert.equal(await page.locator('#supportCopyStatus').textContent(), COPIED);
+    assert.equal(await page.locator('#supportPixKey').textContent(), TEST_KEY, 'texto da tela restaurado');
+    await shot(page, '2-chave-copiada');
+    assert.equal(app.support.filter(r => r.url().includes('/api/support/pix')).length, 0, 'nenhuma geração de código');
 
     // Links: o backend abre; a tela informa só o nome do meio.
     for (const id of ['supportSponsors', 'supportBmc']) {
@@ -179,14 +181,20 @@ async function shot(page, name) {
     await page.locator('.language-quick-option[data-language="pt-BR"]').click();
     await page.waitForTimeout(500);
 
-    // Tema claro e janela estreita.
-    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
-    await header.click();
-    await page.locator('#supportPix').waitFor({ state: 'visible' });
-    await page.setViewportSize({ width: 380, height: 760 });
-    const box = await page.locator('#supportDialog .support-box').boundingBox();
-    assert.ok(box.width <= 380, 'cabe na janela estreita');
-    await shot(page, '4-claro-estreito');
+    // Tema claro (largo e estreito) e tema escuro estreito.
+    for (const [theme, width] of [['light', 1366], ['light', 380], ['dark', 380], ['light', 320]]) {
+      await page.setViewportSize({ width, height: width < 400 ? 760 : 768 });
+      await page.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme);
+      if (await dialog.isHidden()) {
+        // Em janela estreita o botão do cabeçalho pode ficar fora da tela: abre pela Ajuda.
+        await page.evaluate(() => document.getElementById('headerSupportButton').click());
+      }
+      await page.locator('#supportPix').waitFor({ state: 'visible' });
+      const box = await page.locator('#supportDialog .support-box').boundingBox();
+      assert.ok(box.width <= width, theme + ' ' + width + ': cabe na janela');
+      await checkLayout(page, theme + ' ' + width);
+      await shot(page, '4-' + theme + '-' + width);
+    }
     await page.locator('#supportClose').click();
 
     assert.deepEqual(app.errors, []);
@@ -212,8 +220,11 @@ async function shot(page, name) {
       await pub.page.locator('#supportPix').waitFor({ state: 'visible' });
       const shown = { pix: await pub.page.locator('#supportPix').isVisible(), bmc: await pub.page.locator('#supportBmc').isVisible(),
         sponsors: await pub.page.locator('#supportSponsors').isVisible() };
-      await pub.page.locator('#supportAmounts button').first().click();
-      await pub.page.locator('#supportPixResult').waitFor({ state: 'visible' });
+      // A chave mostrada é a da configuração assinada; não é impressa aqui.
+      const published = await pub.page.evaluate(async () => (await (await fetch('/api/support/status')).json()).methods.pix);
+      assert.equal(await pub.page.locator('#supportPixKey').textContent(), published.key);
+      assert.equal(await pub.page.locator('#supportBeneficiary').textContent(), published.merchant_name + ' — ' + published.merchant_city);
+      await checkLayout(pub.page, 'configuração publicada');
       await shot(pub.page, '6-configuracao-publicada');
       console.log('Configuração publicada (chave de produção): meios exibidos ' + JSON.stringify(shown));
       assert.ok(shown.pix || shown.bmc || shown.sponsors);
@@ -234,7 +245,7 @@ async function shot(page, name) {
     } else {
       console.log('AVISO: sem endereço de rede local; acesso remoto não exercitado no navegador');
     }
-    console.log('PASS: tela de apoio no Chromium (Pix, QR, copiar, links, foco, idiomas, tema claro, janela estreita, indisponível)');
+    console.log('PASS: tela de apoio no Chromium (chave Pix, copiar, marca Pix, links, foco, idiomas, temas claro e escuro, 1366/380/320 px, indisponível)');
   } finally {
     await browser.close();
   }

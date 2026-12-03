@@ -1263,5 +1263,12 @@
  "Valor fora da faixa permitida.": "จำนวนเงินอยู่นอกช่วงที่อนุญาต",
  "Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.": "คัดลอกรหัส Pix แล้ว การคัดลอกไม่ได้ยืนยันการชำระเงิน โปรดทำรายการให้เสร็จในแอปธนาคาร",
  "Não foi possível copiar. Selecione o código e copie manualmente.": "คัดลอกไม่สำเร็จ โปรดเลือกรหัสแล้วคัดลอกเอง",
- "O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.": "PT2VHF APRS Client ใช้งานฟรี ไม่มีโฆษณาและไม่มีฟังก์ชันแบบเสียเงิน หากต้องการ คุณสามารถสนับสนุนโครงการได้โดยสมัครใจ"
+ "O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.": "PT2VHF APRS Client ใช้งานฟรี ไม่มีโฆษณาและไม่มีฟังก์ชันแบบเสียเงิน หากต้องการ คุณสามารถสนับสนุนโครงการได้โดยสมัครใจ",
+ "Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades.": "แอป PT2VHF ทั้งหมดฟรี 100% ไม่มีโฆษณา ไม่มีการสมัครสมาชิกแบบบังคับ และไม่จำกัดฟังก์ชัน",
+ "Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.": "การสนับสนุนโดยสมัครใจของคุณช่วยดูแลโครงสร้างพื้นฐาน อุปกรณ์ทดสอบ และการพัฒนาฟังก์ชันใหม่",
+ "Chave Pix": "คีย์ Pix",
+ "Copiar chave Pix": "คัดลอกคีย์ Pix",
+ "Outras formas de contribuir": "ช่องทางสนับสนุนอื่น",
+ "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "คัดลอกคีย์ Pix แล้ว วางในแอปธนาคารของคุณ ที่ตัวเลือก Pix",
+ "Não foi possível copiar. Selecione a chave e copie manualmente.": "คัดลอกไม่สำเร็จ โปรดเลือกคีย์แล้วคัดลอกเอง"
 };

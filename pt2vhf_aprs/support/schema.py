@@ -150,8 +150,6 @@ def _pix(obj: dict) -> dict:
         config = {"enabled": True, "key": obj["key"], "key_type": pix.key_type(obj["key"]),
                   "merchant_name": pix.merchant_text(obj["merchant_name"], 25),
                   "merchant_city": pix.merchant_text(obj["merchant_city"], 15), "amounts": amounts}
-        # Garante que o BR Code fecha com estes dados antes de aceitar a configuração.
-        pix.build_payload(config["key"], config["merchant_name"], config["merchant_city"], pix.CUSTOM_MAX)
     except (ValueError, TypeError) as exc:
         raise SecurityError("pix", str(exc)[:60]) from None
     return config

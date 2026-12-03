@@ -1202,5 +1202,12 @@
  "Valor fora da faixa permitida.": "金额超出允许范围。",
  "Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.": "已复制 Pix 代码。复制并不代表已付款：请在银行应用中完成付款。",
  "Não foi possível copiar. Selecione o código e copie manualmente.": "无法复制。请选中代码并手动复制。",
- "O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.": "PT2VHF APRS Client 免费，无广告，也没有付费功能。如果您愿意，可以自愿支持本项目。"
+ "O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.": "PT2VHF APRS Client 免费，无广告，也没有付费功能。如果您愿意，可以自愿支持本项目。",
+ "Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades.": "所有 PT2VHF 应用均 100% 免费，无广告、无强制订阅、无功能限制。",
+ "Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.": "您的自愿捐助有助于维护基础设施、测试设备以及新功能的开发。",
+ "Chave Pix": "Pix 密钥",
+ "Copiar chave Pix": "复制 Pix 密钥",
+ "Outras formas de contribuir": "其他支持方式",
+ "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "已复制 Pix 密钥。请在银行应用的 Pix 选项中粘贴。",
+ "Não foi possível copiar. Selecione a chave e copie manualmente.": "无法复制。请选中密钥并手动复制。"
 };

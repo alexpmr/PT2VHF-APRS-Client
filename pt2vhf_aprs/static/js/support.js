@@ -1,8 +1,9 @@
 /* v2.0.10: PT2VHF Support — contribuições voluntárias (Pix, Buy Me a Coffee, GitHub Sponsors).
- * Porte da tela do PT2VHF Mesh Analyzer v0.7.0. A tela só abre por clique do usuário: não há aviso
- * automático nem lembrete. Os meios vêm de /api/support/status, que só devolve o que passou pela
- * assinatura Ed25519. Tudo que chega do servidor entra na tela como texto puro (textContent).
- * Este arquivo só é servido ao próprio computador; pela rede local a tela não existe. */
+ * Porte da tela do PT2VHF Mesh Analyzer, alinhado à v0.7.1: o Pix mostra só a chave (com "Copiar chave
+ * Pix") e o beneficiário esperado; não há valores nem código de pagamento gerado. A tela só abre por
+ * clique do usuário: não há aviso automático nem lembrete. Os meios vêm de /api/support/status, que só
+ * devolve o que passou pela assinatura Ed25519. Tudo que chega do servidor entra na tela como texto puro
+ * (textContent). Este arquivo só é servido ao próprio computador; pela rede local a tela não existe. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -13,22 +14,10 @@
   const SUPPORT_SITE = 'https://www.pt2vhf.com';
   const SITE_HOSTS = ['www.pt2vhf.com'];
   const UNAVAILABLE = 'Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.';
-  const LOCALES = { 'pt-BR': 'pt-BR', en: 'en-US', es: 'es-ES', fr: 'fr-FR', 'de-DE': 'de-DE', 'it-IT': 'it-IT',
-    'ja-JP': 'ja-JP', 'pl-PL': 'pl-PL', 'nl-NL': 'nl-NL', 'zh-CN': 'zh-CN', 'th-TH': 'th-TH-u-ca-gregory' };
-  let supportPix = null;
+  let supportKey = '';
   let supportPoll = null;
   let supportTries = 0;
   let supportOpener = null;
-
-  function supportMoney(value) {
-    // Só exibição: o valor enviado ao backend é sempre o texto decimal original, nunca este número.
-    const lang = window.pt2vhfLanguage ? window.pt2vhfLanguage() : 'en';
-    try {
-      return new Intl.NumberFormat(LOCALES[lang] || 'en-US', { style: 'currency', currency: 'BRL' }).format(Number(value));
-    } catch (_) {
-      return 'R$ ' + String(value);
-    }
-  }
 
   function safeUrl(hosts, url) {
     // Segunda conferência, além da do backend: https, sem usuário/porta/consulta e servidor exato.
@@ -68,30 +57,11 @@
     const pix = s.methods && s.methods.pix;
     const usable = s.available === true;
     $('supportStatus').textContent = s.state === 'loading' ? t('Verificando os meios de contribuição...') : (usable ? '' : t(UNAVAILABLE));
-    $('supportPix').hidden = !(usable && pix && pix.enabled === true);
-    if (!$('supportPix').hidden) {
-      const box = $('supportAmounts');
-      box.textContent = '';
-      for (const amount of pix.amounts) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn secondary';
-        b.dataset.amount = String(amount);
-        b.textContent = supportMoney(amount);
-        b.setAttribute('translate', 'no');
-        b.setAttribute('aria-pressed', 'false');
-        box.appendChild(b);
-      }
-      const free = document.createElement('button');
-      free.type = 'button';
-      free.className = 'btn secondary';
-      free.dataset.free = '1';
-      free.textContent = t('Valor livre');
-      free.title = t('O valor é informado por você no aplicativo do banco');
-      free.setAttribute('aria-pressed', 'false');
-      box.appendChild(free);
-      $('supportRange').textContent = t('Mínimo') + ' ' + supportMoney(pix.min_amount) + ' · ' + t('máximo') + ' ' + supportMoney(pix.max_amount);
-    }
+    // A chave vem só da configuração assinada; sem chave válida, o bloco Pix não aparece.
+    supportKey = usable && pix && pix.enabled === true && typeof pix.key === 'string' ? pix.key : '';
+    $('supportPix').hidden = !supportKey;
+    $('supportPixKey').textContent = supportKey;
+    $('supportBeneficiary').textContent = supportKey ? String(pix.merchant_name) + ' — ' + String(pix.merchant_city) : '';
     let anyLink = false;
     for (const [id, method] of [['supportBmc', 'buy_me_a_coffee'], ['supportSponsors', 'github_sponsors']]) {
       const entry = s.methods && s.methods[method];
@@ -111,14 +81,8 @@
     $('supportLinks').hidden = !anyLink;
   }
 
-  function resetSupportPix() {
-    supportPix = null;
-    $('supportPixResult').hidden = true;
-    $('supportPayload').value = '';
+  function resetSupportCopy() {
     $('supportCopyStatus').textContent = '';
-    $('supportBeneficiary').textContent = '';
-    $('supportAmountText').textContent = '';
-    for (const b of $('supportAmounts').querySelectorAll('button')) b.setAttribute('aria-pressed', 'false');
   }
 
   async function loadSupport() {
@@ -142,8 +106,7 @@
     if (isOpen()) return;
     supportOpener = document.activeElement;
     supportTries = 0;
-    resetSupportPix();
-    $('supportCustom').value = '';
+    resetSupportCopy();
     renderSupport({ state: 'loading', available: false, methods: {} });
     $('supportDialog').classList.remove('hidden');
     $('supportClose').focus();
@@ -153,72 +116,37 @@
   function closeSupport() {
     clearTimeout(supportPoll);
     $('supportDialog').classList.add('hidden');
-    resetSupportPix();
+    resetSupportCopy();
     if (supportOpener && document.contains(supportOpener)) supportOpener.focus();
     supportOpener = null;
   }
 
-  function drawSupportQr(rows) {
-    const canvas = $('supportQr');
-    const quiet = 4;
-    const total = rows.length + quiet * 2;
-    const scale = Math.max(2, Math.floor(480 / total));
-    canvas.width = canvas.height = total * scale;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#000000';
-    rows.forEach((row, r) => {
-      for (let c = 0; c < row.length; c++) if (row[c] === '1') ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
-    });
-  }
-
-  async function supportGenerate(amount, button) {
-    // amount null = valor livre. O valor vai só para o backend local; nada é enviado ao site PT2VHF.
-    resetSupportPix();
-    if (amount === '') {
-      $('supportStatus').textContent = t('Informe um valor.');
-      $('supportCustom').focus();
-      return;
-    }
-    try {
-      const r = await request('/api/support/pix', { amount });
-      if (!isOpen()) return;
-      supportPix = r;
-      $('supportStatus').textContent = '';
-      if (button) button.setAttribute('aria-pressed', 'true');
-      $('supportBeneficiary').textContent = String(r.merchant_name) + ' — ' + String(r.merchant_city);
-      $('supportAmountText').textContent = r.amount ? supportMoney(r.amount) : t('Valor livre (informado por você no aplicativo do banco)');
-      $('supportPayload').value = String(r.payload);
-      drawSupportQr(r.qr);
-      $('supportPixResult').hidden = false;
-    } catch (e) {
-      $('supportStatus').textContent = t(e.message || UNAVAILABLE);
-    }
-  }
-
   async function supportCopy() {
-    if (!supportPix) return;
-    // A cópia sai sempre do código recebido do backend, guardado em memória, não do campo da tela.
-    const text = String(supportPix.payload);
+    if (!supportKey) return;
+    // A cópia sai sempre da chave recebida do backend, guardada em memória, não do texto da tela.
+    const shown = $('supportPixKey');
+    if (shown.textContent !== supportKey) shown.textContent = supportKey;
     let copied = false;
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(supportKey);
       copied = true;
     } catch (_) {
-      // Reserva para janelas sem a API de área de transferência: recoloca o código da memória no
-      // campo antes de selecionar, para nunca copiar um texto alterado na tela.
+      // Reserva para janelas sem a API de área de transferência: seleciona a chave (já recolocada
+      // a partir da memória) e copia.
       try {
-        $('supportPayload').value = text;
-        $('supportPayload').select();
+        const range = document.createRange();
+        range.selectNodeContents(shown);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
         copied = document.execCommand('copy');
       } catch (__) {
         copied = false;
       }
     }
     $('supportCopyStatus').textContent = copied
-      ? t('Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.')
-      : t('Não foi possível copiar. Selecione o código e copie manualmente.');
+      ? t('Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.')
+      : t('Não foi possível copiar. Selecione a chave e copie manualmente.');
   }
 
   async function supportOpenLink(event) {
@@ -236,12 +164,9 @@
     }
   }
 
-  // Site: endereço fixo, conferido como os demais, com o servidor ao lado.
+  // Site: endereço fixo, conferido como os demais.
   const site = safeUrl(SITE_HOSTS, SUPPORT_SITE);
-  if (site) {
-    $('supportSite').href = site;
-    $('supportSiteHost').textContent = '(' + new URL(site).hostname + ')';
-  }
+  if (site) $('supportSite').href = site;
 
   const header = $('headerSupportButton');
   if (header) header.addEventListener('click', openSupport);
@@ -251,19 +176,13 @@
   $('supportDialog').addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); closeSupport(); return; }
     if (e.key !== 'Tab') return;
-    const items = [...$('supportDialog').querySelectorAll('button,a[href],input,textarea')].filter(x => x.offsetParent !== null);
+    const items = [...$('supportDialog').querySelectorAll('button,a[href]')].filter(x => x.offsetParent !== null);
     if (!items.length) return;
     const first = items[0];
     const last = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
-  $('supportAmounts').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (b) supportGenerate(b.dataset.free === '1' ? null : b.dataset.amount, b);
-  });
-  $('supportCustomGo').addEventListener('click', () => supportGenerate($('supportCustom').value.trim(), null));
-  $('supportCustom').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('supportCustomGo').click(); } });
   $('supportCopy').addEventListener('click', supportCopy);
   for (const id of ['supportBmc', 'supportSponsors']) $(id).addEventListener('click', supportOpenLink);
 })();

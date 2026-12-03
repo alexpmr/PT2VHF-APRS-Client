@@ -9,7 +9,8 @@ Regras deste app:
   "Contribuições temporariamente indisponíveis" e nunca afeta o restante do app;
 * nenhuma outra função do app importa este módulo ou o pacote ``support``.
 
-As rotas não registram valores, chaves Pix nem códigos gerados.
+A situação leva a chave Pix da configuração assinada, só para o próprio computador. As rotas não
+registram a chave Pix nem outros dados da configuração.
 """
 from __future__ import annotations
 
@@ -100,7 +101,7 @@ def _no_store(response):
 
 
 def register(app, *, service=None, factory: Callable[[], Any] | None = None) -> None:
-    """Liga as três rotas. ``service``/``factory`` existem para os testes."""
+    """Liga as duas rotas. ``service``/``factory`` existem para os testes."""
     holder: list[Any] = [service] if service is not None else []
     lock = threading.Lock()
     make = factory or _default_factory
@@ -126,30 +127,6 @@ def register(app, *, service=None, factory: Callable[[], Any] | None = None) -> 
         except Exception:
             body = _unavailable()
         return _no_store(jsonify(body))
-
-    @app.post("/api/support/pix")
-    def api_support_pix():
-        # O valor escolhido fica neste computador: não vai ao site PT2VHF nem para o log.
-        refused = guard_local()
-        if refused:
-            return refused
-        if not _post_allowed():
-            return _no_store(jsonify({"success": False, "error": "Forbidden"})), 403
-        try:
-            service_ = support_api()
-        except Exception:
-            return _no_store(jsonify({"success": False, "error": MESSAGE_UNAVAILABLE})), 503
-        payload = request.get_json(silent=True)
-        amount = payload.get("amount") if isinstance(payload, dict) else ""
-        if amount is not None and not isinstance(amount, str):
-            return _no_store(jsonify({"success": False, "error": "Valor inválido."})), 400
-        try:
-            return _no_store(jsonify(service_.pix(amount)))
-        except ValueError as exc:
-            message = str(exc) if str(exc) in ("Valor inválido.", "Valor fora da faixa permitida.") else MESSAGE_UNAVAILABLE
-            return _no_store(jsonify({"success": False, "error": message})), 400
-        except Exception:
-            return _no_store(jsonify({"success": False, "error": MESSAGE_UNAVAILABLE})), 503
 
     @app.post("/api/support/open")
     def api_support_open():

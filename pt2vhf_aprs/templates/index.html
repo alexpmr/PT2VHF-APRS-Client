@@ -2028,34 +2028,23 @@
 <div id="supportDialog" class="support-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="supportTitle" aria-describedby="supportIntro">
   <div class="support-box">
     <h2 id="supportTitle"><span class="support-heart" aria-hidden="true">♥</span><span translate="no">PT2VHF Support</span></h2>
-    <p id="supportIntro">Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades. Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.</p>
+    <p id="supportIntro"><b>Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades.</b> <span>Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.</span></p>
     <p id="supportStatus" class="support-muted" role="status" aria-live="polite"></p>
     <section id="supportPix" hidden aria-labelledby="supportPixTitle">
-      <h3 id="supportPixTitle">Pix — contribuição em reais</h3>
-      <p>Escolha um valor para gerar o QR Code e o Pix Copia e Cola.</p>
-      <div id="supportAmounts" class="support-amounts" role="group" aria-label="Valor da contribuição"></div>
-      <div class="support-row"><label for="supportCustom">Outro valor (R$)</label><input id="supportCustom" type="text" inputmode="decimal" autocomplete="off" maxlength="10" placeholder="0,00" data-i18n-skip><button type="button" id="supportCustomGo" class="btn secondary">Gerar Pix</button><small id="supportRange" class="support-muted"></small></div>
-      <div id="supportPixResult" class="support-pix-result" hidden>
-        <canvas id="supportQr" width="200" height="200" role="img" aria-label="QR Code Pix"></canvas>
-        <div>
-          <p><b>Beneficiário esperado:</b> <span id="supportBeneficiary" translate="no"></span></p>
-          <p><b>Valor:</b> <span id="supportAmountText"></span></p>
-          <label for="supportPayload">Pix Copia e Cola</label>
-          <textarea id="supportPayload" readonly rows="4" spellcheck="false" translate="no"></textarea>
-          <div class="support-row"><button type="button" id="supportCopy" class="btn primary">Copiar código Pix</button></div>
-          <p id="supportCopyStatus" class="support-muted" role="status" aria-live="polite"></p>
-        </div>
-      </div>
-      <p>Como pagar: abra o aplicativo do seu banco, escolha Pix e leia o QR Code, ou cole o código em Pix Copia e Cola.</p>
+      <img id="supportPixMark" alt="Pix" width="180" height="80" src="{{ url_for('static', filename='img/pix-mark.png') }}">
+      <h3 id="supportPixTitle">Chave Pix</h3>
+      <div class="support-key"><code id="supportPixKey" translate="no"></code><button type="button" id="supportCopy" class="btn secondary">Copiar chave Pix</button></div>
+      <p id="supportCopyStatus" class="support-muted" role="status" aria-live="polite"></p>
+      <p><b>Beneficiário esperado:</b> <span id="supportBeneficiary" translate="no"></span></p>
       <p class="support-warning"><b>Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.</b></p>
-      <p class="support-muted">O aplicativo nunca pede senha, token, código de autenticação ou dados de cartão, e não acompanha nem confirma pagamentos.</p>
     </section>
     <div id="supportLinks" class="support-links" hidden>
-      <a id="supportBmc" class="support-link" hidden target="_blank" rel="noopener noreferrer"><span><span aria-hidden="true">☕ </span><b translate="no">Buy Me a Coffee</b> — <span>contribuição internacional</span></span><small translate="no"></small></a>
-      <a id="supportSponsors" class="support-link" hidden target="_blank" rel="noopener noreferrer"><span><span class="support-heart" aria-hidden="true">♥ </span><b translate="no">GitHub Sponsors</b> — <span>contribuição avulsa ou recorrente</span></span><small translate="no"></small></a>
+      <h3>Outras formas de contribuir</h3>
+      <a id="supportBmc" class="support-link" hidden target="_blank" rel="noopener noreferrer"><span class="support-link-icon" aria-hidden="true">☕</span><span class="support-link-text"><b translate="no">Buy Me a Coffee</b><span>contribuição internacional</span><small translate="no"></small></span></a>
+      <a id="supportSponsors" class="support-link" hidden target="_blank" rel="noopener noreferrer"><span class="support-link-icon support-heart" aria-hidden="true">♥</span><span class="support-link-text"><b translate="no">GitHub Sponsors</b><span>contribuição avulsa ou recorrente</span><small translate="no"></small></span></a>
       <p class="support-muted">Os links abrem no navegador padrão do sistema. O pagamento é feito no site do serviço, nunca dentro do aplicativo.</p>
     </div>
-    <div class="support-footer"><span>Obrigado pelo apoio! 73 de PT2VHF</span><a id="supportSite" class="support-site-link" target="_blank" rel="noopener noreferrer"><span translate="no">www.pt2vhf.com</span> <small id="supportSiteHost" translate="no"></small></a></div>
+    <div class="support-footer"><span>Obrigado pelo apoio! 73 de PT2VHF</span><a id="supportSite" class="support-site-link" target="_blank" rel="noopener noreferrer"><span translate="no">www.pt2vhf.com</span></a></div>
     <div class="support-actions"><button type="button" id="supportClose" class="btn primary">Fechar</button></div>
   </div>
 </div>

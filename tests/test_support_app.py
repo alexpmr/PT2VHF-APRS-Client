@@ -30,27 +30,25 @@ HOST = "127.0.0.1:8765"
 POST_HEADERS = {"X-PT2VHF-Support": "1"}
 LOCALES = ("en", "es", "fr", "de-DE", "it-IT", "ja-JP", "pl-PL", "nl-NL", "zh-CN", "th-TH")
 
+INTRO_LEAD = ("Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou "
+              "limitações de funcionalidades.")
+INTRO_MORE = ("Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o "
+              "desenvolvimento de novas funcionalidades.")
+COPIED = "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix."
+PIX_MARK_SHA256 = "6caf53ff67ba4669d0e72988e0ed5b0715e5cf0d714e78e873b5bd0ff6f25dd4"   # igual à do Mesh Analyzer v0.7.1
+TEST_KEY = "teste-nao-usar@example.invalid"
+
 # Todo texto da tela de apoio (o português é a chave dos catálogos).
 SUPPORT_TEXTS = (
     "Apoie o projeto",
     "Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.",
-    "Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de "
-    "funcionalidades. Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o "
-    "desenvolvimento de novas funcionalidades.",
-    "Pix — contribuição em reais",
-    "Escolha um valor para gerar o QR Code e o Pix Copia e Cola.",
-    "Valor da contribuição",
-    "Outro valor (R$)",
-    "Gerar Pix",
-    "QR Code Pix",
+    INTRO_LEAD,
+    INTRO_MORE,
+    "Chave Pix",
+    "Copiar chave Pix",
     "Beneficiário esperado:",
-    "Valor:",
-    "Pix Copia e Cola",
-    "Copiar código Pix",
-    "Como pagar: abra o aplicativo do seu banco, escolha Pix e leia o QR Code, ou cole o código em Pix Copia e Cola.",
     WARNING,
-    "O aplicativo nunca pede senha, token, código de autenticação ou dados de cartão, e não acompanha nem confirma "
-    "pagamentos.",
+    "Outras formas de contribuir",
     "contribuição internacional",
     "contribuição avulsa ou recorrente",
     "Os links abrem no navegador padrão do sistema. O pagamento é feito no site do serviço, nunca dentro do "
@@ -59,18 +57,16 @@ SUPPORT_TEXTS = (
     "Fechar",
     UNAVAILABLE,
     "Verificando os meios de contribuição...",
-    "Valor livre",
-    "O valor é informado por você no aplicativo do banco",
-    "Mínimo",
-    "máximo",
-    "Valor livre (informado por você no aplicativo do banco)",
-    "Informe um valor.",
-    "Valor inválido.",
-    "Valor fora da faixa permitida.",
-    "Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.",
-    "Não foi possível copiar. Selecione o código e copie manualmente.",
+    COPIED,
+    "Não foi possível copiar. Selecione a chave e copie manualmente.",
     "O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir "
     "voluntariamente com o projeto.",
+)
+# Textos da versão anterior (valores, QR Code e Pix Copia e Cola), retirados na referência v0.7.1.
+REMOVED_TEXTS = (
+    "Pix — contribuição em reais", "Escolha um valor para gerar o QR Code e o Pix Copia e Cola.",
+    "Valor da contribuição", "Outro valor (R$)", "Gerar Pix", "QR Code Pix", "Pix Copia e Cola", "Copiar código Pix",
+    "Valor livre", "Informe um valor.", "Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.",
 )
 
 
@@ -113,31 +109,30 @@ def post(client, path, body, remote="127.0.0.1", host=HOST, headers=POST_HEADERS
 
 # --- API local ------------------------------------------------------------------------------------
 
-def test_status_and_pix(app):
+def test_status_shows_the_pix_key_from_the_signed_configuration(app):
     client = app.test_client()
     response = get(client, "/api/support/status")
     assert response.status_code == 200
     body = response.get_json()
     assert body["available"] is True
-    assert "teste-nao-usar@example.invalid" not in json.dumps(body)        # a chave Pix nunca sai na situação
+    assert body["methods"]["pix"]["key"] == TEST_KEY                       # só para o próprio computador
+    assert (body["methods"]["pix"]["merchant_name"], body["methods"]["pix"]["merchant_city"]) == (
+        "TESTE NAO USAR", "BRASILIA")
     assert response.headers["Cache-Control"] == "no-store"
-    response = post(client, "/api/support/pix", {"amount": "25,00"})
-    body = response.get_json()
-    assert (response.status_code, body["amount"]) == (200, "25.00")
-    assert "540525.00" in body["payload"] and body["merchant_name"] == "TESTE NAO USAR"
-    response = post(client, "/api/support/pix", {"amount": None})
-    assert (response.status_code, response.get_json()["amount"]) == (200, None)
-    for amount in ("0", "abc", "99999999", 25, "25.001", "0,99", "10000,01"):
-        response = post(client, "/api/support/pix", {"amount": amount})
-        assert response.status_code == 400, amount
-        assert response.get_json()["success"] is False
+
+
+def test_no_payment_code_route(app):
+    # v0.7.1: sem valores, Pix Copia e Cola nem QR Code; a rota de geração não existe.
+    client = app.test_client()
+    assert post(client, "/api/support/pix", {"amount": "25,00"}).status_code == 404
+    assert post(client, "/api/support/pix", {"amount": None}).status_code == 404
+    assert "/api/support/pix" not in ROUTES and "/api/support/pix" not in JS and "/api/support/pix" not in HTML
 
 
 def test_routes_exist_only_for_the_local_computer(app):
     client = app.test_client()
     for remote in ("192.168.0.10", "10.0.0.5", "fe80::1", ""):
         assert get(client, "/api/support/status", remote=remote).status_code == 404, remote
-        assert post(client, "/api/support/pix", {"amount": "10"}, remote=remote).status_code == 404, remote
         assert post(client, "/api/support/open", {"method": "github_sponsors"}, remote=remote).status_code == 404
     assert app.opened == []
 
@@ -148,8 +143,8 @@ def test_requests_from_other_sites_are_refused(app):
     assert get(client, "/api/support/status", host="evil.example").status_code == 404
     assert post(client, "/api/support/open", {"method": "github_sponsors"}, host="evil.example:8765").status_code == 404
     # Formulário ou página de outro site não consegue mandar o cabeçalho próprio nem JSON.
-    assert post(client, "/api/support/pix", {"amount": "10"}, headers={}).status_code == 403
-    assert client.post("/api/support/pix", data="amount=10", base_url="http://" + HOST, environ_base=LOCAL,
+    assert post(client, "/api/support/open", {"method": "github_sponsors"}, headers={}).status_code == 403
+    assert client.post("/api/support/open", data="method=github_sponsors", base_url="http://" + HOST, environ_base=LOCAL,
                        headers=POST_HEADERS, content_type="application/x-www-form-urlencoded").status_code == 403
     assert post(client, "/api/support/open", {"method": "github_sponsors"},
                 headers=dict(POST_HEADERS, Origin="https://evil.example")).status_code == 403
@@ -197,9 +192,8 @@ def test_module_failure_never_breaks_the_app(tmp_path, monkeypatch):
     client = flask_app.test_client()
     body = get(client, "/api/support/status").get_json()
     assert body["available"] is False and body["message"] == UNAVAILABLE
-    response = post(client, "/api/support/pix", {"amount": "10"})
+    response = post(client, "/api/support/open", {"method": "github_sponsors"})
     assert response.status_code == 503 and response.get_json()["error"] == UNAVAILABLE
-    assert post(client, "/api/support/open", {"method": "github_sponsors"}).status_code == 503
 
 
 def test_service_is_created_only_when_the_screen_asks(tmp_path):
@@ -229,7 +223,8 @@ def test_full_app_serves_support_only_locally(full_app):
     local = get(client, "/").get_data(as_text=True)
     remote = get(client, "/", remote="192.168.0.10", host="192.168.0.2:8765").get_data(as_text=True)
     assert 'id="headerSupportButton"' in local and 'id="supportDialog"' in local and "js/support.js" in local
-    for marker in ("headerSupportButton", "supportDialog", "data-open-support", "js/support.js", "Apoie o projeto"):
+    for marker in ("headerSupportButton", "supportDialog", "data-open-support", "js/support.js", "Apoie o projeto",
+                   "supportPixKey", "pix-mark.png", TEST_KEY):
         assert marker not in remote, marker
     assert get(client, "/api/support/status", remote="192.168.0.10", host="192.168.0.2:8765").status_code == 404
 
@@ -277,19 +272,60 @@ def test_support_markup_is_local_only_in_the_template():
         assert marker not in outside, marker
 
 
+def _dialog():
+    return _section('<div id="supportDialog"', "<!-- /supportDialog -->")
+
+
 def test_dialog_texts():
-    dialog = _section('<div id="supportDialog"', "<!-- /supportDialog -->")
+    dialog = _dialog()
     assert 'role="dialog" aria-modal="true" aria-labelledby="supportTitle"' in dialog
     assert '<span translate="no">PT2VHF Support</span>' in dialog
-    assert "<b>" + WARNING + "</b>" in dialog
+    assert '<p id="supportIntro"><b>' + INTRO_LEAD + '</b> <span>' + INTRO_MORE + '</span></p>' in dialog
     assert "Obrigado pelo apoio! 73 de PT2VHF" in dialog
-    assert 'id="supportSiteHost"' in dialog          # o servidor do site também aparece
     assert 'id="supportClose"' in dialog
+    assert "<h3>Outras formas de contribuir</h3>" in dialog
     for forbidden in ("senha do banco", 'type="password"', "<iframe", "<form", "buymeacoffee.com", "github.com",
                       "href=\"https://www.pt2vhf.com\""):
         assert forbidden not in dialog, forbidden
-    for text in SUPPORT_TEXTS[:21]:
+    for text in SUPPORT_TEXTS[2:]:
         assert text in HTML or text in JS, text
+
+
+def test_pix_block_shows_only_the_key():
+    dialog = _dialog()
+    pix = dialog[dialog.index('<section id="supportPix"'):dialog.index("</section>")]
+    # Ordem: marca Pix, título, chave com o botão ao lado, beneficiário e o aviso sempre visível.
+    order = ['id="supportPixMark"', '<h3 id="supportPixTitle">Chave Pix</h3>',
+             '<code id="supportPixKey" translate="no"></code><button type="button" id="supportCopy"',
+             "<b>Beneficiário esperado:</b> <span id=\"supportBeneficiary\" translate=\"no\"></span>",
+             "<b>" + WARNING + "</b>"]
+    positions = [pix.index(item) for item in order]
+    assert positions == sorted(positions)
+    assert pix.count("<button") == 1                                  # um só botão no bloco Pix
+    for forbidden in ("supportAmounts", "supportCustom", "supportQr", "supportPayload", "supportSavePng", "<canvas",
+                      "<input", "<textarea", "Copia e Cola", "QR Code"):
+        assert forbidden not in dialog, forbidden
+    for text in REMOVED_TEXTS:
+        assert text not in HTML and text not in JS, text
+    assert TEST_KEY not in HTML and "@" not in pix                     # nenhuma chave fixa no código
+
+
+def test_pix_mark_is_the_reference_image():
+    import hashlib
+    dialog = _dialog()
+    mark = re.search(r'<img id="supportPixMark"[^>]*>', dialog).group(0)
+    assert 'alt="Pix"' in mark and 'width="180"' in mark and 'height="80"' in mark
+    assert "url_for('static', filename='img/pix-mark.png')" in mark
+    image = (PKG / "static" / "img" / "pix-mark.png").read_bytes()
+    assert hashlib.sha256(image).hexdigest() == PIX_MARK_SHA256       # cópia sem alteração
+    assert image[16:24] == (360).to_bytes(4, "big") + (160).to_bytes(4, "big")   # 180x80 é redução proporcional
+    css = (PKG / "static" / "css" / "support.css").read_text(encoding="utf-8")
+    rule = re.search(r"#supportPixMark\s*\{([^}]*)\}", css).group(1)
+    assert "width: 180px" in rule and "height: auto" in rule and "background: #fff" in rule
+    assert "min-width: 145px" in rule
+    for forbidden in ("shadow", "gradient", "filter", "outline", "border:", "transform", "opacity"):
+        assert forbidden not in rule, forbidden
+    assert "#77b6a8" in css.lower()                                   # faixa Verde Pix
 
 
 def test_script_treats_received_data_as_plain_text():
@@ -309,10 +345,13 @@ def test_never_opens_by_itself():
     assert not re.search(r"set(?:Timeout|Interval)\(\s*openSupport", JS)
 
 
-def test_copy_uses_the_code_in_memory():
+def test_key_is_shown_as_text_and_copied_from_the_received_data():
+    render = JS[JS.index("function renderSupport"):JS.index("function resetSupportCopy")]
+    assert "$('supportPixKey').textContent = supportKey" in render
+    assert "typeof pix.key === 'string'" in render
     copy = JS[JS.index("async function supportCopy"):JS.index("async function supportOpenLink")]
-    assert "supportPix.payload" in copy
-    assert "$('supportPayload').value)" not in copy and "= $('supportPayload').value" not in copy
+    assert "writeText(supportKey)" in copy
+    assert "$('supportPixKey').textContent)" not in copy and "= $('supportPixKey').textContent" not in copy
 
 
 def _catalog(locale):

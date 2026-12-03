@@ -1260,5 +1260,12 @@
  "Valor fora da faixa permitida.": "Betrag außerhalb des erlaubten Bereichs.",
  "Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.": "Pix-Code kopiert. Das Kopieren bestätigt keine Zahlung: Schließen Sie sie in Ihrer Banking-App ab.",
  "Não foi possível copiar. Selecione o código e copie manualmente.": "Kopieren nicht möglich. Markieren Sie den Code und kopieren Sie ihn manuell.",
- "O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.": "PT2VHF APRS Client ist kostenlos, ohne Werbung und ohne kostenpflichtige Funktionen. Wenn Sie möchten, können Sie das Projekt freiwillig unterstützen."
+ "O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.": "PT2VHF APRS Client ist kostenlos, ohne Werbung und ohne kostenpflichtige Funktionen. Wenn Sie möchten, können Sie das Projekt freiwillig unterstützen.",
+ "Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades.": "Alle PT2VHF-Anwendungen sind zu 100 % kostenlos, ohne Werbung, Pflichtabonnements oder Funktionseinschränkungen.",
+ "Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.": "Ihr freiwilliger Beitrag hilft, die Infrastruktur, die Testgeräte und die Entwicklung neuer Funktionen zu erhalten.",
+ "Chave Pix": "Pix-Schlüssel",
+ "Copiar chave Pix": "Pix-Schlüssel kopieren",
+ "Outras formas de contribuir": "Weitere Möglichkeiten zu unterstützen",
+ "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Pix-Schlüssel kopiert. Fügen Sie ihn in der App Ihrer Bank unter der Option Pix ein.",
+ "Não foi possível copiar. Selecione a chave e copie manualmente.": "Kopieren nicht möglich. Markieren Sie den Schlüssel und kopieren Sie ihn manuell."
 };
