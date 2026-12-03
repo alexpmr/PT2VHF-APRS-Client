@@ -1209,5 +1209,6 @@
  "Copiar chave Pix": "Pix キーをコピー",
  "Outras formas de contribuir": "その他の支援方法",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Pix キーをコピーしました。銀行アプリの Pix の項目に貼り付けてください。",
- "Não foi possível copiar. Selecione a chave e copie manualmente.": "コピーできませんでした。キーを選択して手動でコピーしてください。"
+ "Não foi possível copiar. Selecione a chave e copie manualmente.": "コピーできませんでした。キーを選択して手動でコピーしてください。",
+ "Chave Pix:": "Pix キー:"
 };

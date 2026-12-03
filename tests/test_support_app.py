@@ -34,8 +34,11 @@ INTRO_LEAD = ("Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade,
               "limitações de funcionalidades.")
 INTRO_MORE = ("Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o "
               "desenvolvimento de novas funcionalidades.")
-COPIED = "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix."
-PIX_MARK_SHA256 = "6caf53ff67ba4669d0e72988e0ed5b0715e5cf0d714e78e873b5bd0ff6f25dd4"   # igual à do Mesh Analyzer v0.7.1
+# Imagem enviada pelo Alex em 03/12/2026 (marca Pix + QR Code + chave), reduzida a 560x700 sem cortar.
+# O QR Code dela, lido com jsQR, é o BR Code estático abaixo (CRC conferido), sem valor.
+PIX_IMAGE_SHA256 = "45ece6affc7ea43b41d1b74a777fd772efbddcec797aa3de2a54bd9a44200ea0"
+PIX_IMAGE_BRCODE = ("00020101021126390014br.gov.bcb.pix0117alexpmr@gmail.com5204000053039865802BR5908ALEX PMR"
+                    "6008BRASILIA62070503***6304141C")
 TEST_KEY = "teste-nao-usar@example.invalid"
 
 # Todo texto da tela de apoio (o português é a chave dos catálogos).
@@ -44,8 +47,6 @@ SUPPORT_TEXTS = (
     "Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.",
     INTRO_LEAD,
     INTRO_MORE,
-    "Chave Pix",
-    "Copiar chave Pix",
     "Beneficiário esperado:",
     WARNING,
     "Outras formas de contribuir",
@@ -57,16 +58,16 @@ SUPPORT_TEXTS = (
     "Fechar",
     UNAVAILABLE,
     "Verificando os meios de contribuição...",
-    COPIED,
-    "Não foi possível copiar. Selecione a chave e copie manualmente.",
     "O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir "
     "voluntariamente com o projeto.",
 )
 # Textos da versão anterior (valores, QR Code e Pix Copia e Cola), retirados na referência v0.7.1.
 REMOVED_TEXTS = (
     "Pix — contribuição em reais", "Escolha um valor para gerar o QR Code e o Pix Copia e Cola.",
-    "Valor da contribuição", "Outro valor (R$)", "Gerar Pix", "QR Code Pix", "Pix Copia e Cola", "Copiar código Pix",
-    "Valor livre", "Informe um valor.", "Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.",
+    "Valor da contribuição", "Outro valor (R$)", "Gerar Pix", "Pix Copia e Cola", "Copiar código Pix",
+    "Valor livre", "Informe um valor.", "Copiar chave Pix",
+    "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.",
+    "Não foi possível copiar. Selecione a chave e copie manualmente.", "Código Pix copiado. Copiar não confirma o pagamento: conclua no aplicativo do seu banco.",
 )
 
 
@@ -224,7 +225,7 @@ def test_full_app_serves_support_only_locally(full_app):
     remote = get(client, "/", remote="192.168.0.10", host="192.168.0.2:8765").get_data(as_text=True)
     assert 'id="headerSupportButton"' in local and 'id="supportDialog"' in local and "js/support.js" in local
     for marker in ("headerSupportButton", "supportDialog", "data-open-support", "js/support.js", "Apoie o projeto",
-                   "supportPixKey", "pix-mark.png", TEST_KEY):
+                   "supportPixImage", "pix-support.png", TEST_KEY):
         assert marker not in remote, marker
     assert get(client, "/api/support/status", remote="192.168.0.10", host="192.168.0.2:8765").status_code == 404
 
@@ -291,41 +292,49 @@ def test_dialog_texts():
         assert text in HTML or text in JS, text
 
 
-def test_pix_block_shows_only_the_key():
+def test_pix_block_shows_the_image_sent_by_the_maintainer():
     dialog = _dialog()
     pix = dialog[dialog.index('<section id="supportPix"'):dialog.index("</section>")]
-    # Ordem: marca Pix, título, chave com o botão ao lado, beneficiário e o aviso sempre visível.
-    order = ['id="supportPixMark"', '<h3 id="supportPixTitle">Chave Pix</h3>',
-             '<code id="supportPixKey" translate="no"></code><button type="button" id="supportCopy"',
+    # Pedido do Alex (03/12/2026): no lugar da marca, da chave e do botão de copiar, a imagem que ele
+    # mandou (marca Pix + QR Code + chave); depois o beneficiário e o aviso sempre visível.
+    order = ['<img id="supportPixImage"',
              "<b>Beneficiário esperado:</b> <span id=\"supportBeneficiary\" translate=\"no\"></span>",
              "<b>" + WARNING + "</b>"]
     positions = [pix.index(item) for item in order]
     assert positions == sorted(positions)
-    assert pix.count("<button") == 1                                  # um só botão no bloco Pix
-    for forbidden in ("supportAmounts", "supportCustom", "supportQr", "supportPayload", "supportSavePng", "<canvas",
-                      "<input", "<textarea", "Copia e Cola", "QR Code"):
+    assert "<button" not in pix and "<code" not in pix
+    for forbidden in ("supportPixMark", "supportPixKey", "supportCopy", "supportAmounts", "supportCustom", "supportQr",
+                      "supportPayload", "supportSavePng", "<canvas", "<input", "<textarea", "Copia e Cola"):
         assert forbidden not in dialog, forbidden
     for text in REMOVED_TEXTS:
         assert text not in HTML and text not in JS, text
-    assert TEST_KEY not in HTML and "@" not in pix                     # nenhuma chave fixa no código
+    assert TEST_KEY not in HTML and "@" not in pix                     # a chave só existe dentro da imagem
+    assert not (PKG / "static" / "img" / "pix-mark.png").exists()
 
 
-def test_pix_mark_is_the_reference_image():
+def test_pix_image_is_the_one_sent_by_the_maintainer():
     import hashlib
-    dialog = _dialog()
-    mark = re.search(r'<img id="supportPixMark"[^>]*>', dialog).group(0)
-    assert 'alt="Pix"' in mark and 'width="180"' in mark and 'height="80"' in mark
-    assert "url_for('static', filename='img/pix-mark.png')" in mark
-    image = (PKG / "static" / "img" / "pix-mark.png").read_bytes()
-    assert hashlib.sha256(image).hexdigest() == PIX_MARK_SHA256       # cópia sem alteração
-    assert image[16:24] == (360).to_bytes(4, "big") + (160).to_bytes(4, "big")   # 180x80 é redução proporcional
+    image_tag = re.search(r'<img id="supportPixImage"[^>]*>', _dialog()).group(0)
+    assert 'alt="QR Code Pix"' in image_tag and 'width="560"' in image_tag and 'height="700"' in image_tag
+    assert "url_for('static', filename='img/pix-support.png')" in image_tag
+    image = (PKG / "static" / "img" / "pix-support.png").read_bytes()
+    assert hashlib.sha256(image).hexdigest() == PIX_IMAGE_SHA256
+    assert image[16:24] == (560).to_bytes(4, "big") + (700).to_bytes(4, "big")
+    # Conteúdo do QR (lido com jsQR ao trocar a imagem): Pix estático, chave alexpmr@gmail.com, sem valor.
+    assert "br.gov.bcb.pix0117alexpmr@gmail.com" in PIX_IMAGE_BRCODE
+    assert "53039865802BR" in PIX_IMAGE_BRCODE                         # sem o campo 54 (valor)
     css = (PKG / "static" / "css" / "support.css").read_text(encoding="utf-8")
-    rule = re.search(r"#supportPixMark\s*\{([^}]*)\}", css).group(1)
-    assert "width: 180px" in rule and "height: auto" in rule and "background: #fff" in rule
-    assert "min-width: 145px" in rule
-    for forbidden in ("shadow", "gradient", "filter", "outline", "border:", "transform", "opacity"):
-        assert forbidden not in rule, forbidden
+    rule = re.search(r"#supportPixImage\s*\{([^}]*)\}", css).group(1)
+    assert "max-width: 100%" in rule and "height: auto" in rule and "background: #fff" in rule
     assert "#77b6a8" in css.lower()                                   # faixa Verde Pix
+
+
+def test_pix_image_only_with_pix_enabled_in_the_signed_configuration():
+    render = JS[JS.index("function renderSupport"):JS.index("async function loadSupport")]
+    assert "pix.enabled === true" in render and "typeof pix.key === 'string'" in render
+    assert "$('supportPix').hidden = !supportKey" in render
+    for gone in ("supportCopy", "clipboard", "execCommand", "supportPixKey"):
+        assert gone not in JS, gone
 
 
 def test_script_treats_received_data_as_plain_text():
@@ -343,15 +352,6 @@ def test_never_opens_by_itself():
     assert len(re.findall(r"\bopenSupport\b", JS)) == 3  # definição + 2 ligações de clique
     assert "addEventListener('click', openSupport)" in JS
     assert not re.search(r"set(?:Timeout|Interval)\(\s*openSupport", JS)
-
-
-def test_key_is_shown_as_text_and_copied_from_the_received_data():
-    render = JS[JS.index("function renderSupport"):JS.index("function resetSupportCopy")]
-    assert "$('supportPixKey').textContent = supportKey" in render
-    assert "typeof pix.key === 'string'" in render
-    copy = JS[JS.index("async function supportCopy"):JS.index("async function supportOpenLink")]
-    assert "writeText(supportKey)" in copy
-    assert "$('supportPixKey').textContent)" not in copy and "= $('supportPixKey').textContent" not in copy
 
 
 def _catalog(locale):

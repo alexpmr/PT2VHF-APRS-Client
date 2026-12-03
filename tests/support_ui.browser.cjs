@@ -12,26 +12,23 @@ const SHOTS = process.env.SUPPORT_SHOTS;
 const WARNING = 'Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.';
 const UNAVAILABLE = 'Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.';
 
-const TEST_KEY = 'teste-nao-usar@example.invalid';
-const COPIED = 'Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.';
+const JSQR = process.env.JSQR_PATH;
 
 async function checkLayout(page, label) {
-  // Marca Pix: 180 px (mínimo 145), proporcional, fundo branco, sozinha na linha, título abaixo.
-  const mark = await page.evaluate(() => {
-    const img = document.getElementById('supportPixMark');
+  // Imagem do Alex (marca Pix + QR Code + chave): carregada, proporcional, fundo branco, QR legível na tela.
+  const image = await page.evaluate(() => {
+    const img = document.getElementById('supportPixImage');
     const r = img.getBoundingClientRect();
-    const title = document.getElementById('supportPixTitle').getBoundingClientRect();
     const cs = getComputedStyle(img);
     return { w: r.width, h: r.height, nw: img.naturalWidth, nh: img.naturalHeight, complete: img.complete,
-      bg: cs.backgroundColor, shadow: cs.boxShadow, filter: cs.filter, titleBelow: title.top >= r.bottom };
+      bg: cs.backgroundColor, shadow: cs.boxShadow, filter: cs.filter };
   });
-  assert.ok(mark.complete && mark.nw === 360 && mark.nh === 160, label + ': imagem da marca carregada');
-  assert.ok(mark.w >= 145 && mark.w <= 180, label + ': largura da marca ' + mark.w);
-  assert.ok(Math.abs(mark.w / mark.h - 360 / 160) < 0.02, label + ': proporção mantida');
-  assert.equal(mark.bg, 'rgb(255, 255, 255)', label + ': fundo branco');
-  assert.equal(mark.shadow, 'none');
-  assert.equal(mark.filter, 'none');
-  assert.ok(mark.titleBelow, label + ': título abaixo da marca');
+  assert.ok(image.complete && image.nw === 560 && image.nh === 700, label + ': imagem do Pix carregada');
+  assert.ok(image.w >= 200 && image.w <= 280, label + ': largura da imagem ' + image.w);
+  assert.ok(Math.abs(image.w / image.h - 560 / 700) < 0.02, label + ': proporção mantida');
+  assert.equal(image.bg, 'rgb(255, 255, 255)', label + ': fundo branco');
+  assert.equal(image.shadow, 'none');
+  assert.equal(image.filter, 'none');
   const stripe = await page.evaluate(() => getComputedStyle(document.getElementById('supportPix')).borderLeftColor);
   assert.equal(stripe, 'rgb(119, 182, 168)', label + ': faixa Verde Pix');
   // Sem rolagem horizontal na tela de apoio: a caixa cabe na janela e nada dentro dela passa da largura.
@@ -46,7 +43,8 @@ async function checkLayout(page, label) {
   });
   assert.ok(overflow.box <= 0 && overflow.overlay <= 0 && overflow.left >= 0 && overflow.right >= 0 && !overflow.wide.length,
     label + ': sem rolagem horizontal ' + JSON.stringify(overflow));
-  assert.equal(await page.locator('#supportPix button').count(), 1, label + ': um só botão no bloco Pix');
+  assert.equal(await page.locator('#supportPix button, #supportPix code').count(), 0, label + ': sem botão de copiar nem caixa da chave');
+  assert.equal(await page.locator('#supportPixKey, #supportPixMark').count(), 0, label + ': sem chave em texto nem marca separada');
 }
 
 async function openApp(browser, origin, opts = {}) {
@@ -104,17 +102,13 @@ async function shot(page, name) {
     await dialog.waitFor({ state: 'visible' });
     await page.locator('#supportPix').waitFor({ state: 'visible' });
     assert.equal(app.support.filter(r => r.url().endsWith('/api/support/status')).length >= 1, true);
-    // Pix: só a chave (texto), o botão de copiar, o beneficiário e o aviso.
-    assert.equal(await page.locator('#supportPixKey').textContent(), TEST_KEY);
-    assert.equal(await page.locator('#supportPixTitle').textContent(), 'Chave Pix');
-    assert.equal(await page.locator('#supportCopy').textContent(), 'Copiar chave Pix');
+    // Pix: a imagem do Alex (marca + QR Code + chave), o beneficiário e o aviso.
     assert.equal(await page.locator('#supportBeneficiary').textContent(), 'TESTE NAO USAR — BRASILIA');
     assert.ok(await page.getByText(WARNING).isVisible(), 'aviso do beneficiário sempre visível');
     for (const gone of ['#supportAmounts', '#supportCustom', '#supportQr', '#supportPayload', '#supportDialog canvas',
       '#supportDialog input', '#supportDialog textarea']) {
       assert.equal(await page.locator(gone).count(), 0, gone);
     }
-    assert.equal(await page.locator('#supportPixKey').evaluate(el => el.children.length), 0, 'chave só como texto');
     assert.equal(await page.locator('#supportBmc small').textContent(), 'buymeacoffee.com');
     assert.equal(await page.locator('#supportSponsors small').textContent(), 'github.com');
     assert.equal(await page.locator('#supportLinks h3').textContent(), 'Outras formas de contribuir');
@@ -127,13 +121,6 @@ async function shot(page, name) {
     await checkLayout(page, 'tema escuro 1366');
     await shot(page, '1-tela-pt-escuro');
 
-    // Copiar usa a chave recebida, mesmo se o texto da tela for alterado.
-    await page.evaluate(() => { document.getElementById('supportPixKey').textContent = 'golpe@example.invalid'; });
-    await page.locator('#supportCopy').click();
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), TEST_KEY);
-    assert.equal(await page.locator('#supportCopyStatus').textContent(), COPIED);
-    assert.equal(await page.locator('#supportPixKey').textContent(), TEST_KEY, 'texto da tela restaurado');
-    await shot(page, '2-chave-copiada');
     assert.equal(app.support.filter(r => r.url().includes('/api/support/pix')).length, 0, 'nenhuma geração de código');
 
     // Links: o backend abre; a tela informa só o nome do meio.
@@ -220,9 +207,25 @@ async function shot(page, name) {
       await pub.page.locator('#supportPix').waitFor({ state: 'visible' });
       const shown = { pix: await pub.page.locator('#supportPix').isVisible(), bmc: await pub.page.locator('#supportBmc').isVisible(),
         sponsors: await pub.page.locator('#supportSponsors').isVisible() };
-      // A chave mostrada é a da configuração assinada; não é impressa aqui.
+      // O QR Code da imagem tem de levar a mesma chave da configuração assinada (a chave não é impressa aqui).
       const published = await pub.page.evaluate(async () => (await (await fetch('/api/support/status')).json()).methods.pix);
-      assert.equal(await pub.page.locator('#supportPixKey').textContent(), published.key);
+      if (JSQR) {
+        await pub.page.addScriptTag({ path: JSQR });
+        const decoded = await pub.page.evaluate(() => {
+          const img = document.getElementById('supportPixImage');
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth; c.height = img.naturalHeight;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const r = window.jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+          return r && r.data;
+        });
+        assert.ok(decoded && decoded.includes('br.gov.bcb.pix') && decoded.includes(published.key),
+          'QR Code da imagem leva a chave da configuração publicada');
+        console.log('QR Code da imagem lido com jsQR: mesma chave da configuração publicada');
+      } else {
+        console.log('AVISO: JSQR_PATH ausente; QR Code da imagem não lido nesta execução');
+      }
       assert.equal(await pub.page.locator('#supportBeneficiary').textContent(), published.merchant_name + ' — ' + published.merchant_city);
       await checkLayout(pub.page, 'configuração publicada');
       await shot(pub.page, '6-configuracao-publicada');
@@ -245,7 +248,7 @@ async function shot(page, name) {
     } else {
       console.log('AVISO: sem endereço de rede local; acesso remoto não exercitado no navegador');
     }
-    console.log('PASS: tela de apoio no Chromium (chave Pix, copiar, marca Pix, links, foco, idiomas, temas claro e escuro, 1366/380/320 px, indisponível)');
+    console.log('PASS: tela de apoio no Chromium (imagem Pix com QR Code, links, foco, idiomas, temas claro e escuro, 1366/380/320 px, indisponível)');
   } finally {
     await browser.close();
   }
