@@ -1,4 +1,4 @@
-## EM ANDAMENTO (v2.0.10) — Tela "Apoie o projeto" / PT2VHF Support (#201, pedido do Alex, 02/12/2026)
+## RESOLVIDO (v2.0.10, publicada em 03/12/2026) — Tela "Apoie o projeto" / PT2VHF Support (#201, pedido do Alex, 02/12/2026)
 
 - Porte do módulo do PT2VHF Mesh Analyzer v0.7.0, alinhado à v0.7.1 em 03/12/2026 (mesmo contrato, mesma configuração
   assinada e mesma chave pública `c166fd0e203c8a4c`). Botão ♥ no cabeçalho, cartões em Sobre e Ajuda, 11 idiomas, só no

@@ -1,4 +1,4 @@
-"""Valida invariantes mínimas antes de empacotar a release v2.0.9."""
+"""Valida invariantes mínimas antes de empacotar a release v2.0.10."""
 import base64
 import hashlib
 from pathlib import Path
@@ -10,15 +10,16 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-assert read("VERSION").strip() == "2.0.9"
-assert '__version__ = "2.0.9"' in read("pt2vhf_aprs/__init__.py")
-assert "filevers=(2, 0, 9, 0)" in read("windows/version_info.txt")
-assert "prodvers=(2, 0, 9, 0)" in read("windows/version_info.txt")
-assert "## 2.0.9 - 2026-12-01" in read("CHANGELOG.md")
-assert '"2.0.9": {' in read("pt2vhf_aprs/version_notes.py")
+assert read("VERSION").strip() == "2.0.10"
+assert '__version__ = "2.0.10"' in read("pt2vhf_aprs/__init__.py")
+assert "filevers=(2, 0, 10, 0)" in read("windows/version_info.txt")
+assert "prodvers=(2, 0, 10, 0)" in read("windows/version_info.txt")
+assert "## 2.0.10 - 2026-12-03" in read("CHANGELOG.md")
+assert '"2.0.10": {' in read("pt2vhf_aprs/version_notes.py")
 for workflow in (".github/workflows/build-production-current.yml",
                  ".github/workflows/build-full-current.yml"):
-    assert "apply_release_2_0_9.py" in read(workflow)
+    assert "apply_release_2_0_10.py" in read(workflow)
+    assert "apply_release_2_0_9.py" not in read(workflow)
     assert "apply_release_2_0_8.py" not in read(workflow)
     assert "apply_release_2_0_7.py" not in read(workflow)
     assert "apply_release_2_0_6.py" not in read(workflow)

@@ -1,4 +1,4 @@
-# PT2VHF APRS Client - v2.0.9
+# PT2VHF APRS Client - v2.0.10
 
 Cliente APRS-IS para Windows, Linux e macOS, com mapas, mensagens, topologia RF e TNC.
 
@@ -8,11 +8,13 @@ Cliente APRS-IS para Windows, Linux e macOS, com mapas, mensagens, topologia RF 
 
 
 <!-- DOWNLOAD_TABLE_START -->
-## Downloads — versão 2.0.9 (publicação pendente)
+## Downloads — versão 2.0.10 (publicação pendente)
 
-A v2.0.9 é distribuída somente pelo [site oficial PT2VHF](https://www.pt2vhf.com/aprs), com instalador e portátil Windows x64/ARM64, Linux x86_64 (AppImage/.deb/.tar.gz) e macOS Apple Silicon.
-O [OTA oficial](https://www.pt2vhf.com/update.php?product=aprs) oferece a v2.0.9 quando os pacotes forem publicados e conferidos por tamanho e SHA-256.
+A v2.0.10 é distribuída somente pelo [site oficial PT2VHF](https://www.pt2vhf.com/aprs), com instalador e portátil Windows x64/ARM64, Linux x86_64 (AppImage/.deb/.tar.gz) e macOS Apple Silicon.
+O [OTA oficial](https://www.pt2vhf.com/update.php?product=aprs) oferece a v2.0.10 quando os pacotes forem publicados e conferidos por tamanho e SHA-256.
 <!-- DOWNLOAD_TABLE_END -->
+
+A **v2.0.10** traz a tela **♥ Apoie o projeto**, com contribuição voluntária por Pix (imagem com QR Code e chave), Buy Me a Coffee ou GitHub Sponsors; o programa continua 100% gratuito e igual para todos.
 
 A **v2.0.9** instala sozinha as versões novas (opção ligada por padrão, com conferência de tamanho e SHA-256) e traz a tela de abertura do PT2VHF SDR Tool.
 
