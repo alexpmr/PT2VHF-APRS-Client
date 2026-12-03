@@ -96,6 +96,20 @@ A verificação de atualização **nunca envia**:
 
 O resultado é armazenado temporariamente em cache local para reduzir requisições.
 
+## Tela "Apoie o projeto" (contribuição voluntária, desde a 2.0.10)
+
+Só quando o usuário abre a tela **♥ Apoie o projeto**, o aplicativo baixa dois arquivos públicos e
+estáticos: `https://www.pt2vhf.com/api/support.json` e `support.json.sig`. A requisição é um GET com
+os metadados normais de HTTPS (endereço IP e User-Agent `PT2VHF-APRS-Client/<versão>`), sem cookies,
+sem indicativo e sem identificador do computador. Depois de aberta, a tela consulta de novo no máximo
+uma vez por hora.
+
+O Pix Copia e Cola e o QR Code são gerados no próprio computador. O valor escolhido, o código Pix e
+qualquer dado de pagamento **não são enviados** ao site PT2VHF nem gravados em log. O aplicativo não
+pede senha, token, código de autenticação ou dados de cartão, não acompanha pagamentos e não sabe se
+alguém contribuiu. Buy Me a Coffee e GitHub Sponsors abrem no navegador padrão do sistema e seguem as
+políticas desses serviços.
+
 ## Configuration export
 
 The JSON configuration export is intended to allow full backup and restore. It may contain the APRS-IS passcode in readable form.

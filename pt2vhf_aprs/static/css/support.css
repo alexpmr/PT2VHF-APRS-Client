@@ -1,0 +1,37 @@
+/* v2.0.10: tela "Apoie o projeto" (PT2VHF Support). Só carregada no próprio computador. */
+.header-support-button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; font-size: 13px; font-weight: 600; white-space: nowrap; flex: 0 0 auto; }
+.support-heart { color: #e5484d; }
+.header-support-button .support-heart { font-size: 14px; transition: transform .15s; }
+.header-support-button:hover .support-heart, .header-support-button:focus-visible .support-heart { transform: scale(1.2); }
+@media (max-width: 1499px) { .header-support-button .support-label { display: none; } .header-support-button { padding: 0 9px; } }
+@media (prefers-reduced-motion: reduce) { .header-support-button .support-heart { transition: none; } }
+
+.support-overlay { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 10, 17, .84); }
+.support-overlay.hidden { display: none; }
+.support-box { width: min(600px, 96vw); max-height: 92vh; overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); padding: 22px; }
+.support-box h2 { font-size: 20px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.support-box h3 { font-size: 15px; margin: 14px 0 6px; }
+.support-box p { margin: 6px 0; line-height: 1.45; }
+.support-muted { color: var(--muted); }
+.support-amounts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.support-amounts .btn { min-width: 88px; font-weight: 600; }
+.support-amounts .btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.support-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.support-row input { width: 120px; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }
+.support-pix-result { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; margin: 10px 0; padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
+.support-pix-result[hidden], #supportPix[hidden], .support-links[hidden], .support-link[hidden] { display: none; }
+@media (max-width: 560px) { .support-pix-result { grid-template-columns: minmax(0, 1fr); } }
+#supportQr { width: 200px; height: 200px; max-width: 100%; background: #fff; border-radius: 8px; image-rendering: pixelated; }
+#supportPayload { width: 100%; min-height: 78px; font-family: Consolas, Menlo, monospace; font-size: 11px; word-break: break-all; resize: vertical; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 7px; }
+.support-warning { border-left: 3px solid var(--warn); padding: 6px 10px; background: rgba(244, 189, 80, .12); border-radius: 4px; }
+.support-links { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 4px; }
+.support-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); text-decoration: none; background: var(--panel-2); cursor: pointer; }
+.support-link:hover, .support-link:focus-visible { border-color: var(--accent); }
+.support-link small, .support-site-link small { color: var(--muted); white-space: nowrap; }
+.support-footer { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+.support-site-link { color: var(--accent); }
+.support-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+.about-support-card .btn, .help-support-card .btn { display: inline-flex; align-items: center; gap: 4px; }
+.help-support-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.help-support-card h3 { margin: 0 0 4px; }
+.help-support-card p { margin: 0; color: var(--muted); }

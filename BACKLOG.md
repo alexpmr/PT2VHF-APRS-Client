@@ -1,3 +1,15 @@
+## EM ANDAMENTO (v2.0.10) — Tela "Apoie o projeto" / PT2VHF Support (#201, pedido do Alex, 02/12/2026)
+
+- Porte do módulo do PT2VHF Mesh Analyzer v0.7.0 (mesmo contrato, mesma configuração assinada e mesma chave pública
+  `c166fd0e203c8a4c`). Botão ♥ no cabeçalho, cartões em Sobre e Ajuda, 11 idiomas, só no acesso local.
+- **Critérios de aceite** (issue #201): nada consultado antes de abrir a tela; HTTPS com TLS ≥ 1.2, 8 s, sem
+  redirecionamento, sem cookies; Ed25519 antes do JSON; JSON estrito e esquema fechado; validade e versão sem retrocesso;
+  cache atômico de até 24 h; bloqueio em falha de segurança; endereços por comparação exata; BR Code idêntico à referência;
+  aviso do beneficiário sempre visível; rotas e tela só no próprio computador; chave confiável exata e revogadas vazia.
+- **Pendências do Alex:** ler o QR Code no app do banco e conferir o beneficiário; abrir a tela no executável gerado pelo
+  CI (Windows, Linux, macOS e Win7 Legacy, onde a `cryptography` 42.0.5 não foi testada num Windows 7 real).
+- **Fora do porte:** "Salvar QR Code (PNG)" (as pontes nativas do app só salvam PDF).
+
 ## RESOLVIDO (v2.0.9) — Splash e OTA com instalação automática iguais aos do PT2VHF SDR Tool (#197, pedido do Alex, 01/12/2026)
 
 - `auto_install_updates` (padrão ligado), progresso em `/api/update/progress`, splash com o banner e o rodapé do SDR Tool.

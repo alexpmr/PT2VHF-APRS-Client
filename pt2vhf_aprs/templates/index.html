@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/v142.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/planning.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/ssid_help.css') }}">
+  {% if support_local %}<link rel="stylesheet" href="{{ url_for('static', filename='css/support.css') }}">{% endif %}
 </head>
 <body>
 <header class="app-header">
@@ -34,6 +35,8 @@
     <button id="headerQuitButton" type="button" class="btn secondary header-quit-button hidden" title="Encerrar o PT2VHF APRS Client">Sair</button>
     <!-- v2.0.6: verificar versão nova de volta na tela principal (pedido do Alex). -->
     <button id="headerCheckUpdateButton" type="button" class="btn secondary header-beacon-button header-update-button" title="Verificar se há versão nova">Verificar versão</button>
+    {% if support_local %}<!-- v2.0.10: contribuição voluntária; só no próprio computador. -->
+    <button id="headerSupportButton" type="button" class="btn secondary header-support-button" aria-haspopup="dialog" title="Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito."><span class="support-heart" aria-hidden="true">♥</span><span class="support-label">Apoie o projeto</span></button>{% endif %}
     <button id="headerSendBeaconButton" type="button" class="btn secondary header-beacon-button" title="Enviar Beacon">Enviar Beacon</button>
     <div id="webAccessStatus" class="web-access-status" aria-live="polite"><strong id="webAccessUrl">detectando…</strong></div>
     <div id="languageQuickSwitch" class="language-quick-switch" aria-label="Idioma / Language">
@@ -1721,6 +1724,11 @@
           <p id="aboutPromoteText"></p>
           <button id="aboutPromoteButton" type="button" class="btn primary"></button>
         </article>
+        {% if support_local %}<article class="about-card about-support-card">
+          <h3>Apoie o projeto</h3>
+          <p>O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.</p>
+          <button type="button" class="btn secondary" data-open-support><span class="support-heart" aria-hidden="true">♥ </span><span>Apoie o projeto</span></button>
+        </article>{% endif %}
         <article class="about-card about-contributors-card">
           <h3 id="aboutContributorsTitle">Agradecimentos / Colaboradores</h3>
           <p id="aboutContributorsText">Agradecimento aos radioamadores que contribuem com sugestões, testes, validações e ajustes que ajudam na evolução contínua do PT2VHF APRS Client.</p>
@@ -1756,6 +1764,14 @@
         </div>
         <button type="button" class="btn primary help-goto" data-help-tab="config" data-help-i18n="h6">Abrir Configuração</button>
       </div>
+
+      {% if support_local %}<div class="help-support-card">
+        <div>
+          <h3>Apoie o projeto</h3>
+          <p>O PT2VHF APRS Client é gratuito, sem publicidade e sem funções pagas. Se quiser, você pode contribuir voluntariamente com o projeto.</p>
+        </div>
+        <button type="button" class="btn secondary" data-open-support><span class="support-heart" aria-hidden="true">♥ </span><span>Apoie o projeto</span></button>
+      </div>{% endif %}
 
       <div class="help-grid">
         <article class="help-card">
@@ -2008,6 +2024,44 @@
     </div>
   </form>
 </div>
+{% if support_local %}
+<div id="supportDialog" class="support-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="supportTitle" aria-describedby="supportIntro">
+  <div class="support-box">
+    <h2 id="supportTitle"><span class="support-heart" aria-hidden="true">♥</span><span translate="no">PT2VHF Support</span></h2>
+    <p id="supportIntro">Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou limitações de funcionalidades. Sua contribuição voluntária ajuda a manter a infraestrutura, os equipamentos de teste e o desenvolvimento de novas funcionalidades.</p>
+    <p id="supportStatus" class="support-muted" role="status" aria-live="polite"></p>
+    <section id="supportPix" hidden aria-labelledby="supportPixTitle">
+      <h3 id="supportPixTitle">Pix — contribuição em reais</h3>
+      <p>Escolha um valor para gerar o QR Code e o Pix Copia e Cola.</p>
+      <div id="supportAmounts" class="support-amounts" role="group" aria-label="Valor da contribuição"></div>
+      <div class="support-row"><label for="supportCustom">Outro valor (R$)</label><input id="supportCustom" type="text" inputmode="decimal" autocomplete="off" maxlength="10" placeholder="0,00" data-i18n-skip><button type="button" id="supportCustomGo" class="btn secondary">Gerar Pix</button><small id="supportRange" class="support-muted"></small></div>
+      <div id="supportPixResult" class="support-pix-result" hidden>
+        <canvas id="supportQr" width="200" height="200" role="img" aria-label="QR Code Pix"></canvas>
+        <div>
+          <p><b>Beneficiário esperado:</b> <span id="supportBeneficiary" translate="no"></span></p>
+          <p><b>Valor:</b> <span id="supportAmountText"></span></p>
+          <label for="supportPayload">Pix Copia e Cola</label>
+          <textarea id="supportPayload" readonly rows="4" spellcheck="false" translate="no"></textarea>
+          <div class="support-row"><button type="button" id="supportCopy" class="btn primary">Copiar código Pix</button></div>
+          <p id="supportCopyStatus" class="support-muted" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+      <p>Como pagar: abra o aplicativo do seu banco, escolha Pix e leia o QR Code, ou cole o código em Pix Copia e Cola.</p>
+      <p class="support-warning"><b>Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco.</b></p>
+      <p class="support-muted">O aplicativo nunca pede senha, token, código de autenticação ou dados de cartão, e não acompanha nem confirma pagamentos.</p>
+    </section>
+    <div id="supportLinks" class="support-links" hidden>
+      <a id="supportBmc" class="support-link" hidden target="_blank" rel="noopener noreferrer"><span><span aria-hidden="true">☕ </span><b translate="no">Buy Me a Coffee</b> — <span>contribuição internacional</span></span><small translate="no"></small></a>
+      <a id="supportSponsors" class="support-link" hidden target="_blank" rel="noopener noreferrer"><span><span class="support-heart" aria-hidden="true">♥ </span><b translate="no">GitHub Sponsors</b> — <span>contribuição avulsa ou recorrente</span></span><small translate="no"></small></a>
+      <p class="support-muted">Os links abrem no navegador padrão do sistema. O pagamento é feito no site do serviço, nunca dentro do aplicativo.</p>
+    </div>
+    <div class="support-footer"><span>Obrigado pelo apoio! 73 de PT2VHF</span><a id="supportSite" class="support-site-link" target="_blank" rel="noopener noreferrer"><span translate="no">www.pt2vhf.com</span> <small id="supportSiteHost" translate="no"></small></a></div>
+    <div class="support-actions"><button type="button" id="supportClose" class="btn primary">Fechar</button></div>
+  </div>
+</div>
+<!-- /supportDialog -->
+{% endif %}
+
 <div id="whatsNewModal" class="message-alert-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
   <div class="message-alert-card whats-new-dialog">
     <div class="message-alert-icon">✓</div>
@@ -2169,5 +2223,6 @@
 <script src="{{ url_for('static', filename='js/ssid_help.js') }}"></script>
 <script src="{{ url_for('static', filename='js/field_widths.js') }}"></script>
 <script src="{{ url_for('static', filename='js/header_status.js') }}"></script>
+{% if support_local %}<script src="{{ url_for('static', filename='js/support.js') }}"></script>{% endif %}
 </body>
 </html>

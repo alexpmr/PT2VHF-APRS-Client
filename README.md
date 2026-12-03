@@ -2,6 +2,8 @@
 
 Cliente APRS-IS para Windows, Linux e macOS, com mapas, mensagens, topologia RF e TNC.
 
+**Gratuito:** o PT2VHF APRS Client é e continuará 100% gratuito, sem publicidade e sem funções pagas. A partir da 2.0.10, quem quiser pode contribuir voluntariamente pela tela **♥ Apoie o projeto** (Pix, Buy Me a Coffee ou GitHub Sponsors); quem contribui e quem não contribui têm exatamente as mesmas funções. Detalhes técnicos e de segurança em [docs/support/README.md](docs/support/README.md).
+
 **Atualizações oficiais:** o atualizador consulta `https://www.pt2vhf.com/update.php?product=aprs` e verifica tamanho e SHA-256 dos pacotes hospedados no domínio PT2VHF.
 
 
