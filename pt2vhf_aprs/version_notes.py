@@ -3,6 +3,45 @@ from __future__ import annotations
 from typing import Any
 
 VERSION_NOTES: dict[str, dict[str, Any]] = {
+    "2.0.10": {
+        "title": "Nova tela Apoie o projeto",
+        "items": [
+            "Nova tela \u2665 Apoie o projeto (botão no cabeçalho e cartões em Sobre e Ajuda): contribuição voluntária por Pix (imagem com QR Code e chave), Buy Me a Coffee ou GitHub Sponsors. Os meios vêm de uma configuração assinada do site PT2VHF e nada é consultado antes de a tela ser aberta.",
+            "O programa continua 100% gratuito, sem publicidade e com as mesmas funções para todos. A tela só aparece no próprio computador, nunca pelo acesso via rede local.",
+        ],
+        "i18n": {
+            "en": {"title": "New Support the project screen", "items": [
+                "New \u2665 Support the project screen (header button and cards in About and Help): voluntary contribution via Pix (image with QR Code and key), Buy Me a Coffee or GitHub Sponsors. The options come from a signed configuration on the PT2VHF website and nothing is fetched before the screen is opened.",
+                "The program stays 100% free, with no ads and the same features for everyone. The screen only appears on the computer itself, never through local network access."]},
+            "es": {"title": "Nueva pantalla Apoya el proyecto", "items": [
+                "Nueva pantalla \u2665 Apoya el proyecto (botón en el encabezado y tarjetas en Acerca de y Ayuda): contribución voluntaria por Pix (imagen con código QR y clave), Buy Me a Coffee o GitHub Sponsors. Los medios vienen de una configuración firmada del sitio PT2VHF y no se consulta nada antes de abrir la pantalla.",
+                "El programa sigue siendo 100 % gratuito, sin publicidad y con las mismas funciones para todos. La pantalla solo aparece en el propio ordenador, nunca por el acceso desde la red local."]},
+            "fr": {"title": "Nouvel écran Soutenir le projet", "items": [
+                "Nouvel écran \u2665 Soutenir le projet (bouton dans l’en-tête et cartes dans À propos et Aide) : contribution volontaire par Pix (image avec QR Code et clé), Buy Me a Coffee ou GitHub Sponsors. Les moyens proviennent d’une configuration signée du site PT2VHF et rien n’est consulté avant l’ouverture de l’écran.",
+                "Le programme reste 100 % gratuit, sans publicité et avec les mêmes fonctions pour tous. L’écran n’apparaît que sur l’ordinateur lui-même, jamais via l’accès par le réseau local."]},
+            "de-DE": {"title": "Neuer Bildschirm Projekt unterstützen", "items": [
+                "Neuer Bildschirm \u2665 Projekt unterstützen (Schaltfläche im Kopfbereich und Karten in Über und Hilfe): freiwillige Unterstützung per Pix (Bild mit QR-Code und Schlüssel), Buy Me a Coffee oder GitHub Sponsors. Die Optionen stammen aus einer signierten Konfiguration der PT2VHF-Website, und vor dem Öffnen des Bildschirms wird nichts abgefragt.",
+                "Das Programm bleibt zu 100 % kostenlos, ohne Werbung und mit denselben Funktionen für alle. Der Bildschirm erscheint nur am Computer selbst, nie über den Zugriff im lokalen Netzwerk."]},
+            "it-IT": {"title": "Nuova schermata Sostieni il progetto", "items": [
+                "Nuova schermata \u2665 Sostieni il progetto (pulsante nell’intestazione e schede in Informazioni e Aiuto): contributo volontario tramite Pix (immagine con QR Code e chiave), Buy Me a Coffee o GitHub Sponsors. Le opzioni provengono da una configurazione firmata del sito PT2VHF e nulla viene consultato prima dell’apertura della schermata.",
+                "Il programma resta gratuito al 100%, senza pubblicità e con le stesse funzioni per tutti. La schermata compare solo sul computer stesso, mai tramite l’accesso dalla rete locale."]},
+            "ja-JP": {"title": "新しい「プロジェクトを支援」画面", "items": [
+                "新しい「\u2665 プロジェクトを支援」画面（ヘッダーのボタン、「情報」と「ヘルプ」のカード）：Pix（QR コードとキーの画像）、Buy Me a Coffee、GitHub Sponsors による任意の寄付。支援方法は PT2VHF サイトの署名付き設定から取得し、画面を開くまで何も問い合わせません。",
+                "プログラムは引き続き完全無料・広告なしで、すべての人が同じ機能を使えます。この画面はそのコンピューター上でのみ表示され、ローカルネットワーク経由のアクセスでは表示されません。"]},
+            "pl-PL": {"title": "Nowy ekran Wesprzyj projekt", "items": [
+                "Nowy ekran \u2665 Wesprzyj projekt (przycisk w nagłówku i karty w O programie i Pomocy): dobrowolne wsparcie przez Pix (obraz z kodem QR i kluczem), Buy Me a Coffee lub GitHub Sponsors. Opcje pochodzą z podpisanej konfiguracji strony PT2VHF i nic nie jest pobierane przed otwarciem ekranu.",
+                "Program pozostaje w 100% darmowy, bez reklam i z tymi samymi funkcjami dla wszystkich. Ekran pojawia się tylko na samym komputerze, nigdy przez dostęp z sieci lokalnej."]},
+            "nl-NL": {"title": "Nieuw scherm Steun het project", "items": [
+                "Nieuw scherm \u2665 Steun het project (knop in de kopbalk en kaarten in Over en Help): vrijwillige bijdrage via Pix (afbeelding met QR-code en sleutel), Buy Me a Coffee of GitHub Sponsors. De opties komen uit een ondertekende configuratie van de PT2VHF-website en er wordt niets opgevraagd voordat het scherm wordt geopend.",
+                "Het programma blijft 100% gratis, zonder reclame en met dezelfde functies voor iedereen. Het scherm verschijnt alleen op de computer zelf, nooit via toegang over het lokale netwerk."]},
+            "zh-CN": {"title": "新增“支持项目”页面", "items": [
+                "新增“\u2665 支持项目”页面（页眉按钮以及“关于”和“帮助”中的卡片）：可通过 Pix（含二维码和密钥的图片）、Buy Me a Coffee 或 GitHub Sponsors 自愿捐助。支持方式来自 PT2VHF 网站的签名配置，打开页面之前不会进行任何查询。",
+                "程序仍然 100% 免费、无广告，所有人功能相同。该页面只在本机显示，通过局域网访问时不会出现。"]},
+            "th-TH": {"title": "หน้าจอใหม่ สนับสนุนโครงการ", "items": [
+                "หน้าจอใหม่ \u2665 สนับสนุนโครงการ (ปุ่มบนส่วนหัวและการ์ดในเกี่ยวกับและวิธีใช้): สนับสนุนโดยสมัครใจผ่าน Pix (รูปภาพพร้อม QR Code และคีย์), Buy Me a Coffee หรือ GitHub Sponsors ช่องทางต่าง ๆ มาจากการตั้งค่าที่ลงนามของเว็บไซต์ PT2VHF และจะไม่มีการสอบถามใด ๆ ก่อนเปิดหน้าจอ",
+                "โปรแกรมยังคงฟรี 100% ไม่มีโฆษณา และมีฟังก์ชันเหมือนกันสำหรับทุกคน หน้าจอนี้แสดงเฉพาะบนคอมพิวเตอร์เครื่องนั้นเท่านั้น ไม่แสดงเมื่อเข้าใช้งานผ่านเครือข่ายท้องถิ่น"]},
+        },
+    },
     "2.0.9": {
         "title": "Atualização automática e nova tela de abertura",
         "items": [
