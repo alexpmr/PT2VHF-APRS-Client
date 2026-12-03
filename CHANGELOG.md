@@ -1,3 +1,11 @@
+## 2.0.10 - não publicada
+
+- **Apoie o projeto (#201):** nova tela de contribuição voluntária por Pix, Buy Me a Coffee e GitHub Sponsors, igual à do PT2VHF Mesh Analyzer 0.7.1. Botão ♥ no cabeçalho (ao lado de "Verificar versão"; em janelas com menos de 1500 px aparece só o coração) e cartões em Sobre e Ajuda. O programa continua 100% gratuito, sem publicidade, sem assinatura obrigatória e sem nenhuma função diferente para quem contribui.
+  - Nada é consultado até a tela ser aberta. Os meios de contribuição vêm de `https://www.pt2vhf.com/api/support.json`, aceito só com assinatura Ed25519 da chave PT2VHF embutida no app (`key_id c166fd0e203c8a4c`), JSON estrito, esquema fechado, validade e versão sem retrocesso. Qualquer falha mostra "Contribuições temporariamente indisponíveis" e o restante do programa segue normal.
+  - Pix só com a chave: a tela mostra a marca Pix, a chave da configuração assinada (nunca fixa no código), o botão "Copiar chave Pix", o beneficiário esperado e o aviso para conferir o nome no banco. Não há valores, QR Code nem Pix Copia e Cola; a cópia usa a chave recebida, não o texto da tela. O app nunca pede senha, token ou dados de cartão e não acompanha pagamentos. "Outras formas de contribuir" mostra Buy Me a Coffee e GitHub Sponsors lado a lado, com o servidor de destino; os links abrem no navegador padrão do sistema.
+  - A tela e as rotas de apoio existem só no próprio computador: quem usa o app pela rede local (navegador em outro aparelho) não vê nada de apoio.
+  - Textos nos 11 idiomas. Nova dependência: `cryptography` (Win7 Legacy fixada em 42.0.5).
+
 ## 2.0.9 - 2026-12-01
 
 - **Atualização automática (#197):** nova opção "Instalar versão nova automaticamente" em Configuração → Atualizações, ligada por padrão. A versão nova é baixada de www.pt2vhf.com, conferida por tamanho e SHA-256 e instalada sozinha quando o programa está livre (ocupado, tenta de novo a cada minuto); o botão do cabeçalho mostra "Atualizando para X… NN%". Desligada, o app volta a perguntar antes de atualizar.

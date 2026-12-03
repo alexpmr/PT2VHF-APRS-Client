@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PT2VHF Support - support.json (esquema versão 1)",
+  "description": "Descrição legível do formato. A validação que vale é a de mesh_analyzer/support/schema.py, que é mais rígida: recusa chaves duplicadas, ponto flutuante, null, BOM, caracteres de controle ou invisíveis, arquivo acima de 16384 bytes, confere os dígitos verificadores de CPF e CNPJ e exige os endereços exatos embutidos no aplicativo. O arquivo só é lido depois da verificação da assinatura Ed25519 em support.json.sig.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "config_version", "issued_at", "expires_at", "enabled", "pix", "buy_me_a_coffee", "github_sponsors"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "config_version": {
+      "type": "integer", "minimum": 1, "maximum": 2147483647,
+      "description": "Cresce a cada publicação. O aplicativo recusa versão menor que a maior já aceita, e versão igual com conteúdo diferente."
+    },
+    "issued_at": {
+      "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "description": "Emissão, em UTC. Recusada se estiver mais de 4 horas à frente do relógio do aparelho."
+    },
+    "expires_at": {
+      "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "description": "Validade, em UTC. Depois de issued_at e no máximo 366 dias depois."
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Chave geral. Com false, nenhum meio aparece, qualquer que seja o enabled de cada um."
+    },
+    "pix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "key", "merchant_name", "merchant_city", "currency", "suggested_amounts"],
+      "description": "Com enabled true, todos os campos são conferidos. Com false, o conteúdo dos demais não é usado.",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "key": {
+          "type": "string", "maxLength": 77,
+          "description": "Chave Pix: aleatória (UUID em minúsculas), e-mail, telefone (+55...), CPF (11 dígitos) ou CNPJ (14 dígitos)."
+        },
+        "merchant_name": {
+          "type": "string", "maxLength": 25,
+          "description": "Nome do beneficiário como aparece no banco: letras sem acento, dígitos, espaço simples, ponto e hífen."
+        },
+        "merchant_city": {"type": "string", "maxLength": 15},
+        "currency": {"const": "BRL"},
+        "suggested_amounts": {
+          "type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true,
+          "items": {"type": "integer", "minimum": 1, "maximum": 10000},
+          "description": "Valores sugeridos, em reais inteiros."
+        }
+      }
+    },
+    "buy_me_a_coffee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "url"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "url": {"type": "string", "description": "Com enabled true, precisa ser exatamente https://buymeacoffee.com/pt2vhf."}
+      }
+    },
+    "github_sponsors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "url"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "url": {"type": "string", "description": "Com enabled true, precisa ser exatamente https://github.com/sponsors/alexpmr."}
+      }
+    }
+  }
+}

@@ -32,6 +32,7 @@ from . import tls
 from .gps_service import service as gps_service
 from . import version_announce
 from . import saved_results
+from . import support_routes
 from .aprs_service import full_callsign, service
 from .scheduled_messages import prepare_schedule_payload, service as scheduled_message_service
 from .local_server import runtime_info as local_server_runtime_info, lan_ipv4_candidates
@@ -954,6 +955,9 @@ def create_app() -> Flask:
             diag.log_event("diagnostics_log_requested")
         return send_file(path, as_attachment=True, download_name=f"PT2VHF_APRS_Client_diagnostics_v{__version__}.log", mimetype="text/plain")
 
+    # v2.0.10: contribuição voluntária (PT2VHF Support). Nada é consultado até a tela ser aberta.
+    support_routes.register(app)
+
     @app.get("/")
     def index():
         # v2.0.7: o HTML já sai com o idioma em uso, para a tela não abrir em português no exterior.
@@ -962,7 +966,9 @@ def create_app() -> Flask:
         except Exception:
             app_language = "en"
         html_lang = {"de-DE": "de", "it-IT": "it", "ja-JP": "ja", "pl-PL": "pl", "nl-NL": "nl", "th-TH": "th"}.get(app_language, app_language)
-        return render_template("index.html", app_version=__version__, app_language=app_language, html_lang=html_lang)
+        # v2.0.10: a tela "Apoie o projeto" só aparece no próprio computador, nunca pela rede local.
+        return render_template("index.html", app_version=__version__, app_language=app_language, html_lang=html_lang,
+                               support_local=support_routes.is_local_request())
 
     @app.get("/api/layers/elevation/tile/<int:z>/<int:x>/<int:y>")
     def api_elevation_tile(z: int, x: int, y: int):

@@ -11,3 +11,7 @@ pyinstaller==5.13.2
 reportlab==4.0.9
 # Raízes de CA para o HTTPS (pt2vhf_aprs/tls.py).
 certifi>=2024.8.30
+# Verificação Ed25519 da tela Apoie o projeto. Versão fixa: as rodas da cryptography a partir de
+# meados de 2024 são compiladas com Rust que não garante mais o Windows 7. Se a biblioteca não
+# carregar no Win7, a tela mostra "Contribuições temporariamente indisponíveis" e o app segue normal.
+cryptography==42.0.5

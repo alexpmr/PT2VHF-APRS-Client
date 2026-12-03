@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "config_version": 1,
+  "issued_at": "2027-01-15T12:00:00Z",
+  "expires_at": "2027-04-15T12:00:00Z",
+  "enabled": true,
+  "pix": {
+    "enabled": false,
+    "key": "",
+    "merchant_name": "",
+    "merchant_city": "BRASILIA",
+    "currency": "BRL",
+    "suggested_amounts": [10, 25, 50, 100]
+  },
+  "buy_me_a_coffee": {
+    "enabled": false,
+    "url": ""
+  },
+  "github_sponsors": {
+    "enabled": false,
+    "url": "https://github.com/sponsors/alexpmr"
+  }
+}

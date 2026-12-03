@@ -3,3 +3,5 @@ aprslib>=0.7.2,<1.0
 pyserial>=3.5,<4.0
 reportlab>=4.2,<5.0
 certifi>=2024.2.2
+# Verificação Ed25519 da configuração de apoio (pt2vhf_aprs/support/crypto.py).
+cryptography>=44.0.1
