@@ -19,3 +19,6 @@ pytest-report.xml
 docs/i18n-inventory.json
 
 .test-runtime/
+
+# graphify: grafo local, gerado com `graphify update .`
+graphify-out/

@@ -1,0 +1,6 @@
+# Pastas de ferramentas (Reversa, skills do Claude) e saída do próprio graphify
+.agents/
+.claude/
+.reversa/
+_reversa_*/
+graphify-out/
