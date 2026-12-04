@@ -86,6 +86,69 @@ jobs:
           Copy-Item THIRD_PARTY_NOTICES.md dist\PT2VHF_APRS_Client\THIRD_PARTY_NOTICES.md
           Copy-Item LICENSE dist\PT2VHF_APRS_Client\LICENSE
 
+      - name: Read version for artifact name
+        shell: bash
+        run: echo "APP_VERSION=$(tr -d '\r\n ' < VERSION)" >> "$GITHUB_ENV"
+
+      # Assinatura SignPath, rodada 1: o executável do programa (vai dentro do instalador) e o portátil.
+      # Só roda com o segredo SIGNPATH_API_TOKEN; sem ele o build segue sem assinatura. Ver docs/SIGNPATH_SETUP.md.
+      - name: Stage unsigned Windows x64 program and portable EXE
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        shell: pwsh
+        run: |
+          # Pasta plana: o ZIP enviado ao SignPath fica com os .exe na raiz.
+          New-Item -ItemType Directory -Force unsigned-windows-x64-app | Out-Null
+          Copy-Item dist\PT2VHF_APRS_Client\PT2VHF_APRS_Client.exe unsigned-windows-x64-app\ -Force
+          Copy-Item dist\PT2VHF_APRS_Client_Portable_x64.exe unsigned-windows-x64-app\ -Force
+
+      - name: Upload unsigned Windows x64 program and portable EXE for signing
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        id: upload-unsigned-windows-x64-app
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-windows-x64-app
+          path: |
+            unsigned-windows-x64-app\*.exe
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Sign Windows x64 program and portable EXE with SignPath
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned-windows-x64-app.outputs.artifact-id }}
+          wait-for-completion: true
+          # Aprovação manual no SignPath (exigida pela SignPath Foundation): até 1 h para aprovar.
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-windows-x64-app
+          parameters: |
+            version: "${{ env.APP_VERSION }}"
+
+      - name: Use signed Windows x64 program and portable EXE
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        shell: pwsh
+        run: |
+          $signedDir = "signed-windows-x64-app"
+          $signed = @(Get-ChildItem -Recurse $signedDir -Filter *.exe)
+          if ($signed.Count -eq 0) { throw "SignPath não devolveu arquivos assinados" }
+          foreach ($file in $signed) {
+            $dest = $null
+            if ($file.Name -like "PT2VHF_APRS_Client.exe") { $dest = "dist\PT2VHF_APRS_Client" }
+            if ($file.Name -like "PT2VHF_APRS_Client_Portable_*.exe") { $dest = "dist" }
+            if (-not $dest) { throw "Arquivo assinado inesperado: $($file.Name)" }
+            $target = Join-Path $dest $file.Name
+            if (-not (Test-Path $target)) { throw "Original não encontrado: $target" }
+            Copy-Item $file.FullName $target -Force
+            $sig = Get-AuthenticodeSignature $target
+            Write-Host "$($file.Name): $($sig.Status) $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne 'Valid') { throw "Assinatura inválida em $($file.Name)" }
+          }
+
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup --no-progress -y
@@ -101,44 +164,50 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows\installer.iss
           Copy-Item dist\PT2VHF_APRS_Client_Portable_x64.exe "dist-installer\PT2VHF_APRS_Client_Portable_x64_v$version.exe" -Force
 
-      - name: Read version for artifact name
-        shell: bash
-        run: echo "APP_VERSION=$(tr -d '\r\n ' < VERSION)" >> "$GITHUB_ENV"
-
-      # Assinatura SignPath (v2.0.7): só roda quando o segredo SIGNPATH_API_TOKEN existe.
-      # Sem ele, o build segue sem assinatura como antes. Ver docs/SIGNPATH_SETUP.md.
-      - name: Upload unsigned Windows x64 files for signing
+      # Assinatura SignPath, rodada 2: o instalador (gerado já com o programa assinado).
+      - name: Upload unsigned Windows x64 installer for signing
         if: ${{ env.SIGNPATH_ENABLED == 'true' }}
-        id: upload-unsigned
+        id: upload-unsigned-windows-x64-setup
         uses: actions/upload-artifact@v4
         with:
-          name: unsigned-windows-x64
+          name: unsigned-windows-x64-setup
           path: |
-            dist-installer\*.exe
+            dist-installer\PT2VHF_APRS_Client_Setup_x64_v*.exe
+          if-no-files-found: error
           retention-days: 3
 
-      - name: Sign Windows x64 files with SignPath
+      - name: Sign Windows x64 installer with SignPath
         if: ${{ env.SIGNPATH_ENABLED == 'true' }}
-        uses: signpath/github-action-submit-signing-request@v1
+        uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
           signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
           artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
-          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          github-artifact-id: ${{ steps.upload-unsigned-windows-x64-setup.outputs.artifact-id }}
           wait-for-completion: true
-          output-artifact-directory: signed-x64
+          # Aprovação manual no SignPath (exigida pela SignPath Foundation): até 1 h para aprovar.
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-windows-x64-setup
+          parameters: |
+            version: "${{ env.APP_VERSION }}"
 
-      - name: Use signed Windows x64 files
+      - name: Use signed Windows x64 installer
         if: ${{ env.SIGNPATH_ENABLED == 'true' }}
         shell: pwsh
         run: |
-          $signed = Get-ChildItem -Recurse signed-x64 -Filter *.exe
-          if (-not $signed) { throw "SignPath não devolveu arquivos assinados" }
+          $signedDir = "signed-windows-x64-setup"
+          $signed = @(Get-ChildItem -Recurse $signedDir -Filter *.exe)
+          if ($signed.Count -eq 0) { throw "SignPath não devolveu arquivos assinados" }
           foreach ($file in $signed) {
-            Copy-Item $file.FullName (Join-Path dist-installer $file.Name) -Force
-            $sig = Get-AuthenticodeSignature (Join-Path dist-installer $file.Name)
+            $dest = $null
+            if ($file.Name -like "PT2VHF_APRS_Client_Setup_*.exe") { $dest = "dist-installer" }
+            if (-not $dest) { throw "Arquivo assinado inesperado: $($file.Name)" }
+            $target = Join-Path $dest $file.Name
+            if (-not (Test-Path $target)) { throw "Original não encontrado: $target" }
+            Copy-Item $file.FullName $target -Force
+            $sig = Get-AuthenticodeSignature $target
             Write-Host "$($file.Name): $($sig.Status) $($sig.SignerCertificate.Subject)"
             if ($sig.Status -ne 'Valid') { throw "Assinatura inválida em $($file.Name)" }
           }
@@ -228,6 +297,69 @@ jobs:
           cyclonedx-py environment --spec-version 1.6 --output-format JSON --output-file dist\PT2VHF_APRS_Client\SBOM-Windows-arm64.cdx.json
           pip-licenses --format=plain-vertical --with-license-file --no-license-path --output-file=dist\PT2VHF_APRS_Client\THIRD_PARTY_LICENSES_Windows_arm64.txt
 
+      - name: Read version for artifact name
+        shell: bash
+        run: echo "APP_VERSION=$(tr -d '\r\n ' < VERSION)" >> "$GITHUB_ENV"
+
+      # Assinatura SignPath, rodada 1: o executável do programa (vai dentro do instalador) e o portátil.
+      # Só roda com o segredo SIGNPATH_API_TOKEN; sem ele o build segue sem assinatura. Ver docs/SIGNPATH_SETUP.md.
+      - name: Stage unsigned Windows ARM64 program and portable EXE
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        shell: pwsh
+        run: |
+          # Pasta plana: o ZIP enviado ao SignPath fica com os .exe na raiz.
+          New-Item -ItemType Directory -Force unsigned-windows-arm64-app | Out-Null
+          Copy-Item dist\PT2VHF_APRS_Client\PT2VHF_APRS_Client.exe unsigned-windows-arm64-app\ -Force
+          Copy-Item dist\PT2VHF_APRS_Client_Portable_ARM64.exe unsigned-windows-arm64-app\ -Force
+
+      - name: Upload unsigned Windows ARM64 program and portable EXE for signing
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        id: upload-unsigned-windows-arm64-app
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-windows-arm64-app
+          path: |
+            unsigned-windows-arm64-app\*.exe
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Sign Windows ARM64 program and portable EXE with SignPath
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned-windows-arm64-app.outputs.artifact-id }}
+          wait-for-completion: true
+          # Aprovação manual no SignPath (exigida pela SignPath Foundation): até 1 h para aprovar.
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-windows-arm64-app
+          parameters: |
+            version: "${{ env.APP_VERSION }}"
+
+      - name: Use signed Windows ARM64 program and portable EXE
+        if: ${{ env.SIGNPATH_ENABLED == 'true' }}
+        shell: pwsh
+        run: |
+          $signedDir = "signed-windows-arm64-app"
+          $signed = @(Get-ChildItem -Recurse $signedDir -Filter *.exe)
+          if ($signed.Count -eq 0) { throw "SignPath não devolveu arquivos assinados" }
+          foreach ($file in $signed) {
+            $dest = $null
+            if ($file.Name -like "PT2VHF_APRS_Client.exe") { $dest = "dist\PT2VHF_APRS_Client" }
+            if ($file.Name -like "PT2VHF_APRS_Client_Portable_*.exe") { $dest = "dist" }
+            if (-not $dest) { throw "Arquivo assinado inesperado: $($file.Name)" }
+            $target = Join-Path $dest $file.Name
+            if (-not (Test-Path $target)) { throw "Original não encontrado: $target" }
+            Copy-Item $file.FullName $target -Force
+            $sig = Get-AuthenticodeSignature $target
+            Write-Host "$($file.Name): $($sig.Status) $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne 'Valid') { throw "Assinatura inválida em $($file.Name)" }
+          }
+
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup --no-progress -y
@@ -243,44 +375,50 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows\installer_arm64.iss
           Copy-Item dist\PT2VHF_APRS_Client_Portable_ARM64.exe "dist-installer-arm64\PT2VHF_APRS_Client_Portable_ARM64_v$version.exe" -Force
 
-      - name: Read version for artifact name
-        shell: bash
-        run: echo "APP_VERSION=$(tr -d '\r\n ' < VERSION)" >> "$GITHUB_ENV"
-
-      # Assinatura SignPath (v2.0.7): só roda quando o segredo SIGNPATH_API_TOKEN existe.
-      # Sem ele, o build segue sem assinatura como antes. Ver docs/SIGNPATH_SETUP.md.
-      - name: Upload unsigned Windows ARM64 files for signing
+      # Assinatura SignPath, rodada 2: o instalador (gerado já com o programa assinado).
+      - name: Upload unsigned Windows ARM64 installer for signing
         if: ${{ env.SIGNPATH_ENABLED == 'true' }}
-        id: upload-unsigned
+        id: upload-unsigned-windows-arm64-setup
         uses: actions/upload-artifact@v4
         with:
-          name: unsigned-windows-arm64
+          name: unsigned-windows-arm64-setup
           path: |
-            dist-installer-arm64\*.exe
+            dist-installer-arm64\PT2VHF_APRS_Client_Setup_ARM64_v*.exe
+          if-no-files-found: error
           retention-days: 3
 
-      - name: Sign Windows ARM64 files with SignPath
+      - name: Sign Windows ARM64 installer with SignPath
         if: ${{ env.SIGNPATH_ENABLED == 'true' }}
-        uses: signpath/github-action-submit-signing-request@v1
+        uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
           signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
           artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
-          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          github-artifact-id: ${{ steps.upload-unsigned-windows-arm64-setup.outputs.artifact-id }}
           wait-for-completion: true
-          output-artifact-directory: signed-arm64
+          # Aprovação manual no SignPath (exigida pela SignPath Foundation): até 1 h para aprovar.
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-windows-arm64-setup
+          parameters: |
+            version: "${{ env.APP_VERSION }}"
 
-      - name: Use signed Windows ARM64 files
+      - name: Use signed Windows ARM64 installer
         if: ${{ env.SIGNPATH_ENABLED == 'true' }}
         shell: pwsh
         run: |
-          $signed = Get-ChildItem -Recurse signed-arm64 -Filter *.exe
-          if (-not $signed) { throw "SignPath não devolveu arquivos assinados" }
+          $signedDir = "signed-windows-arm64-setup"
+          $signed = @(Get-ChildItem -Recurse $signedDir -Filter *.exe)
+          if ($signed.Count -eq 0) { throw "SignPath não devolveu arquivos assinados" }
           foreach ($file in $signed) {
-            Copy-Item $file.FullName (Join-Path dist-installer-arm64 $file.Name) -Force
-            $sig = Get-AuthenticodeSignature (Join-Path dist-installer-arm64 $file.Name)
+            $dest = $null
+            if ($file.Name -like "PT2VHF_APRS_Client_Setup_*.exe") { $dest = "dist-installer-arm64" }
+            if (-not $dest) { throw "Arquivo assinado inesperado: $($file.Name)" }
+            $target = Join-Path $dest $file.Name
+            if (-not (Test-Path $target)) { throw "Original não encontrado: $target" }
+            Copy-Item $file.FullName $target -Force
+            $sig = Get-AuthenticodeSignature $target
             Write-Host "$($file.Name): $($sig.Status) $($sig.SignerCertificate.Subject)"
             if ($sig.Status -ne 'Valid') { throw "Assinatura inválida em $($file.Name)" }
           }
