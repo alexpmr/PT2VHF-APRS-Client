@@ -1335,6 +1335,26 @@ def create_app() -> Flask:
             return jsonify({"ok": False, "error": str(exc)}), 400
         return jsonify({"ok": True, **result})
 
+    @app.get("/api/tnc/modem/devices")
+    def api_tnc_modem_devices():
+        """v2.1: placas de som como o Dire Wolf embutido as enxerga (nomes exatos para o ADEVICE)."""
+        from .embedded_modem import list_audio_devices
+        return jsonify({"ok": True, **list_audio_devices()})
+
+    @app.get("/api/tnc/modem/status")
+    def api_tnc_modem_status():
+        from .embedded_modem import modem
+        return jsonify({"ok": True, **modem.status()})
+
+    @app.post("/api/tnc/ble/scan")
+    def api_tnc_ble_scan():
+        """v2.1: procura TNCs KISS por Bluetooth LE (LoRa APRS) por alguns segundos."""
+        from .ble_transport import scan
+        try:
+            return jsonify({"ok": True, "devices": scan()})
+        except Exception as exc:
+            return jsonify({"ok": False, "error": str(exc), "devices": []}), 400
+
     @app.get("/api/tnc/detect-software")
     def api_tnc_detect_software():
         from .tnc_service import detect_soft_tnc
@@ -1375,7 +1395,7 @@ def create_app() -> Flask:
         try:
             before = get_tnc_config()
             saved = save_tnc_config(request.get_json(force=True) or {})
-            reconnect_keys = {"transport", "serial_port", "serial_baud", "tcp_host", "tcp_port", "agwpe_host", "agwpe_port", "agwpe_radio_port"}
+            from .tnc_service import TNC_RECONNECT_KEYS as reconnect_keys
             changed = any(before.get(key) != saved.get(key) for key in reconnect_keys)
             if changed and tnc_service.status().get("wanted"):
                 tnc_service.reconnect()
@@ -1446,7 +1466,7 @@ def create_app() -> Flask:
             profile = load_tnc_profile(body.get("name"))
             before = get_tnc_config()
             saved = save_tnc_config(profile["config"])
-            reconnect_keys = {"transport", "serial_port", "serial_baud", "tcp_host", "tcp_port", "agwpe_host", "agwpe_port", "agwpe_radio_port"}
+            from .tnc_service import TNC_RECONNECT_KEYS as reconnect_keys
             if any(before.get(key) != saved.get(key) for key in reconnect_keys) and tnc_service.status().get("wanted"):
                 tnc_service.reconnect()
             return jsonify({"ok": True, "name": profile["name"], "config": saved, "status": tnc_service.status()})

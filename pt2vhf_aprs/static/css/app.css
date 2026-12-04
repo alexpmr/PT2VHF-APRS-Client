@@ -5180,7 +5180,8 @@ html[data-theme="light"] .tnc-config-block.as-subtab .tnc-save-card { background
 .message-context-menu button { text-align: left; padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
 .message-context-menu button:hover, .message-context-menu button:focus-visible { background: rgba(77,163,255,.18); outline: none; }
 html[data-theme="light"] .message-context-menu { background: #fff; }
-.tnc-kenwood-kiss-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 2px; }
+.tnc-kenwood-kiss-actions, .tnc-modem-actions, .tnc-ble-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 2px; }
+#tncBleDevice { margin-top: 6px; }
 
 /* v2.0.2 - Grid Locator sempre visível ao lado das coordenadas, em uma linha compacta. */
 #coordinateGridFields {

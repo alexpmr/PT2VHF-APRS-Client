@@ -1467,6 +1467,8 @@
               <option value="tcp">KISS TCP</option>
               <option value="serial">KISS Serial</option>
               <option value="agwpe">AGWPE TCP</option>
+              <option value="modem">Modem embutido (placa de som)</option>
+              <option value="ble">Bluetooth KISS (LoRa)</option>
             </select>
             <small id="tncSoftTncHint">Placas de som como o Digirig não são TNC: rode o Dire Wolf e conecte por KISS TCP 127.0.0.1:8001.</small>
           </label>
@@ -1476,6 +1478,45 @@
           <label class="field tnc-agwpe-field"><span>Host AGWPE</span><input id="tncAgwpeHost" name="agwpe_host" value="127.0.0.1"></label>
           <label class="field tnc-agwpe-field"><span>Porta AGWPE</span><input id="tncAgwpePort" name="agwpe_port" type="number" min="1" max="65535" value="8000"></label>
           <label class="field tnc-agwpe-field"><span>Radio port</span><input id="tncAgwpeRadioPort" name="agwpe_radio_port" type="number" min="0" max="255" value="0"></label>
+          <div class="field tnc-modem-field tnc-modem-intro hidden">
+            <span>Modem embutido</span>
+            <small>O app liga o Dire Wolf sozinho ao conectar e o desliga ao desconectar. Ligue o áudio do rádio a uma placa de som (Digirig, SignaLink, USB do rádio) e escolha-a abaixo.</small>
+            <div class="tnc-modem-actions">
+              <button id="tncModemListDevices" type="button" class="btn secondary">Listar placas de som</button>
+            </div>
+            <small id="tncModemStatus" class="hint" aria-live="polite"></small>
+          </div>
+          <label class="field tnc-modem-field hidden"><span>Entrada de áudio (do rádio)</span>
+            <input id="tncModemAudioIn" name="modem_audio_in" list="tncModemInputList" autocomplete="off" placeholder="Ex.: USB Audio Device">
+            <datalist id="tncModemInputList"></datalist>
+          </label>
+          <label class="field tnc-modem-field hidden"><span>Saída de áudio (para o rádio)</span>
+            <input id="tncModemAudioOut" name="modem_audio_out" list="tncModemOutputList" autocomplete="off" placeholder="Vazio = a mesma da entrada">
+            <datalist id="tncModemOutputList"></datalist>
+          </label>
+          <label class="field tnc-modem-field hidden"><span>PTT</span>
+            <select id="tncModemPtt" name="modem_ptt">
+              <option value="vox" selected>VOX do rádio (sem cabo de PTT)</option>
+              <option value="serial_rts">Porta serial · RTS (Digirig, cabos CAT)</option>
+              <option value="serial_dtr">Porta serial · DTR</option>
+              <option value="cm108">GPIO da placa de som (CM108/CM119)</option>
+            </select>
+          </label>
+          <label class="field tnc-modem-field tnc-modem-ptt-port hidden"><span>Porta serial do PTT</span>
+            <input id="tncModemPttPort" name="modem_ptt_port" list="tncSerialPortList" autocomplete="off" placeholder="Ex.: /dev/cu.usbserial-0001">
+          </label>
+          <div class="field tnc-ble-field hidden">
+            <span>Rádio Bluetooth</span>
+            <small>Para LoRa APRS (ex.: Heltec com firmware CA2RXU): ligue o TNC Bluetooth no firmware, em modo KISS ou TNC2, e desconecte o celular dele.</small>
+            <div class="tnc-ble-actions">
+              <button id="tncBleScan" type="button" class="btn secondary">Procurar rádios Bluetooth</button>
+            </div>
+            <select id="tncBleDevice" class="hidden"></select>
+            <small id="tncBleStatus" class="hint" aria-live="polite"></small>
+          </div>
+          <label class="field tnc-ble-field hidden"><span>Endereço Bluetooth</span>
+            <input id="tncBleAddress" name="ble_address" autocomplete="off" placeholder="Preenchido pela busca">
+          </label>
           <label class="field tnc-serial-field"><span>Porta serial</span>
             <input id="tncSerialPort" name="serial_port" list="tncSerialPortList" autocomplete="off" placeholder="Ex.: COM6">
             <datalist id="tncSerialPortList"></datalist>
@@ -1529,7 +1570,7 @@
             </select>
             <small>Se a porta abre mas nada é recebido, teste RTS/DTR desativadas: em alguns cabos de rádio elas acionam PTT ou modo de programação.</small>
           </label>
-          <label class="field tnc-serial-field"><span>Packet RF</span>
+          <label class="field tnc-rfbaud-field"><span>Packet RF</span>
             <select id="tncPacketRfBaud" name="packet_rf_baud"><option value="1200" selected>1200 baud</option><option value="9600">9600 baud</option></select>
             <small>Velocidade no ar; não é o baud rate da porta serial.</small>
           </label>

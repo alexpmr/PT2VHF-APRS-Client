@@ -48,6 +48,16 @@ TNC_DEFAULTS: dict[str, Any] = {
     "agwpe_host": "127.0.0.1",
     "agwpe_port": 8000,
     "agwpe_radio_port": 0,
+    # v2.1: modem embutido (Dire Wolf dentro do app; ver embedded_modem.py).
+    "modem_audio_in": "",
+    "modem_audio_out": "",
+    "modem_ptt": "vox",
+    "modem_ptt_port": "",
+    "modem_kiss_port": 8101,
+    "modem_txdelay": 30,
+    # v2.1: TNC KISS por Bluetooth LE (LoRa APRS; ver ble_transport.py).
+    "ble_address": "",
+    "ble_name": "",
     "auto_connect": 0,
     "role": "monitor",
     "auto_tx_enabled": 0,
@@ -70,6 +80,17 @@ CALL_RE = re.compile(r"^(?P<call>[A-Z0-9]{1,6})(?:-(?P<ssid>\d{1,2}))?$", re.I)
 MESSAGE_RE = re.compile(r"^(?P<source>[^>]+)>(?P<header>[^:]+)::(?P<dest>.{9}):(?P<text>.*)$")
 WIDE_RE = re.compile(r"^WIDE(?P<n>[1-7])-(?P<remaining>[1-7])$", re.I)
 
+
+TRANSPORTS = {"tcp", "serial", "agwpe", "modem", "ble"}
+# Transportes que se comportam como socket (recv/sendall; b"" = conexão encerrada).
+STREAM_TRANSPORTS = {"tcp", "agwpe", "modem", "ble"}
+# Mudou algum destes? O TNC em uso reconecta ao salvar.
+TNC_RECONNECT_KEYS = {
+    "transport", "serial_port", "serial_baud", "tcp_host", "tcp_port", "agwpe_host", "agwpe_port", "agwpe_radio_port",
+    "modem_audio_in", "modem_audio_out", "modem_ptt", "modem_ptt_port", "modem_kiss_port", "modem_txdelay",
+    "packet_rf_baud", "ble_address",
+}
+TRANSPORT_LABELS = {"tcp": "KISS TCP", "agwpe": "AGWPE", "modem": "Modem embutido (Dire Wolf)", "ble": "Bluetooth KISS"}
 
 RX_MONITOR_SIZE = 300
 RX_MONITOR_SAMPLE = 96
@@ -373,6 +394,45 @@ def detect_soft_tnc(host: str = "127.0.0.1", timeout: float = 0.4) -> list[dict[
     return found
 
 
+def transport_endpoint(cfg: dict[str, Any]) -> str:
+    transport = cfg.get("transport")
+    if transport == "agwpe":
+        return f"{cfg['agwpe_host']}:{cfg['agwpe_port']} / radio {cfg['agwpe_radio_port']}"
+    if transport == "tcp":
+        return f"{cfg['tcp_host']}:{cfg['tcp_port']}"
+    if transport == "modem":
+        return f"Dire Wolf · {cfg.get('modem_audio_in') or '?'} · 127.0.0.1:{cfg.get('modem_kiss_port')}"
+    if transport == "ble":
+        return f"Bluetooth · {cfg.get('ble_name') or cfg.get('ble_address') or '?'}"
+    return f"{cfg['serial_port']} @ {cfg['serial_baud']}"
+
+
+def _station_call() -> str:
+    """Indicativo da estação (só para o MYCALL do Dire Wolf; os quadros já saem prontos do app)."""
+    try:
+        cfg = db.get_config()
+        base = str(cfg.get("callsign") or "").upper().strip()
+        ssid = int(cfg.get("ssid") or 0)
+        return base + (f"-{ssid}" if base and ssid else "")
+    except Exception:
+        return ""
+
+
+def open_stream_transport(cfg: dict[str, Any], *, timeout: float = 8.0) -> Any:
+    """Abre KISS TCP, modem embutido ou Bluetooth; devolve um objeto com recv/sendall/settimeout/close."""
+    transport = cfg["transport"]
+    if transport == "tcp":
+        return socket.create_connection((cfg["tcp_host"], int(cfg["tcp_port"])), timeout=timeout)
+    if transport == "modem":
+        from .embedded_modem import modem
+        port = modem.ensure_running(cfg, _station_call())
+        return socket.create_connection(("127.0.0.1", port), timeout=timeout)
+    if transport == "ble":
+        from .ble_transport import BleKissTransport
+        return BleKissTransport(cfg["ble_address"])
+    raise ValueError(f"Transporte não suportado: {transport}")
+
+
 def _serial_connection_error(port: str, exc: Exception) -> Exception:
     text = str(exc or "").strip()
     lower = text.lower()
@@ -570,10 +630,10 @@ def get_tnc_config() -> dict[str, Any]:
 
 
 def _normalize_tnc_transport(merged: dict[str, Any]) -> None:
-    """Transporte (KISS TCP, serial ou AGWPE), perfil do equipamento e endereços."""
+    """Transporte (KISS TCP, serial, AGWPE, modem embutido ou Bluetooth), perfil e endereços."""
     merged["transport"] = str(merged.get("transport") or "tcp").lower().strip()
-    if merged["transport"] not in {"tcp", "serial", "agwpe"}:
-        raise ValueError("Transporte TNC deve ser KISS TCP, KISS Serial ou AGWPE.")
+    if merged["transport"] not in TRANSPORTS:
+        raise ValueError("Transporte TNC deve ser KISS TCP, KISS Serial, AGWPE, modem embutido ou Bluetooth.")
 
     merged["serial_port"] = str(merged.get("serial_port") or "").strip()
     merged["serial_baud"] = int(merged.get("serial_baud") or 9600)
@@ -609,6 +669,16 @@ def _normalize_tnc_transport(merged: dict[str, Any]) -> None:
     merged["agwpe_radio_port"] = max(0, min(255, int(merged.get("agwpe_radio_port") or 0)))
     if not (1 <= merged["agwpe_port"] <= 65535):
         raise ValueError("Porta AGWPE inválida.")
+
+    for key in ("modem_audio_in", "modem_audio_out", "modem_ptt_port", "ble_address", "ble_name"):
+        merged[key] = str(merged.get(key) or "").strip()
+    merged["modem_ptt"] = str(merged.get("modem_ptt") or "vox").lower().strip()
+    if merged["modem_ptt"] not in {"vox", "serial_rts", "serial_dtr", "cm108"}:
+        raise ValueError("PTT do modem inválido: use VOX, RTS/DTR de uma porta serial ou CM108.")
+    merged["modem_kiss_port"] = int(merged.get("modem_kiss_port") or 8101)
+    if not (1024 <= merged["modem_kiss_port"] <= 65535):
+        raise ValueError("Porta KISS do modem embutido inválida.")
+    merged["modem_txdelay"] = max(10, min(100, int(merged.get("modem_txdelay") or 30)))
 
 
 def _normalize_tnc_roles(merged: dict[str, Any]) -> None:
@@ -677,6 +747,11 @@ def _check_tnc_ready_to_save(merged: dict[str, Any]) -> None:
         raise ValueError("Informe o host do KISS TCP.")
     if merged["transport"] == "agwpe" and not merged["agwpe_host"]:
         raise ValueError("Informe o host do AGWPE.")
+    if merged["transport"] == "modem":
+        from .embedded_modem import validate_modem_config
+        validate_modem_config(merged)
+    if merged["transport"] == "ble" and not merged["ble_address"]:
+        raise ValueError("Escolha o rádio Bluetooth (botão Procurar).")
 
 
 def normalize_tnc_config(payload: dict[str, Any], *, strict: bool = True) -> dict[str, Any]:
@@ -776,6 +851,22 @@ def _probe_tcp(cfg: dict[str, Any], result: dict[str, Any], handles: list[Any]) 
     result["summary"] = f"KISS TCP acessível em {result['endpoint']}."
 
 
+def _probe_stream(cfg: dict[str, Any], result: dict[str, Any], handles: list[Any]) -> None:
+    """Modem embutido e Bluetooth: liga/conecta e espera um instante por bytes KISS."""
+    result["endpoint"] = transport_endpoint(cfg)
+    handle = open_stream_transport(cfg, timeout=3.0)
+    handles.append(handle)
+    handle.settimeout(0.5)
+    try:
+        sample = handle.recv(4096)
+    except socket.timeout:
+        sample = b""
+    result["bytes_received"] = len(sample or b"")
+    result["protocol"] = ("kiss" if KissStreamDecoder().feed(sample) else "bytes-unrecognized") if sample else "kiss-open"
+    result["ok"] = True
+    result["summary"] = f"{TRANSPORT_LABELS.get(cfg['transport'], cfg['transport'])} acessível em {result['endpoint']}."
+
+
 def _probe_agwpe(cfg: dict[str, Any], result: dict[str, Any], handles: list[Any]) -> None:
     result["endpoint"] = f"{cfg['agwpe_host']}:{cfg['agwpe_port']}"
     handle = AGWPETransport(cfg["agwpe_host"], int(cfg["agwpe_port"]), timeout=3.0)
@@ -786,7 +877,8 @@ def _probe_agwpe(cfg: dict[str, Any], result: dict[str, Any], handles: list[Any]
     result["summary"] = f"AGWPE acessível em {result['endpoint']}; raw mode solicitado sem transmitir RF."
 
 
-_TRANSPORT_PROBES = {"serial": _probe_serial, "tcp": _probe_tcp, "agwpe": _probe_agwpe}
+_TRANSPORT_PROBES = {"serial": _probe_serial, "tcp": _probe_tcp, "agwpe": _probe_agwpe,
+                     "modem": _probe_stream, "ble": _probe_stream}
 
 
 def probe_transport(payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -826,6 +918,8 @@ def probe_transport(payload: dict[str, Any] | None = None) -> dict[str, Any]:
                 handle.close()
         except Exception:
             pass
+        if transport == "modem":
+            TNCService._stop_embedded_modem()  # teste avulso não deixa o Dire Wolf ligado
         result["elapsed_ms"] = round((time.monotonic() - started) * 1000.0, 1)
     diag.log_event("tnc_transport_probe", **result)
     return result
@@ -1884,7 +1978,17 @@ class TNCService:
         self._set_status(wanted=False, state="Desconectando...")
         self._stop.set()
         self._close_transport()
+        self._stop_embedded_modem()
         self._set_status(connected=False, state="Desconectado", connected_since="")
+
+    @staticmethod
+    def _stop_embedded_modem() -> None:
+        """O Dire Wolf embutido vive só enquanto o TNC está conectado por ele."""
+        try:
+            from .embedded_modem import modem
+            modem.stop()
+        except Exception:
+            pass
 
     def shutdown(self) -> None:
         self.disconnect()
@@ -1910,10 +2014,10 @@ class TNCService:
             transport = AGWPETransport(cfg["agwpe_host"], int(cfg["agwpe_port"]))
             transport.sendall(enable_raw_command())
             return transport
-        if cfg["transport"] == "tcp":
-            sock = socket.create_connection((cfg["tcp_host"], int(cfg["tcp_port"])), timeout=8)
-            sock.settimeout(1.0)
-            return sock
+        if cfg["transport"] in {"tcp", "modem", "ble"}:
+            handle = open_stream_transport(cfg, timeout=8)
+            handle.settimeout(1.0)
+            return handle
         if serial is None:
             raise RuntimeError("pyserial não está instalado; KISS Serial indisponível.")
         try:
@@ -1937,7 +2041,7 @@ class TNCService:
             pass
 
     def _read_transport(self, transport: Any, cfg: dict[str, Any]) -> bytes | None:
-        if cfg["transport"] in {"tcp", "agwpe"}:
+        if cfg["transport"] in STREAM_TRANSPORTS:
             try:
                 return transport.recv(8192)
             except socket.timeout:
@@ -1967,11 +2071,7 @@ class TNCService:
         retry = 2
         while self.status()["wanted"] and not self._stop.is_set():
             cfg = get_tnc_config()
-            endpoint = (
-                f"{cfg['agwpe_host']}:{cfg['agwpe_port']} / radio {cfg['agwpe_radio_port']}" if cfg["transport"] == "agwpe"
-                else f"{cfg['tcp_host']}:{cfg['tcp_port']}" if cfg["transport"] == "tcp"
-                else f"{cfg['serial_port']} @ {cfg['serial_baud']}"
-            )
+            endpoint = transport_endpoint(cfg)
             try:
                 transport = self._open_transport(cfg)
                 with self._transport_lock:
@@ -2001,8 +2101,8 @@ class TNCService:
                     chunk = self._read_transport(transport, cfg)
                     if chunk is None:
                         continue
-                    if cfg["transport"] in {"tcp", "agwpe"} and chunk == b"":
-                        raise ConnectionError(("AGWPE" if cfg["transport"] == "agwpe" else "KISS TCP") + " encerrou a conexão.")
+                    if cfg["transport"] in STREAM_TRANSPORTS and chunk == b"":
+                        raise ConnectionError(TRANSPORT_LABELS.get(cfg["transport"], "TNC") + " encerrou a conexão.")
                     if not chunk:
                         continue
                     safe_sample = bytes(chunk[:128])

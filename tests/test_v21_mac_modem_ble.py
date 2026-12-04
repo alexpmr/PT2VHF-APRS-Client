@@ -1,0 +1,178 @@
+"""v2.1: macOS sem Homebrew — Dire Wolf embutido (modem de placa de som) e TNC KISS por Bluetooth LE."""
+import os
+import socket
+import stat
+import sys
+import textwrap
+import time
+
+import pytest
+
+from pt2vhf_aprs import ble_transport, embedded_modem as em
+from pt2vhf_aprs import tnc_service as tnc
+
+DEVICE_LIST = """
+Dire Wolf version 1.8.1
+Number of devices = 3
+--------------------------------------- device #0
+[ Default Input ]
+Name        = "MacBook Pro Microphone"
+Host API    = Core Audio
+Max inputs  = 1
+Max outputs = 0
+--------------------------------------- device #1
+[ Default Output ]
+Name        = "MacBook Pro Speakers"
+Host API    = Core Audio
+Max inputs  = 0
+Max outputs = 2
+--------------------------------------- device #2
+Name        = "USB Audio Device"
+Host API    = Core Audio
+Max inputs  = 1
+Max outputs = 2
+Could not open audio device pt2vhf-list-devices for input
+Pointless to continue without audio device.
+"""
+
+
+def modem_cfg(**extra):
+    cfg = dict(tnc.TNC_DEFAULTS, transport="modem", modem_audio_in="USB Audio Device")
+    cfg.update(extra)
+    return cfg
+
+
+def test_parse_device_list_reads_names_and_directions():
+    devices = em.parse_device_list(DEVICE_LIST)
+    assert [d["name"] for d in devices] == ["MacBook Pro Microphone", "MacBook Pro Speakers", "USB Audio Device"]
+    usb = devices[2]
+    assert usb["inputs"] == 1 and usb["outputs"] == 2
+    assert devices[0]["default_in"] and devices[1]["default_out"]
+
+
+def test_build_config_vox_and_quoted_device_names():
+    conf = em.build_config(modem_cfg(), "PT2VHF-9")
+    assert 'ADEVICE "USB Audio Device" "USB Audio Device"' in conf
+    assert "MYCALL PT2VHF-9" in conf
+    assert "MODEM 1200" in conf
+    assert "KISSPORT 8101" in conf and "AGWPORT 0" in conf
+    assert "\nPTT " not in conf  # VOX: o rádio entra em TX pelo próprio áudio
+
+
+@pytest.mark.parametrize("ptt,line", [
+    ("serial_rts", "PTT /dev/cu.usbserial-0001 RTS"),
+    ("serial_dtr", "PTT /dev/cu.usbserial-0001 DTR"),
+    ("cm108", "PTT CM108"),
+])
+def test_build_config_ptt_lines(ptt, line):
+    conf = em.build_config(modem_cfg(modem_ptt=ptt, modem_ptt_port="/dev/cu.usbserial-0001",
+                                     modem_audio_out="Speakers", packet_rf_baud=9600), "")
+    assert line in conf
+    assert 'ADEVICE "USB Audio Device" "Speakers"' in conf
+    assert "MODEM 9600" in conf and "MYCALL N0CALL" in conf
+
+
+def test_validate_modem_config_messages():
+    with pytest.raises(ValueError, match="placa de som"):
+        em.validate_modem_config(modem_cfg(modem_audio_in=""))
+    with pytest.raises(ValueError, match="porta serial"):
+        em.validate_modem_config(modem_cfg(modem_ptt="serial_rts", modem_ptt_port=""))
+    em.validate_modem_config(modem_cfg(modem_ptt="cm108"))
+
+
+def test_tnc_config_accepts_new_transports_and_checks_required_fields():
+    assert tnc.normalize_tnc_config(modem_cfg(), strict=True)["transport"] == "modem"
+    with pytest.raises(ValueError):
+        tnc.normalize_tnc_config(modem_cfg(modem_audio_in=""), strict=True)
+    with pytest.raises(ValueError, match="PTT"):
+        tnc.normalize_tnc_config(modem_cfg(modem_ptt="gpio"), strict=False)
+    ble = dict(tnc.TNC_DEFAULTS, transport="ble", ble_address="AA:BB:CC:DD:EE:FF")
+    assert tnc.normalize_tnc_config(ble, strict=True)["ble_address"] == "AA:BB:CC:DD:EE:FF"
+    with pytest.raises(ValueError, match="Bluetooth"):
+        tnc.normalize_tnc_config(dict(ble, ble_address=""), strict=True)
+    assert {"modem_audio_in", "ble_address"} <= tnc.TNC_RECONNECT_KEYS
+
+
+def test_ble_mode_by_service_uuid():
+    assert ble_transport.mode_for_services([ble_transport.KISS_SERVICE.upper()]) == "kiss"
+    assert ble_transport.mode_for_services(["6E400001-B5A3-F393-E0A9-E50E24DCCA9E"]) == "tnc2"
+    assert ble_transport.mode_for_services(["0000180f-0000-1000-8000-00805f9b34fb"]) == ""
+
+
+def test_ble_text_mode_converts_both_ways():
+    rx = ble_transport._TextToKiss()
+    assert rx.feed(b"PT2VHF-9>APLRT1,WIDE1-1:!0000.00N/00000.00W") == []  # ainda sem fim de linha
+    frames = rx.feed(b"-teste\nLONGCALL12>APLRT1:x\n")
+    assert len(frames) == 1  # indicativo de 10 letras não cabe em AX.25 e é descartado
+    (command, payload), = tnc.KissStreamDecoder().feed(frames[0])
+    assert command == 0
+    assert tnc.decode_ax25(payload)["tnc2"] == "PT2VHF-9>APLRT1,WIDE1-1:!0000.00N/00000.00W-teste"
+
+    transport = object.__new__(ble_transport.BleKissTransport)
+    transport._kiss_tx = None
+    kiss = tnc.kiss_encode(tnc.tnc2_to_ax25("PT2VHF>APZVHF::PU2ABC   :oi{1"))
+    assert transport._kiss_to_text(kiss) == [b"PT2VHF>APZVHF::PU2ABC   :oi{1"]
+
+
+FAKE_DIREWOLF = textwrap.dedent('''\
+    #!{python}
+    """Dire Wolf de mentira para o teste: lista placas ou serve KISS TCP com um quadro."""
+    import re, socket, sys, time
+    conf = open(sys.argv[sys.argv.index("-c") + 1]).read()
+    if "pt2vhf-list-devices" in conf:
+        sys.stdout.write({devices!r})
+        sys.exit(1)
+    port = int(re.search(r"KISSPORT (\\d+)", conf).group(1))
+    print("Dire Wolf de teste ouvindo", port, flush=True)
+    srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("127.0.0.1", port)); srv.listen(4)
+    clients = []
+    while True:  # como o Dire Wolf, aceita vários clientes (o app testa a porta antes de conectar)
+        conn, _ = srv.accept()
+        clients.append(conn)
+        try:
+            conn.sendall({frame!r})
+        except OSError:
+            pass
+''')
+
+
+@pytest.mark.skipif(os.name == "nt", reason="binário falso usa shebang (POSIX)")
+def test_embedded_modem_lists_devices_and_serves_kiss(tmp_path, monkeypatch):
+    frame = tnc.kiss_encode(tnc.tnc2_to_ax25("PU2ABC>APRS:>teste modem"))
+    fake = tmp_path / "direwolf"
+    fake.write_text(FAKE_DIREWOLF.format(python=sys.executable, devices=DEVICE_LIST, frame=frame))
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setenv(em.DIREWOLF_ENV, str(fake))
+    monkeypatch.setattr(em, "_work_dir", lambda: tmp_path)
+
+    listed = em.list_audio_devices()
+    assert listed["available"] and listed["inputs"] == ["MacBook Pro Microphone", "USB Audio Device"]
+
+    with socket.socket() as probe:  # porta livre para não colidir com outro teste
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    cfg = tnc.normalize_tnc_config(modem_cfg(modem_kiss_port=port), strict=True)
+    modem = em.EmbeddedModem()
+    try:
+        assert modem.ensure_running(cfg, "PT2VHF") == port
+        assert modem.running()
+        assert modem.ensure_running(cfg, "PT2VHF") == port  # mesma config: não religa
+        with socket.create_connection(("127.0.0.1", port), timeout=3) as sock:
+            sock.settimeout(3)
+            data = b""
+            deadline = time.time() + 3
+            while time.time() < deadline and data.count(b"\xc0") < 2:
+                data += sock.recv(1024)
+        (_, payload), = tnc.KissStreamDecoder().feed(data)
+        assert tnc.decode_ax25(payload)["tnc2"] == "PU2ABC>APRS:>teste modem"
+        assert (tmp_path / "direwolf.conf").read_text().startswith("# Gerado pelo PT2VHF")
+    finally:
+        modem.stop()
+    assert not modem.running()
+
+
+def test_find_direwolf_missing(monkeypatch, tmp_path):
+    monkeypatch.setenv(em.DIREWOLF_ENV, str(tmp_path / "nao-existe"))
+    assert em.find_direwolf() is None
+    assert em.list_audio_devices()["available"] is False
