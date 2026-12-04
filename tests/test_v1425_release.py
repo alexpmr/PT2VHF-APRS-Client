@@ -90,29 +90,9 @@ def test_v1425_win7_legacy_assets_are_isolated(monkeypatch):
     assert updater.desired_asset_name("1.14.25") == "PT2VHF_APRS_Client_Setup_Win7_Legacy_x64_v1.14.25.exe"
 
 
-def test_v1425_win7_legacy_build_files_and_pins_are_present():
-    requirements = read("requirements-windows7.txt")
-    launcher = read("windows_legacy_app.py")
-    spec = read("windows/PT2VHF_APRS_Client_Win7_Legacy.spec")
-    installer = read("windows/installer_win7_legacy.iss")
-    workflow = read(".github/workflows/build-production-current.yml")
-
-    assert "Flask==3.0.3" in requirements
-    assert "pyinstaller==5.13.2" in requirements
-    assert "Pillow==10.4.0" in requirements
-    assert "psutil==6.1.1" in requirements
-    assert "pywebview" not in requirements.lower()
-    assert "pythonnet" not in requirements.lower()
-    assert 'PT2VHF_WIN7_LEGACY"] = "1"' in launcher
-    assert 'excludes=["webview", "clr", "pythonnet"]' in spec
-    assert "MinVersion=6.1sp1" in installer
-    assert "windows-win7-legacy:" in workflow
-    assert "python-version: '3.8.10'" in workflow
 
 
 def test_v1425_release_metadata_is_consistent():
     assert tuple(map(int, read("VERSION").strip().split("."))) >= (1, 14, 25)
     assert "## 1.14.25 - 2026-10-11" in read("CHANGELOG.md")
     assert '"1.14.25": {' in read("pt2vhf_aprs/version_notes.py")
-    assert "PT2VHF_APRS_Client_Setup_Win7_Legacy_x64_v{version}.exe" in read("tools/release_notes.py")
-    assert "Windows 7 SP1 x64" in read("docs/WINDOWS7.md")

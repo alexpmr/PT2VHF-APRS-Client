@@ -86,7 +86,7 @@ def test_installer_check_recovers_unreadable_database(tmp_path, monkeypatch):
 
 
 def test_installers_run_database_check():
-    for rel in ("windows/installer.iss", "windows/installer_arm64.iss", "windows/installer_win7_legacy.iss"):
+    for rel in ("windows/installer.iss", "windows/installer_arm64.iss"):
         text = _read(rel)
         assert 'Parameters: "--check-db"' in text, rel
         assert "runasoriginaluser" in text, rel

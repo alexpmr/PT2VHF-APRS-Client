@@ -395,7 +395,6 @@ def test_no_tracking_external_qr_or_weakened_tls():
 
 def test_dependency_is_declared_for_every_build():
     assert re.search(r"(?m)^cryptography>=", (ROOT / "requirements.txt").read_text(encoding="utf-8"))
-    assert re.search(r"(?m)^cryptography==", (ROOT / "requirements-windows7.txt").read_text(encoding="utf-8"))
 
 
 def test_production_trust_anchor_is_exact():

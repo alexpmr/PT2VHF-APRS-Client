@@ -101,7 +101,7 @@ assert "def link_analysis(" in planning and "def best_points(" in planning and "
 assert "def survey_pdf(" in read("pt2vhf_aprs/planning_pdf.py")
 assert "register_planning_routes(app)" in web
 assert "js/planning.js" in html and "css/planning.css" in html
-assert "reportlab" in read("requirements.txt") and "reportlab" in read("requirements-windows7.txt")
+assert "reportlab" in read("requirements.txt")
 # v2.0.3: sem builds Raspberry Pi (Linux ARM64) e Mac Intel na release de produção.
 production = read(".github/workflows/build-production-current.yml")
 assert "  linux-arm64:" not in production and "ubuntu-24.04-arm" not in production
@@ -228,7 +228,7 @@ assert 'id="officialSiteNoticeBanner"' in html and (ROOT / "pt2vhf_aprs/static/i
 assert "def station_callsign(" in read("pt2vhf_aprs/release_check.py") and 'name="share_callsign_on_update"' in html
 assert "def strip_message_accents(" in read("pt2vhf_aprs/aprs_service.py") and 'name="strip_message_accents"' in html
 assert "def installer_check(" in read("pt2vhf_aprs/db_check.py") and '"--check-db"' in read("windows_app.py")
-for iss in ("windows/installer.iss", "windows/installer_arm64.iss", "windows/installer_win7_legacy.iss"):
+for iss in ("windows/installer.iss", "windows/installer_arm64.iss"):
     assert 'Parameters: "--check-db"' in read(iss), iss
 assert "function linkifyStationInfo(" in js and "function stationExtraDetailsHtml(" in js
 assert "def _notify_own_digipeat(" in tnc and 'name="sound_on_own_digipeat"' in html
@@ -295,7 +295,7 @@ assert "LCIDToLocaleName" in read("pt2vhf_aprs/os_language.py")
 assert 'data-app-language="{{ app_language' in html
 assert "SUPPORTED_LANGUAGES.includes(normalized) ? normalized : 'en'" in js
 assert 'native_text.text("confirm_exit")' in read("windows_app.py")
-for iss in ("windows/installer.iss", "windows/installer_arm64.iss", "windows/installer_win7_legacy.iss"):
+for iss in ("windows/installer.iss", "windows/installer_arm64.iss"):
     text = (ROOT / iss).read_text(encoding="utf-8-sig")
     langs = text[text.index("[Languages]"):text.index("[CustomMessages]")]
     first = [line for line in langs.splitlines() if line.startswith("Name:")][0]
@@ -306,10 +306,9 @@ print("v2.0.7 onboarding/language-default invariants OK")
 tls = read("pt2vhf_aprs/tls.py")
 assert "certifi" in tls
 for spec in ("windows/PT2VHF_APRS_Client.spec", "windows/PT2VHF_APRS_Client_Portable.spec",
-             "windows/PT2VHF_APRS_Client_Portable_ARM64.spec", "windows/PT2VHF_APRS_Client_Win7_Legacy.spec",
+             "windows/PT2VHF_APRS_Client_Portable_ARM64.spec",
              "linux/PT2VHF_APRS_Client_Linux.spec", "macos/PT2VHF_APRS_Client_macOS.spec"):
     assert "certifi" in read(spec), spec
-assert "certifi" in read("requirements-windows7.txt")
 macos = read("macos_app.py")
 assert "shutdown_maintenance" in macos and "--version" in macos
 print("v2.0.8 TLS/macOS invariants OK")

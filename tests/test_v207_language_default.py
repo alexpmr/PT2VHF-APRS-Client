@@ -80,7 +80,7 @@ def test_native_texts_follow_language_with_english_fallback():
 
 
 def test_installers_default_to_english():
-    for name in ("installer.iss", "installer_arm64.iss", "installer_win7_legacy.iss"):
+    for name in ("installer.iss", "installer_arm64.iss"):
         text = (ROOT / "windows" / name).read_text(encoding="utf-8-sig")
         langs = text[text.index("[Languages]"):text.index("[CustomMessages]")]
         names = [line.split('"')[1] for line in langs.splitlines() if line.startswith("Name:")]

@@ -312,8 +312,6 @@ def build_manual(output: Path, screenshots_dir: Path | None = None, logo_path: P
         ["Sistema", "Arquivo recomendado", "Observação"],
         ["Windows x64", f"PT2VHF_APRS_Client_Setup_x64_v{version}.exe", "Instalador principal"],
         ["Windows x64", f"PT2VHF_APRS_Client_Portable_x64_v{version}.exe", "Executável portátil"],
-        ["Windows 7 SP1 x64", f"PT2VHF_APRS_Client_Setup_Win7_Legacy_x64_v{version}.exe", "Instalador Legacy"],
-        ["Windows 7 SP1 x64", f"PT2VHF_APRS_Client_Win7_Legacy_Portable_x64_v{version}.exe", "Portable Legacy"],
         ["Linux amd64", f"pt2vhf-aprs-client_{version}_amd64.deb", "Debian/Ubuntu"],
         ["Linux x86_64", f"PT2VHF_APRS_Client_x86_64_v{version}.AppImage", "AppImage portátil"],
         ["Linux x86_64", f"PT2VHF_APRS_Client_Linux_x86_64_v{version}.tar.gz", "Pacote portátil"],
@@ -340,12 +338,10 @@ def build_manual(output: Path, screenshots_dir: Path | None = None, logo_path: P
     story.append(Spacer(1, 8))
 
     section(story, st, "4. Instalação no Windows", [
-        "Para Windows 10/11, utilize o Setup ou Portable normal. Para Windows 7 SP1 x64, use exclusivamente os artefatos Win7 Legacy, construídos com runtime compatível e sem dependência de WebView2."
+        "Para Windows 10/11, utilize o Setup ou Portable normal. O Windows 7 foi descontinuado: a última versão para ele é a 2.0.10, que continua funcionando mas não recebe atualizações."
     ], [
         "Windows moderno: a janela integrada usa Microsoft Edge WebView2.",
-        "Windows 7 Legacy: a interface é aberta no navegador padrão e o backend permanece local em Flask/Waitress.",
-        "O canal de atualização Legacy nunca substitui automaticamente o aplicativo por um build Windows moderno incompatível.",
-        "Windows Vista e XP não são suportados.",
+        "Windows 7, Vista e XP não são suportados nas versões novas.",
         "Se o Windows informar editor desconhecido, confirme apenas se o arquivo veio da Release oficial.",
         "O banco fica em %LOCALAPPDATA%\\PT2VHF APRS Client\\data\\pt2vhf_aprs.db."
     ])
