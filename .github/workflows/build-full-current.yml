@@ -105,9 +105,12 @@ jobs:
           $files = @("dist\PT2VHF_APRS_Client\PT2VHF_APRS_Client.exe", "dist-installer\PT2VHF_APRS_Client_Portable_x64_v$version.exe", "dist-installer\PT2VHF_APRS_Client_Setup_x64_v$version.exe")
           foreach ($f in $files) {
             $info = (Get-Item $f).VersionInfo
-            Write-Host "$f -> '$($info.ProductName)' '$($info.ProductVersion)'"
-            if ($info.ProductName -ne 'PT2VHF APRS Client') { throw "ProductName errado em $f" }
-            if ($info.ProductVersion -ne $version) { throw "ProductVersion errado em $f" }
+            # O Inno Setup grava os textos do instalador completados com espaços: compara sem eles.
+            $name = "$($info.ProductName)".Trim()
+            $prodVersion = "$($info.ProductVersion)".Trim()
+            Write-Host "$f -> '$name' '$prodVersion'"
+            if ($name -ne 'PT2VHF APRS Client') { throw "ProductName errado em $f" }
+            if ($prodVersion -ne $version) { throw "ProductVersion errado em $f" }
           }
 
       - name: Read version for artifact name
@@ -214,9 +217,12 @@ jobs:
           $files = @("dist\PT2VHF_APRS_Client\PT2VHF_APRS_Client.exe", "dist-installer-arm64\PT2VHF_APRS_Client_Portable_ARM64_v$version.exe", "dist-installer-arm64\PT2VHF_APRS_Client_Setup_ARM64_v$version.exe")
           foreach ($f in $files) {
             $info = (Get-Item $f).VersionInfo
-            Write-Host "$f -> '$($info.ProductName)' '$($info.ProductVersion)'"
-            if ($info.ProductName -ne 'PT2VHF APRS Client') { throw "ProductName errado em $f" }
-            if ($info.ProductVersion -ne $version) { throw "ProductVersion errado em $f" }
+            # O Inno Setup grava os textos do instalador completados com espaços: compara sem eles.
+            $name = "$($info.ProductName)".Trim()
+            $prodVersion = "$($info.ProductVersion)".Trim()
+            Write-Host "$f -> '$name' '$prodVersion'"
+            if ($name -ne 'PT2VHF APRS Client') { throw "ProductName errado em $f" }
+            if ($prodVersion -ne $version) { throw "ProductVersion errado em $f" }
           }
 
       - name: Read version for artifact name

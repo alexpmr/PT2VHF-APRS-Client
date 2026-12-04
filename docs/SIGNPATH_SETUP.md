@@ -150,7 +150,10 @@ O workflow manda o parâmetro `version` (o conteúdo de `VERSION`) em cada pedid
 ```
 
 O `product-name` e o `product-version` vêm de `windows/version_info.txt` (programa e portátil) e do `AppName`/
-`AppVersion` do Inno Setup (instalador). Os dois já gravam `PT2VHF APRS Client` e a versão de `VERSION`.
+`AppVersion` do Inno Setup (instalador). Os dois já gravam `PT2VHF APRS Client` e a versão de `VERSION`
+(o `build-full-current` confere). O Inno grava os textos do instalador completados com espaços no fim; se a SignPath
+recusar o instalador por causa dos metadados, separar um `<include path="PT2VHF_APRS_Client_Setup_*.exe">` e
+pedir orientação ao suporte da SignPath Foundation.
 Conferir a versão atual da action `signpath/github-action-submit-signing-request` antes do primeiro uso.
 
 ### Limites conhecidos
