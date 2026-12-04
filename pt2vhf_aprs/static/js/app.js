@@ -6637,12 +6637,15 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
     const grid = $('#retentionPolicyGrid');
     if (!grid || grid.children.length) return;
     for (const [key, pt, en] of retentionCategories) {
-      const label = document.createElement('label');
-      label.className = 'field';
+      const name = ui(pt, en);
+      const field = document.createElement('div');
+      field.className = 'field retention-category-row';
       const text = document.createElement('span');
-      text.textContent = ui(pt, en);
+      text.id = 'retentionLabel-' + key;
+      text.textContent = name;
       const select = document.createElement('select');
       select.dataset.retentionCategory = key;
+      select.setAttribute('aria-labelledby', text.id);
       // Campos independentes do formulário principal, sem atributo name.
       for (const [days, labelPt, labelEn] of retentionPeriods) {
         const option = document.createElement('option');
@@ -6650,16 +6653,20 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
         option.textContent = ui(labelPt, labelEn);
         select.appendChild(option);
       }
+      // v2.0.11: "Limpar" fica colado ao select (que tem a largura das opções) e apaga
+      // só aquela categoria do SQLite, com confirmação.
       const clearButton = document.createElement('button');
       clearButton.type = 'button';
       clearButton.className = 'btn secondary retention-clear-button';
       clearButton.dataset.retentionClearCategory = key;
-      clearButton.textContent = ui('Limpar tudo', 'Clear all');
-      const row = document.createElement('div');
-      row.className = 'retention-category-row';
-      label.append(text, select);
-      row.append(label, clearButton);
-      grid.appendChild(row);
+      clearButton.textContent = ui('Limpar', 'Clear');
+      clearButton.title = uiFmt('Apagar agora todos os registros de "{label}"', 'Delete all "{label}" records now', { label: name });
+      clearButton.setAttribute('aria-label', clearButton.title);
+      const control = document.createElement('div');
+      control.className = 'retention-control';
+      control.append(select, clearButton);
+      field.append(text, control);
+      grid.appendChild(field);
     }
   }
 
@@ -6710,12 +6717,17 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
     }
     const choice = retentionCategories.find(row => row[0] === category);
     const label = choice ? ui(choice[1], choice[2]) : category;
-    const count = Number(preview.count || 0).toLocaleString(currentLocale());
-    if (!window.confirm(ui(
-      'Eliminar TODOS os ' + count + ' registros da categoria ' + label + '? Esta operação não pode ser desfeita. Recomenda-se backup do SQLite. As demais categorias e políticas de retenção serão preservadas.',
-      'Permanently delete ALL ' + count + ' records from ' + label + '? This cannot be undone. Back up SQLite first. Other categories and retention rules are preserved.'
+    const total = Number(preview.count || 0);
+    const count = total.toLocaleString(currentLocale());
+    if (!total) {
+      toast(uiFmt('Não há registros de "{label}" para limpar.', 'There are no "{label}" records to clear.', { label }));
+      return;
+    }
+    if (!window.confirm(uiFmt(
+      'Apagar TODOS os {count} registros de "{label}"? Esta operação não pode ser desfeita. Recomenda-se fazer backup do banco antes. As demais categorias e as políticas de retenção serão preservadas.',
+      'Permanently delete ALL {count} "{label}" records? This cannot be undone. Back up the database first. Other categories and retention rules are preserved.',
+      { count, label }
     ))) return;
-    if (window.prompt(ui('Para confirmar, digite exatamente: ', 'To confirm, type exactly: ') + category) !== category) return;
     button.disabled = true;
     const status = $('#retentionResultStatus');
     try {
@@ -6728,17 +6740,18 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
       activeClearJob = String(job.job_id || '');
       let snapshot = job;
       while (['queued','running'].includes(String(snapshot.status || ''))) {
-        if (status) status.textContent = ui('Limpando ', 'Clearing ') + label + ': ' +
-          Number(snapshot.deleted || 0).toLocaleString(currentLocale()) + ' / ' + count +
-          ' · ' + ui('Aguarde…', 'Please wait…');
+        if (status) status.textContent = uiFmt('Limpando "{label}": {done} / {total} · Aguarde…',
+          'Clearing "{label}": {done} / {total} · Please wait…',
+          { label, done: Number(snapshot.deleted || 0).toLocaleString(currentLocale()), total: count });
         await new Promise(resolve => setTimeout(resolve, 800));
         snapshot = await api('/api/retention/clear/jobs/' + encodeURIComponent(activeClearJob),
           { timeoutMs: 15000 });
       }
-      if (snapshot.status === 'error') throw Error(snapshot.error || 'Erro ao limpar a categoria.');
-      if (status) status.textContent = label + ': ' +
-        Number(snapshot.deleted || 0).toLocaleString(currentLocale()) + ' ' +
-        ui('registros removidos.', 'records removed.');
+      if (snapshot.status === 'error') throw Error(snapshot.error || ui('Erro ao limpar a categoria.', 'Could not clear the category.'));
+      const removed = uiFmt('"{label}": {count} registros removidos.', '"{label}": {count} records removed.',
+        { label, count: Number(snapshot.deleted || 0).toLocaleString(currentLocale()) });
+      if (status) status.textContent = removed;
+      toast(removed, 'ok');
       await loadRetentionInfo();
       state.topologyStatsLastGood = null;
       if (state.activeTab === 'analysis') void refreshTopologyAnalysis();
