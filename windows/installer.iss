@@ -7,6 +7,11 @@
 AppId={{4A513928-71DA-4DD7-9C06-13D0D8E90FEA}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+; Metadados do .exe (a SignPath confere nome e versão do produto antes de assinar)
+VersionInfoVersion={#MyAppVersion}
+VersionInfoProductName={#MyAppName}
+VersionInfoProductVersion={#MyAppVersion}
+VersionInfoProductTextVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\PT2VHF APRS Client
 DefaultGroupName=PT2VHF APRS Client
