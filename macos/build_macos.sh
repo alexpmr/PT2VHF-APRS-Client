@@ -75,7 +75,16 @@ if [[ -f build-direwolf/out/direwolf ]]; then
 fi
 
 dmg="dist-macos/PT2VHF_APRS_Client_macOS_${label}_v${version}.dmg"
-hdiutil create -volname "PT2VHF APRS Client ${version}" -srcfolder "$stage" -ov -format UDZO "$dmg"
+# "hdiutil: create failed - Resource busy" acontece nos runners do GitHub quando o macOS ainda está
+# varrendo os arquivos recém-criados (XProtect/Spotlight); esperar e tentar de novo resolve.
+for attempt in 1 2 3 4 5; do
+  if hdiutil create -volname "PT2VHF APRS Client ${version}" -srcfolder "$stage" -ov -format UDZO "$dmg"; then
+    break
+  fi
+  [[ "$attempt" == 5 ]] && { echo "hdiutil falhou 5 vezes" >&2; exit 1; }
+  echo "hdiutil falhou (tentativa $attempt); nova tentativa em $((attempt * 10)) s" >&2
+  sleep $((attempt * 10))
+done
 
 if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then
   codesign --force --timestamp --sign "$MACOS_SIGN_IDENTITY" "$dmg"
