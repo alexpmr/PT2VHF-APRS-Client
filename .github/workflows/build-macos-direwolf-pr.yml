@@ -1,0 +1,52 @@
+name: macOS DMG com Dire Wolf embutido (teste de PR)
+
+# Compila o Dire Wolf embutido e o DMG do macOS em PRs que mexem no modem/Bluetooth,
+# para testar num Mac antes da release. O DMG fica como artefato do workflow (não vai ao site).
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'macos/**'
+      - 'pt2vhf_aprs/embedded_modem.py'
+      - 'pt2vhf_aprs/ble_transport.py'
+      - '.github/workflows/build-macos-direwolf-pr.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-arm64:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Build Dire Wolf + DMG
+        shell: bash
+        run: PYTHON_BIN=python3 bash macos/build_macos.sh
+
+      - name: Check Dire Wolf inside the app
+        shell: bash
+        run: |
+          dw="dist/PT2VHF APRS Client.app/Contents/Frameworks/direwolf/direwolf"
+          test -x "$dw"
+          file "$dw"
+          otool -L "$dw"
+          plutil -p "dist/PT2VHF APRS Client.app/Contents/Info.plist" | grep -E 'NSMicrophone|NSBluetooth'
+          # Lista de placas de som (o runner pode não ter nenhuma; só confere que o binário roda).
+          printf 'ADEVICE "pt2vhf-list-devices"\nACHANNELS 1\nKISSPORT 0\nAGWPORT 0\n' > /tmp/dw.conf
+          "$dw" -c /tmp/dw.conf -t 0 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PT2VHF-APRS-Client-macOS-arm64-direwolf-test
+          path: |
+            dist-macos/*.dmg
+            build-direwolf/out/*
+          retention-days: 14

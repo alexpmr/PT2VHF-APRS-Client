@@ -7,5 +7,8 @@
   <true/>
   <key>com.apple.security.cs.disable-library-validation</key>
   <true/>
+  <!-- Dire Wolf embutido: entrada de áudio do rádio (Hardened Runtime). -->
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
 </dict>
 </plist>

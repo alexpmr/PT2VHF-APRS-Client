@@ -260,6 +260,8 @@
   let lastSerialPorts = [];
   let initialized = false;
   let pollTimer = null;
+  let modemDevicesLoaded = false;  // v2.1: modem embutido
+  let bleDevices = [];  // v2.1: última busca Bluetooth
   let serialPollTick = 0;
 
   async function requestJson(url, options = {}) {
@@ -342,6 +344,9 @@
               : tr('Serial conectada — aguardando dados'))
         : agwpe
           ? (rxState === 'active' ? 'AGWPE · ' + tr('RX ativo') : 'AGWPE · ' + tr('Aguardando dados do TNC.'))
+          : (transportMode === 'modem' || transportMode === 'ble')
+            ? (transportMode === 'modem' ? tr('Modem embutido') : 'Bluetooth') + ' · '
+              + (rxState === 'active' ? tr('RX ativo') : tr('Aguardando dados do TNC.'))
           : (rxState === 'active'
             ? tr('KISS TCP operacional — RX ativo')
             : tr('KISS TCP conectado — aguardando frames'));
@@ -460,6 +465,14 @@
       agwpe_host: String(val('tncAgwpeHost', '127.0.0.1')).trim(),
       agwpe_port: Number(val('tncAgwpePort', 8000)),
       agwpe_radio_port: Number(val('tncAgwpeRadioPort', 0)),
+      modem_audio_in: String(val('tncModemAudioIn')).trim(),
+      modem_audio_out: String(val('tncModemAudioOut')).trim(),
+      modem_ptt: val('tncModemPtt', 'vox'),
+      modem_ptt_port: String(val('tncModemPttPort')).trim(),
+      modem_kiss_port: Number(lastConfig?.modem_kiss_port ?? 8101),
+      modem_txdelay: Number(lastConfig?.modem_txdelay ?? 30),
+      ble_address: String(val('tncBleAddress')).trim(),
+      ble_name: bleNameFor(String(val('tncBleAddress')).trim()),
       auto_connect: checked('tncAutoConnect'),
       role: val('tncRole', 'monitor'),
       auto_tx_enabled: checked('tncAutoTxEnabled'),
@@ -494,6 +507,11 @@
       tncAgwpeHost: cfg.agwpe_host || '127.0.0.1',
       tncAgwpePort: cfg.agwpe_port ?? 8000,
       tncAgwpeRadioPort: cfg.agwpe_radio_port ?? 0,
+      tncModemAudioIn: cfg.modem_audio_in || '',
+      tncModemAudioOut: cfg.modem_audio_out || '',
+      tncModemPtt: cfg.modem_ptt || 'vox',
+      tncModemPttPort: cfg.modem_ptt_port || '',
+      tncBleAddress: cfg.ble_address || '',
       tncRole: cfg.role || 'monitor',
       tncDigiProfile: cfg.digi_profile || 'fill',
       tncDigiAliases: cfg.digi_aliases || '',
@@ -571,10 +589,94 @@
     const serialMode = mode === 'serial';
     const tcpMode = mode === 'tcp';
     const agwpeMode = mode === 'agwpe';
+    const modemMode = mode === 'modem';
+    const bleMode = mode === 'ble';
     $$('.tnc-serial-field').forEach(el => el.classList.toggle('hidden', !serialMode));
     $$('.tnc-tcp-field').forEach(el => el.classList.toggle('hidden', !tcpMode));
     $$('.tnc-agwpe-field').forEach(el => el.classList.toggle('hidden', !agwpeMode));
-    if (serialMode) void loadPorts({quiet:true});
+    $$('.tnc-modem-field').forEach(el => el.classList.toggle('hidden', !modemMode));
+    $$('.tnc-ble-field').forEach(el => el.classList.toggle('hidden', !bleMode));
+    $$('.tnc-rfbaud-field').forEach(el => el.classList.toggle('hidden', !(serialMode || modemMode)));
+    $('#tncSoftTncHint')?.classList.toggle('hidden', modemMode || bleMode);  // dica de Dire Wolf externo
+    syncModemPttPort();
+    if (serialMode || modemMode) void loadPorts({quiet:true});
+    if (modemMode && !modemDevicesLoaded) void loadModemDevices({quiet:true});
+  }
+
+  // v2.1: modem embutido (Dire Wolf dentro do app) — placas de som e PTT.
+  function syncModemPttPort() {
+    const ptt = val('tncModemPtt', 'vox');
+    const show = val('tncTransport', 'tcp') === 'modem' && ptt.startsWith('serial_');
+    $$('.tnc-modem-ptt-port').forEach(el => el.classList.toggle('hidden', !show));
+  }
+
+  function fillDatalist(id, names) {
+    const list = field(id);
+    if (!list) return;
+    list.innerHTML = '';
+    for (const name of names || []) {
+      const opt = document.createElement('option');
+      opt.value = name;
+      list.appendChild(opt);
+    }
+  }
+
+  async function loadModemDevices({quiet = false} = {}) {
+    const out = $('#tncModemStatus');
+    try {
+      if (out && !quiet) out.textContent = tr('Procurando placas de som…');
+      const data = await requestJson('/api/tnc/modem/devices');
+      modemDevicesLoaded = true;
+      if (!data.available) {
+        if (out) out.textContent = tr('Dire Wolf não encontrado nesta instalação.');
+        return;
+      }
+      fillDatalist('tncModemInputList', data.inputs);
+      fillDatalist('tncModemOutputList', data.outputs);
+      const inputs = data.inputs || [];
+      if (!val('tncModemAudioIn') && inputs.length === 1) field('tncModemAudioIn').value = inputs[0];
+      if (out) out.textContent = inputs.length
+        ? tr('Placas de som com entrada:') + ' ' + inputs.join(' · ')
+        : tr('O Dire Wolf não listou placas de som. Confira o cabo USB e clique de novo.');
+    } catch (error) {
+      if (out) out.textContent = tr('Não foi possível listar as placas de som:') + ' ' + error.message;
+    }
+  }
+
+  // v2.1: TNC KISS por Bluetooth LE (LoRa APRS).
+  function bleNameFor(address) {
+    const found = bleDevices.find(item => item.address === address);
+    return found ? found.name : (address && address === lastConfig?.ble_address ? (lastConfig?.ble_name || '') : '');
+  }
+
+  async function scanBle() {
+    const out = $('#tncBleStatus');
+    const select = field('tncBleDevice');
+    const button = $('#tncBleScan');
+    try {
+      if (button) button.disabled = true;
+      if (out) out.textContent = tr('Procurando rádios Bluetooth por alguns segundos…');
+      const data = await requestJson('/api/tnc/ble/scan', {method:'POST', body:JSON.stringify({})});
+      bleDevices = Array.isArray(data.devices) ? data.devices : [];
+      if (select) {
+        select.innerHTML = '';
+        for (const item of bleDevices) {
+          const opt = document.createElement('option');
+          opt.value = item.address;
+          opt.textContent = `${item.name} · ${item.mode === 'kiss' ? 'KISS' : 'TNC2'}` + (item.rssi != null ? ` · ${item.rssi} dBm` : '');
+          select.appendChild(opt);
+        }
+        select.classList.toggle('hidden', !bleDevices.length);
+      }
+      if (bleDevices.length && field('tncBleAddress')) field('tncBleAddress').value = bleDevices[0].address;
+      if (out) out.textContent = bleDevices.length
+        ? tr('Escolha o rádio e clique em Salvar TNC / RF e depois em Conectar TNC.')
+        : tr('Nenhum TNC Bluetooth encontrado. Ligue o TNC Bluetooth no firmware e desconecte o celular.');
+    } catch (error) {
+      if (out) out.textContent = tr('Não foi possível procurar rádios Bluetooth:') + ' ' + error.message;
+    } finally {
+      if (button) button.disabled = false;
+    }
   }
 
   function applyRolePreset() {
@@ -972,6 +1074,10 @@
     field('tncSerialProtocol')?.addEventListener('change',()=>updateSerialProfileHint());
     $('#tncRefreshPorts')?.addEventListener('click', () => loadPorts({force:true}));
     $('#tncDetectSoftTnc')?.addEventListener('click', () => { void detectSoftTnc(); });
+    $('#tncModemListDevices')?.addEventListener('click', () => { void loadModemDevices(); });
+    field('tncModemPtt')?.addEventListener('change', syncModemPttPort);
+    $('#tncBleScan')?.addEventListener('click', () => { void scanBle(); });
+    field('tncBleDevice')?.addEventListener('change', () => { if (field('tncBleAddress')) field('tncBleAddress').value = val('tncBleDevice'); });
     $('#tncKenwoodKissOn')?.addEventListener('click', () => { void kenwoodKiss(true); });
     $('#tncKenwoodKissOff')?.addEventListener('click', () => { void kenwoodKiss(false); });
     $('#tncRescanDevices')?.addEventListener('click', () => loadPorts({force:true}));

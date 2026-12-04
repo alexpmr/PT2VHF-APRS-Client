@@ -1,3 +1,12 @@
+## EM PR (próxima versão) — macOS sem Homebrew: Dire Wolf embutido e TNC Bluetooth (pedido de Jaume EA3HRE, 04/12/2026)
+
+- Novo transporte **Modem embutido (placa de som)**: Dire Wolf 1.8.1 compilado no CI do macOS (PortAudio e hidapi
+  estáticos, só bibliotecas do sistema), dentro do `.app`; o app gera a config, liga ao conectar e desliga ao
+  desconectar. Tela pede só placa de som (lista vinda do próprio Dire Wolf) e PTT (VOX, RTS/DTR, CM108). KISS TCP só em
+  127.0.0.1:8101. Fonte GPLv2 e licenças no DMG (`third_party/`). Ver `docs/DIREWOLF_EMBUTIDO.md`.
+- Novo transporte **Bluetooth KISS (LoRa)** com `bleak`: serviço KISS do aprs.fi/CA2RXU ou Nordic UART em texto TNC2.
+- **Pendência:** testar num Mac real com rádio (FTM-400/FTX-1 via placa de som e Heltec LoRa por Bluetooth).
+
 ## RESOLVIDO (v2.0.10, publicada em 03/12/2026) — Tela "Apoie o projeto" / PT2VHF Support (#201, pedido do Alex, 02/12/2026)
 
 - Porte do módulo do PT2VHF Mesh Analyzer v0.7.0, alinhado à v0.7.1 em 03/12/2026 (mesmo contrato, mesma configuração

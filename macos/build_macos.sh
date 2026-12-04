@@ -18,6 +18,10 @@ fi
 
 rm -rf build dist dist-macos
 mkdir -p dist-macos
+# Dire Wolf embutido (v2.1): modem de áudio sem Homebrew. PT2VHF_SKIP_DIREWOLF=1 pula.
+if [[ "${PT2VHF_SKIP_DIREWOLF:-0}" != "1" ]]; then
+  bash macos/build_direwolf.sh
+fi
 "$VENV/bin/pyinstaller" --noconfirm --clean macos/PT2VHF_APRS_Client_macOS.spec
 
 version="$(tr -d '\r\n ' < VERSION)"
@@ -63,9 +67,24 @@ else
   cp docs/INSTALL_MACOS.md "$stage/INSTALL_MACOS.md"
 fi
 cp LICENSE "$stage/LICENSE"
+if [[ -f build-direwolf/out/direwolf ]]; then
+  # GPLv2 do Dire Wolf: licença e código-fonte correspondente vão junto no DMG.
+  mkdir -p "$stage/third_party"
+  cp build-direwolf/out/*.tar.gz build-direwolf/out/*_LICENSE.txt "$stage/third_party/"
+  cp docs/DIREWOLF_EMBUTIDO.md "$stage/third_party/README_DIREWOLF.md"
+fi
 
 dmg="dist-macos/PT2VHF_APRS_Client_macOS_${label}_v${version}.dmg"
-hdiutil create -volname "PT2VHF APRS Client ${version}" -srcfolder "$stage" -ov -format UDZO "$dmg"
+# "hdiutil: create failed - Resource busy" acontece nos runners do GitHub quando o macOS ainda está
+# varrendo os arquivos recém-criados (XProtect/Spotlight); esperar e tentar de novo resolve.
+for attempt in 1 2 3 4 5; do
+  if hdiutil create -volname "PT2VHF APRS Client ${version}" -srcfolder "$stage" -ov -format UDZO "$dmg"; then
+    break
+  fi
+  [[ "$attempt" == 5 ]] && { echo "hdiutil falhou 5 vezes" >&2; exit 1; }
+  echo "hdiutil falhou (tentativa $attempt); nova tentativa em $((attempt * 10)) s" >&2
+  sleep $((attempt * 10))
+done
 
 if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then
   codesign --force --timestamp --sign "$MACOS_SIGN_IDENTITY" "$dmg"
