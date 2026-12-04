@@ -1,3 +1,16 @@
+## PRONTO PARA A PRÓXIMA VERSÃO — Descontinuar o Windows 7 Legacy (pedido do Alex, 04/12/2026)
+
+- A **2.0.10** é a última versão para Windows 7 SP1 x64. O job `windows-win7-legacy` saiu dos dois workflows de build,
+  e saíram também a spec, o instalador Inno, `requirements-windows7.txt`, `windows_legacy_app.py` e `WIN7_TEST.md`.
+  Notas da release e manual PDF não listam mais os arquivos Win7.
+- **OTA:** o app escolhe o pacote pelo nome exato. Um Win7 com a 2.0.10 que vir a 2.0.11 no site não acha
+  `..._Win7_Legacy_...` e mostra "não há instalador compatível com esta plataforma" (`unavailable_platform`); nunca baixa
+  o build do Windows 10/11. Os outros pacotes não mudam.
+- **Fica para depois (opcional):** o código de execução Legacy (`PT2VHF_WIN7_LEGACY`, `_run_legacy_app_shell`, modos
+  `windows-legacy-*` do updater) continua no app, sem uso nos builds novos; e o Python 3.8 deixa de ser exigido.
+- **Site:** tirar os dois pacotes Win7 de `updates.json` e de `scripts/publish_aprs_release.py`, com aviso curto em /aprs
+  (PR no PT2VHF-Site). Os contadores `win7-*` do `download.php` ficam, para não perder o histórico.
+
 ## RESOLVIDO (v2.0.10, publicada em 03/12/2026) — Tela "Apoie o projeto" / PT2VHF Support (#201, pedido do Alex, 02/12/2026)
 
 - Porte do módulo do PT2VHF Mesh Analyzer v0.7.0, alinhado à v0.7.1 em 03/12/2026 (mesmo contrato, mesma configuração
