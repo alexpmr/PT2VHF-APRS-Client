@@ -1210,5 +1210,13 @@
  "Outras formas de contribuir": "その他の支援方法",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Pix キーをコピーしました。銀行アプリの Pix の項目に貼り付けてください。",
  "Não foi possível copiar. Selecione a chave e copie manualmente.": "コピーできませんでした。キーを選択して手動でコピーしてください。",
- "Chave Pix:": "Pix キー:"
+ "Chave Pix:": "Pix キー:",
+ "Apagar agora todos os registros de \"{label}\"": "「{label}」のレコードを今すぐすべて削除",
+ "Não há registros de \"{label}\" para limpar.": "削除する「{label}」のレコードはありません。",
+ "Apagar TODOS os {count} registros de \"{label}\"? Esta operação não pode ser desfeita. Recomenda-se fazer backup do banco antes. As demais categorias e as políticas de retenção serão preservadas.": "「{label}」のレコード {count} 件をすべて削除しますか？この操作は元に戻せません。事前にデータベースのバックアップをおすすめします。他のカテゴリと保持ポリシーはそのまま残ります。",
+ "Limpando \"{label}\": {done} / {total} · Aguarde…": "「{label}」を削除中: {done} / {total} · お待ちください…",
+ "\"{label}\": {count} registros removidos.": "「{label}」: {count} 件のレコードを削除しました。",
+ "Erro ao limpar a categoria.": "カテゴリの削除中にエラーが発生しました。",
+ "Outra limpeza está em execução.": "別のクリーンアップを実行中です。",
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "送信待ちの TX メッセージがあります。完了してから削除してください。"
 };
