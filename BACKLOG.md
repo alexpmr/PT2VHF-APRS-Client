@@ -7,6 +7,28 @@
 - Novo transporte **Bluetooth KISS (LoRa)** com `bleak`: serviço KISS do aprs.fi/CA2RXU ou Nordic UART em texto TNC2.
 - **Pendência:** testar num Mac real com rádio (FTM-400/FTX-1 via placa de som e Heltec LoRa por Bluetooth).
 
+## Pendentes
+
+### Modem de áudio integrado, com escolha do dispositivo de entrada e saída (03/12/2026)
+
+- **Relato:** EA3HRE Jaume Guiluz (por e-mail, em espanhol), v2.0.10 no macOS com Yaesu FTX-1 (áudio USB). Sugere
+  poder escolher a fonte de áudio de entrada e de saída dentro do app, como no QTH (tela "Audio Modem Configuration":
+  Audio Output, Audio Input, volumes, monitor de nível, abas PTT e Advanced). Elogiou o programa como o mais completo
+  que tem para Mac. Em 03/12/2026 completou: rodar o Dire Wolf no Mac exige Homebrew, ele não tem esse conhecimento e
+  só usa aplicativos nativos; sem pressa.
+  Em 13/12/2026 acrescentou: rádios com dupla recepção entregam cada receptor em um canal do áudio USB estéreo (uma
+  frequência no canal esquerdo, outra no direito). Por isso, além do dispositivo, o app deve permitir escolher o canal,
+  como fazem WSJT-X e JTDX (enviou captura de tela).
+- **Causa provável:** não é erro. O cliente para PC só fala com TNC KISS (serial/TCP); para rádio com placa de som USB
+  depende do Dire Wolf externo (botão Detectar Dire Wolf, v1.15.7), que no macOS não tem instalador nativo. O APRS
+  Client for Android já tem modem AFSK 1200 por áudio.
+- **Resolver:** modem AFSK 1200 embutido na aba TNC / RF, com lista de dispositivos de áudio (entrada/saída), níveis,
+  monitor de entrada e PTT (CAT, RTS/DTR ou VOX), em Windows, Linux e macOS, sem depender de programa externo.
+  Alternativa menor: assistente que configura e inicia o Dire Wolf escolhendo o dispositivo de áudio (não resolve o
+  caso do macOS sem Homebrew).
+  Incluir seleção de canal de entrada (esquerdo, direito ou mono/ambos) e, na saída, o canal de transmissão, junto com
+  a lista de dispositivos de áudio.
+
 ## RESOLVIDO (v2.0.10, publicada em 03/12/2026) — Tela "Apoie o projeto" / PT2VHF Support (#201, pedido do Alex, 02/12/2026)
 
 - Porte do módulo do PT2VHF Mesh Analyzer v0.7.0, alinhado à v0.7.1 em 03/12/2026 (mesmo contrato, mesma configuração
