@@ -1240,5 +1240,10 @@
  "Procurando rádios Bluetooth por alguns segundos…": "数秒間 Bluetooth 無線機を検索しています…",
  "Escolha o rádio e clique em Salvar TNC / RF e depois em Conectar TNC.": "無線機を選び、「TNC / RFを保存」をクリックしてから「TNC に接続」をクリックしてください。",
  "Nenhum TNC Bluetooth encontrado. Ligue o TNC Bluetooth no firmware e desconecte o celular.": "Bluetooth TNC が見つかりません。ファームウェアで Bluetooth TNC をオンにし、スマートフォンとの接続を切ってください。",
- "Não foi possível procurar rádios Bluetooth:": "Bluetooth 無線機を検索できませんでした："
+ "Não foi possível procurar rádios Bluetooth:": "Bluetooth 無線機を検索できませんでした：",
+ "Canal do áudio": "オーディオチャンネル",
+ "Esquerdo (mono)": "左（モノラル）",
+ "Direito": "右",
+ "Ambos · transmite no esquerdo": "両方・左で送信",
+ "Ambos · transmite no direito": "両方・右で送信"
 };

@@ -55,6 +55,7 @@ TNC_DEFAULTS: dict[str, Any] = {
     "modem_ptt_port": "",
     "modem_kiss_port": 8101,
     "modem_txdelay": 30,
+    "modem_channel": "left",  # left (mono) | right | both | both_tx_right
     # v2.1: TNC KISS por Bluetooth LE (LoRa APRS; ver ble_transport.py).
     "ble_address": "",
     "ble_name": "",
@@ -88,7 +89,7 @@ STREAM_TRANSPORTS = {"tcp", "agwpe", "modem", "ble"}
 TNC_RECONNECT_KEYS = {
     "transport", "serial_port", "serial_baud", "tcp_host", "tcp_port", "agwpe_host", "agwpe_port", "agwpe_radio_port",
     "modem_audio_in", "modem_audio_out", "modem_ptt", "modem_ptt_port", "modem_kiss_port", "modem_txdelay",
-    "packet_rf_baud", "ble_address",
+    "modem_channel", "packet_rf_baud", "ble_address",
 }
 TRANSPORT_LABELS = {"tcp": "KISS TCP", "agwpe": "AGWPE", "modem": "Modem embutido (Dire Wolf)", "ble": "Bluetooth KISS"}
 
@@ -679,6 +680,9 @@ def _normalize_tnc_transport(merged: dict[str, Any]) -> None:
     if not (1024 <= merged["modem_kiss_port"] <= 65535):
         raise ValueError("Porta KISS do modem embutido inválida.")
     merged["modem_txdelay"] = max(10, min(100, int(merged.get("modem_txdelay") or 30)))
+    merged["modem_channel"] = str(merged.get("modem_channel") or "left").lower().strip()
+    if merged["modem_channel"] not in {"left", "right", "both", "both_tx_right"}:
+        raise ValueError("Canal de áudio do modem inválido: use esquerdo, direito ou ambos.")
 
 
 def _normalize_tnc_roles(merged: dict[str, Any]) -> None:
@@ -2159,7 +2163,13 @@ class TNCService:
                 if len(self._tx_activity) >= 60:
                     record_decision("tx", "suppressed", "Limite local de 60 transmissões/min atingido.", raw_tnc2=raw_tnc2)
                     continue
-                wire = raw_tx_frame(frame, port=int(cfg.get("agwpe_radio_port") or 0)) if cfg.get("transport") == "agwpe" else kiss_encode(frame)
+                if cfg.get("transport") == "agwpe":
+                    wire = raw_tx_frame(frame, port=int(cfg.get("agwpe_radio_port") or 0))
+                elif cfg.get("transport") == "modem":
+                    from .embedded_modem import kiss_tx_command
+                    wire = kiss_encode(frame, command=kiss_tx_command(cfg))
+                else:
+                    wire = kiss_encode(frame)
                 self._write_transport(wire)
                 self._tx_activity.append(time.monotonic())
                 self._set_status(last_tx_at=utc_now_iso())

@@ -1240,5 +1240,10 @@
  "Procurando rádios Bluetooth por alguns segundos…": "Enkele seconden zoeken naar Bluetooth-radio's…",
  "Escolha o rádio e clique em Salvar TNC / RF e depois em Conectar TNC.": "Kies de radio en klik op TNC / RF opslaan en daarna op TNC verbinden.",
  "Nenhum TNC Bluetooth encontrado. Ligue o TNC Bluetooth no firmware e desconecte o celular.": "Geen Bluetooth-TNC gevonden. Zet de Bluetooth-TNC aan in de firmware en verbreek de verbinding met de telefoon.",
- "Não foi possível procurar rádios Bluetooth:": "Kon niet naar Bluetooth-radio's zoeken:"
+ "Não foi possível procurar rádios Bluetooth:": "Kon niet naar Bluetooth-radio's zoeken:",
+ "Canal do áudio": "Audiokanaal",
+ "Esquerdo (mono)": "Links (mono)",
+ "Direito": "Rechts",
+ "Ambos · transmite no esquerdo": "Beide · zenden op links",
+ "Ambos · transmite no direito": "Beide · zenden op rechts"
 };

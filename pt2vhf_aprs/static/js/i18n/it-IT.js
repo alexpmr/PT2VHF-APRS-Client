@@ -1298,5 +1298,10 @@
  "Procurando rádios Bluetooth por alguns segundos…": "Ricerca di radio Bluetooth per alcuni secondi…",
  "Escolha o rádio e clique em Salvar TNC / RF e depois em Conectar TNC.": "Scegli la radio e fai clic su Salva TNC / RF e poi su Connetti TNC.",
  "Nenhum TNC Bluetooth encontrado. Ligue o TNC Bluetooth no firmware e desconecte o celular.": "Nessun TNC Bluetooth trovato. Attiva il TNC Bluetooth nel firmware e scollega il telefono.",
- "Não foi possível procurar rádios Bluetooth:": "Impossibile cercare radio Bluetooth:"
+ "Não foi possível procurar rádios Bluetooth:": "Impossibile cercare radio Bluetooth:",
+ "Canal do áudio": "Canale audio",
+ "Esquerdo (mono)": "Sinistro (mono)",
+ "Direito": "Destro",
+ "Ambos · transmite no esquerdo": "Entrambi · trasmette sul sinistro",
+ "Ambos · transmite no direito": "Entrambi · trasmette sul destro"
 };

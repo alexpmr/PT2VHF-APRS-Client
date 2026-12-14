@@ -24,6 +24,11 @@ Aba **TNC / RF → Transporte**:
   liga o processo ao conectar o TNC e o desliga ao desconectar. O app fala com ele por KISS TCP em `127.0.0.1:8101`
   (porta diferente da 8001 para não colidir com um Dire Wolf instalado à parte).
 - A lista de placas de som vem do próprio Dire Wolf (PortAudio), então os nomes batem exatamente com o `ADEVICE`.
+- **Canal do áudio** (pedido do Jaume, 13/12/2026, rádios de dupla recepção com um receptor em cada lado do áudio
+  USB estéreo, como no WSJT-X/JTDX): *Esquerdo (mono)* usa `ACHANNELS 1` e serve para placa só mono; *Direito* usa
+  `ACHANNELS 2`, `CHANNEL 1` e `KISSPORT 8101 1` (porta KISS só do canal direito; o app continua vendo canal 0);
+  *Ambos* decodifica os dois lados e transmite no esquerdo (canal KISS 0) ou no direito (o app manda o quadro com
+  canal KISS 1). O PTT vai só no canal que transmite.
 - `pt2vhf_aprs/ble_transport.py` usa o `bleak` (CoreBluetooth). Serviço KISS `00000001-ba2a-46c9-ae49-01b0961f68bb`
   (o mesmo do aprs.fi para iPhone) ou Nordic UART em texto TNC2; no modo texto as linhas viram quadros KISS e vice-versa.
 - Em Linux e Windows o modo **Modem embutido** também funciona se houver um `direwolf` no PATH (ou em

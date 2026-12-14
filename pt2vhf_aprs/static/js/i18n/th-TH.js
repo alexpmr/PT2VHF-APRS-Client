@@ -1301,5 +1301,10 @@
  "Procurando rádios Bluetooth por alguns segundos…": "กำลังค้นหาวิทยุ Bluetooth สักครู่…",
  "Escolha o rádio e clique em Salvar TNC / RF e depois em Conectar TNC.": "เลือกวิทยุ แล้วคลิกบันทึก TNC / RF จากนั้นคลิกเชื่อมต่อ TNC",
  "Nenhum TNC Bluetooth encontrado. Ligue o TNC Bluetooth no firmware e desconecte o celular.": "ไม่พบ TNC Bluetooth เปิด TNC Bluetooth ในเฟิร์มแวร์และตัดการเชื่อมต่อโทรศัพท์",
- "Não foi possível procurar rádios Bluetooth:": "ไม่สามารถค้นหาวิทยุ Bluetooth ได้:"
+ "Não foi possível procurar rádios Bluetooth:": "ไม่สามารถค้นหาวิทยุ Bluetooth ได้:",
+ "Canal do áudio": "ช่องสัญญาณเสียง",
+ "Esquerdo (mono)": "ซ้าย (โมโน)",
+ "Direito": "ขวา",
+ "Ambos · transmite no esquerdo": "ทั้งสอง · ส่งทางซ้าย",
+ "Ambos · transmite no direito": "ทั้งสอง · ส่งทางขวา"
 };

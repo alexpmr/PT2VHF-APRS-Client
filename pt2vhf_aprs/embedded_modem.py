@@ -28,6 +28,10 @@ from . import database as db
 
 DIREWOLF_ENV = "PT2VHF_DIREWOLF"
 PTT_MODES = ("vox", "serial_rts", "serial_dtr", "cm108")
+# Canal do áudio estéreo (rádios de dupla recepção põem um receptor em cada lado, como no WSJT-X/JTDX).
+# left: mono/esquerdo (ACHANNELS 1, serve também para placa só mono); right: só o direito;
+# both / both_tx_right: recebe nos dois e transmite no esquerdo / no direito.
+AUDIO_CHANNELS = ("left", "right", "both", "both_tx_right")
 LIST_DEVICES_MARKER = "pt2vhf-list-devices"
 LOG_LINES = 300
 
@@ -75,36 +79,64 @@ def validate_modem_config(cfg: dict[str, Any]) -> None:
         raise ValueError("Escolha a placa de som de entrada (áudio que vem do rádio).")
     if str(cfg.get("modem_ptt") or "vox") not in PTT_MODES:
         raise ValueError("PTT inválido: use VOX, RTS/DTR de uma porta serial ou CM108.")
+    if str(cfg.get("modem_channel") or "left") not in AUDIO_CHANNELS:
+        raise ValueError("Canal de áudio inválido: use esquerdo, direito ou ambos.")
     if str(cfg.get("modem_ptt")).startswith("serial_") and not str(cfg.get("modem_ptt_port") or "").strip():
         raise ValueError("Escolha a porta serial que aciona o PTT.")
 
 
+def audio_channel(cfg: dict[str, Any]) -> str:
+    value = str(cfg.get("modem_channel") or "left")
+    return value if value in AUDIO_CHANNELS else "left"
+
+
+def tx_radio_channel(cfg: dict[str, Any]) -> int:
+    """Canal de rádio do Dire Wolf em que o app transmite (0 = esquerdo, 1 = direito)."""
+    return 1 if audio_channel(cfg) in ("right", "both_tx_right") else 0
+
+
+def kiss_tx_command(cfg: dict[str, Any]) -> int:
+    """Primeiro byte do quadro KISS que o app manda ao modem embutido.
+
+    Só no modo "ambos, transmite no direito" a porta KISS carrega os dois canais e o quadro vai com canal 1.
+    Em "direito" a porta KISS é exclusiva do canal 1 e o Dire Wolf troca o 0 pelo 1 sozinho.
+    """
+    return 0x10 if audio_channel(cfg) == "both_tx_right" else 0x00
+
+
 def build_config(cfg: dict[str, Any], callsign: str = "") -> str:
-    """direwolf.conf mínimo: uma placa de som, um canal, PTT e KISS TCP só para o app."""
+    """direwolf.conf mínimo: uma placa de som, um ou dois canais, PTT e KISS TCP só para o app."""
     audio_in = str(cfg.get("modem_audio_in") or "").strip()
     audio_out = str(cfg.get("modem_audio_out") or "").strip() or audio_in
     baud = 9600 if int(cfg.get("packet_rf_baud") or 1200) == 9600 else 1200
+    channel = audio_channel(cfg)
+    stereo = channel != "left"
+    tx_chan = tx_radio_channel(cfg)
+    rx_chans = {"left": [0], "right": [1]}.get(channel, [0, 1])
     lines = [
         "# Gerado pelo PT2VHF APRS Client. Alterações aqui são sobrescritas ao conectar.",
         f"ADEVICE {_quote(audio_in)} {_quote(audio_out)}",
-        "ACHANNELS 1",
-        "CHANNEL 0",
-        f"MYCALL {_mycall(callsign)}",
-        f"MODEM {baud}",
+        f"ACHANNELS {2 if stereo else 1}",
     ]
     ptt = str(cfg.get("modem_ptt") or "vox")
     port = str(cfg.get("modem_ptt_port") or "").strip()
-    if ptt == "serial_rts":
-        lines.append(f"PTT {port} RTS")
-    elif ptt == "serial_dtr":
-        lines.append(f"PTT {port} DTR")
-    elif ptt == "cm108":
-        lines.append("PTT CM108")
-    # vox: sem linha PTT; o rádio entra em TX pelo VOX do próprio áudio.
     txdelay = max(10, min(100, int(cfg.get("modem_txdelay") or 30)))
+    for chan in sorted(set(rx_chans) | {tx_chan}):
+        lines += [f"CHANNEL {chan}", f"MYCALL {_mycall(callsign)}", f"MODEM {baud}"]
+        if chan == tx_chan:
+            # O PTT fica só no canal de transmissão (a mesma porta serial não abre duas vezes).
+            if ptt == "serial_rts":
+                lines.append(f"PTT {port} RTS")
+            elif ptt == "serial_dtr":
+                lines.append(f"PTT {port} DTR")
+            elif ptt == "cm108":
+                lines.append("PTT CM108")
+            # vox: sem linha PTT; o rádio entra em TX pelo VOX do próprio áudio.
+            lines.append(f"TXDELAY {txdelay}")
+    kiss_port = int(cfg.get("modem_kiss_port") or 8101)
+    # "right": a porta KISS só carrega o canal 1 e o app vê canal 0 nos dois sentidos (Dire Wolf 1.7+).
     lines += [
-        f"TXDELAY {txdelay}",
-        f"KISSPORT {int(cfg.get('modem_kiss_port') or 8101)}",
+        f"KISSPORT {kiss_port} 1" if channel == "right" else f"KISSPORT {kiss_port}",
         "AGWPORT 0",
         "",
     ]
@@ -244,6 +276,8 @@ class EmbeddedModem:
         joined = "\n".join(tail).lower()
         if "could not open audio" in joined or "pointless to continue without audio" in joined:
             hint = "Confira a placa de som escolhida e, no macOS, a permissão de Microfone em Ajustes do Sistema → Privacidade. "
+            if "channels" in joined or "achannels" in joined or "stereo" in joined:
+                hint += "Se a placa de som for mono, use o canal Esquerdo (mono). "
         return (self._last_exit or "Dire Wolf parou.") + " " + hint + ("Últimas linhas: " + " | ".join(tail[-5:]) if tail else "")
 
     def _stop_locked(self) -> None:

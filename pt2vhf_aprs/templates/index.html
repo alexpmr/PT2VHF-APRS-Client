@@ -1502,6 +1502,14 @@
               <option value="cm108">GPIO da placa de som (CM108/CM119)</option>
             </select>
           </label>
+          <label class="field tnc-modem-field hidden"><span>Canal do áudio</span>
+            <select id="tncModemChannel" name="modem_channel">
+              <option value="left" selected>Esquerdo (mono)</option>
+              <option value="right">Direito</option>
+              <option value="both">Ambos · transmite no esquerdo</option>
+              <option value="both_tx_right">Ambos · transmite no direito</option>
+            </select>
+          </label>
           <label class="field tnc-modem-field tnc-modem-ptt-port hidden"><span>Porta serial do PTT</span>
             <input id="tncModemPttPort" name="modem_ptt_port" list="tncSerialPortList" autocomplete="off" placeholder="Ex.: /dev/cu.usbserial-0001">
           </label>

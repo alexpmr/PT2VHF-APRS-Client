@@ -72,6 +72,42 @@ def test_build_config_ptt_lines(ptt, line):
     assert "MODEM 9600" in conf and "MYCALL N0CALL" in conf
 
 
+def test_build_config_audio_channel_left_is_mono_default():
+    conf = em.build_config(modem_cfg(), "")
+    assert "ACHANNELS 1" in conf and "CHANNEL 1" not in conf
+    assert em.kiss_tx_command(modem_cfg()) == 0x00
+
+
+def test_build_config_audio_channel_right_uses_single_channel_kiss_port():
+    cfg = modem_cfg(modem_channel="right", modem_ptt="cm108")
+    conf = em.build_config(cfg, "")
+    assert "ACHANNELS 2" in conf
+    assert "CHANNEL 1" in conf and "CHANNEL 0" not in conf
+    assert "KISSPORT 8101 1" in conf  # o app vê canal 0; o Dire Wolf usa o direito nos dois sentidos
+    assert conf.index("PTT CM108") > conf.index("CHANNEL 1")
+    assert em.kiss_tx_command(cfg) == 0x00
+
+
+@pytest.mark.parametrize("channel,tx_chan,command", [("both", 0, 0x00), ("both_tx_right", 1, 0x10)])
+def test_build_config_audio_channel_both(channel, tx_chan, command):
+    cfg = modem_cfg(modem_channel=channel, modem_ptt="serial_rts", modem_ptt_port="/dev/cu.x")
+    conf = em.build_config(cfg, "")
+    assert "ACHANNELS 2" in conf and "CHANNEL 0" in conf and "CHANNEL 1" in conf
+    assert conf.count("MODEM 1200") == 2
+    assert conf.count("PTT /dev/cu.x RTS") == 1  # PTT só no canal que transmite
+    ptt_at = conf.index("PTT /dev/cu.x RTS")
+    assert conf.rfind(f"CHANNEL {tx_chan}", 0, ptt_at) > conf.rfind(f"CHANNEL {1 - tx_chan}", 0, ptt_at)
+    assert "KISSPORT 8101\n" in conf
+    assert em.kiss_tx_command(cfg) == command
+
+
+def test_audio_channel_is_validated():
+    with pytest.raises(ValueError, match="Canal"):
+        tnc.normalize_tnc_config(modem_cfg(modem_channel="center"), strict=False)
+    assert tnc.normalize_tnc_config(modem_cfg(modem_channel="RIGHT"), strict=True)["modem_channel"] == "right"
+    assert "modem_channel" in tnc.TNC_RECONNECT_KEYS
+
+
 def test_validate_modem_config_messages():
     with pytest.raises(ValueError, match="placa de som"):
         em.validate_modem_config(modem_cfg(modem_audio_in=""))

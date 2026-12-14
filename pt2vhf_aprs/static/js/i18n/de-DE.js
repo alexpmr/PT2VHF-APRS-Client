@@ -1298,5 +1298,10 @@
  "Procurando rádios Bluetooth por alguns segundos…": "Bluetooth-Funkgeräte werden einige Sekunden lang gesucht…",
  "Escolha o rádio e clique em Salvar TNC / RF e depois em Conectar TNC.": "Wählen Sie das Funkgerät und klicken Sie auf TNC / HF speichern und dann auf TNC verbinden.",
  "Nenhum TNC Bluetooth encontrado. Ligue o TNC Bluetooth no firmware e desconecte o celular.": "Kein Bluetooth-TNC gefunden. Schalten Sie den Bluetooth-TNC in der Firmware ein und trennen Sie das Handy.",
- "Não foi possível procurar rádios Bluetooth:": "Bluetooth-Funkgeräte konnten nicht gesucht werden:"
+ "Não foi possível procurar rádios Bluetooth:": "Bluetooth-Funkgeräte konnten nicht gesucht werden:",
+ "Canal do áudio": "Audiokanal",
+ "Esquerdo (mono)": "Links (mono)",
+ "Direito": "Rechts",
+ "Ambos · transmite no esquerdo": "Beide · Senden links",
+ "Ambos · transmite no direito": "Beide · Senden rechts"
 };

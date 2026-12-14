@@ -1240,5 +1240,10 @@
  "Procurando rádios Bluetooth por alguns segundos…": "正在搜索蓝牙电台，需要几秒钟…",
  "Escolha o rádio e clique em Salvar TNC / RF e depois em Conectar TNC.": "选择电台，点击“保存TNC / RF”，再点击“连接 TNC”。",
  "Nenhum TNC Bluetooth encontrado. Ligue o TNC Bluetooth no firmware e desconecte o celular.": "未找到蓝牙 TNC。请在固件中开启蓝牙 TNC，并断开手机连接。",
- "Não foi possível procurar rádios Bluetooth:": "无法搜索蓝牙电台："
+ "Não foi possível procurar rádios Bluetooth:": "无法搜索蓝牙电台：",
+ "Canal do áudio": "音频声道",
+ "Esquerdo (mono)": "左声道（单声道）",
+ "Direito": "右声道",
+ "Ambos · transmite no esquerdo": "双声道 · 左声道发射",
+ "Ambos · transmite no direito": "双声道 · 右声道发射"
 };

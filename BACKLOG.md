@@ -5,6 +5,7 @@
   desconectar. Tela pede só placa de som (lista vinda do próprio Dire Wolf) e PTT (VOX, RTS/DTR, CM108). KISS TCP só em
   127.0.0.1:8101. Fonte GPLv2 e licenças no DMG (`third_party/`). Ver `docs/DIREWOLF_EMBUTIDO.md`.
 - Novo transporte **Bluetooth KISS (LoRa)** com `bleak`: serviço KISS do aprs.fi/CA2RXU ou Nordic UART em texto TNC2.
+- **Canal do áudio** (Jaume, 13/12/2026): Esquerdo (mono), Direito, Ambos com TX no esquerdo ou no direito.
 - **Pendência:** testar num Mac real com rádio (FTM-400/FTX-1 via placa de som e Heltec LoRa por Bluetooth).
 
 ## Pendentes
