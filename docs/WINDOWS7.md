@@ -1,6 +1,12 @@
-# Windows 7 Legacy
+# Windows 7 Legacy (descontinuado)
 
-O PT2VHF APRS Client mantém um build separado para **Windows 7 SP1 x64**.
+> **Descontinuado em 04/12/2026.** A **2.0.10** é a última versão para Windows 7 SP1 x64.
+> Quem já a tem instalada continua usando normalmente; a verificação de versão passa a
+> avisar que não há instalador para esta plataforma e nunca troca o programa por um
+> build do Windows 10/11. O build, a spec, o instalador e o `requirements-windows7.txt`
+> saíram do repositório; o histórico abaixo fica só como registro.
+
+O PT2VHF APRS Client mantinha um build separado para **Windows 7 SP1 x64**.
 
 ## Arquitetura da edição Legacy
 

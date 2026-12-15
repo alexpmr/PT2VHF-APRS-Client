@@ -941,6 +941,7 @@
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Pix key copied. Paste it into your bank's app, under the Pix option.",
  "Não foi possível copiar. Selecione a chave e copie manualmente.": "Could not copy. Select the key and copy it manually.",
  "Chave Pix:": "Pix key:",
+ "Erro ao limpar a categoria.": "Could not clear the category.",
  "Modem embutido (placa de som)": "Built-in modem (sound card)",
  "Bluetooth KISS (LoRa)": "Bluetooth KISS (LoRa)",
  "Modem embutido": "Built-in modem",

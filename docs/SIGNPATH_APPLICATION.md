@@ -13,10 +13,13 @@ https://github.com/alexpmr/PT2VHF-APRS-Client
 Alex Rodrigues — GitHub @alexpmr
 
 **Project type:**  
-Open-source Windows desktop application for APRS/APRS-IS amateur-radio operation.
+Open-source desktop application for APRS/APRS-IS amateur-radio operation (Windows, Linux and macOS).
 
-**Primary platform:**  
-Windows x64
+**Platforms to be signed through SignPath:**  
+Windows x64 and Windows ARM64 (macOS builds are signed separately with an Apple Developer ID).
+
+**Download page:**  
+https://www.pt2vhf.com/aprs
 
 ## Description
 
@@ -56,9 +59,11 @@ The current build includes `aprslib` under GNU GPL v2; this is explicitly disclo
 
 ## Existing release
 
-Current Windows release:
+Current release (December 2026): v2.0.10
 
-https://github.com/alexpmr/PT2VHF-APRS-Client/releases/tag/v0.2.1
+https://github.com/alexpmr/PT2VHF-APRS-Client/releases/latest
+
+Official downloads are linked from https://www.pt2vhf.com/aprs and the in-app updater (which checks the SHA-256 of every package).
 
 Release artifacts are produced by GitHub Actions on GitHub-hosted Windows runners.
 
@@ -117,7 +122,9 @@ The program connects to networked systems only as part of user-visible applicati
 - the APRS-IS server configured by the user;
 - OpenStreetMap tile infrastructure;
 - third-party static web resources documented in the privacy policy;
-- browser geolocation only after explicit user request and browser permission.
+- browser geolocation only after explicit user request and browser permission;
+- the update check at www.pt2vhf.com (optionally includes the station callsign; the user can turn this off in the settings);
+- the voluntary "Support the project" screen, only when the user opens it.
 
 The Windows installer displays a privacy notice before installation.
 
@@ -166,10 +173,11 @@ Official signed artifacts must:
 
 ## Requested artifact names
 
-- `PT2VHF_APRS_Client.exe`
-- `PT2VHF_APRS_Client_Setup_x64.exe`
+- `PT2VHF_APRS_Client.exe` (the program installed by the setup)
+- `PT2VHF_APRS_Client_Portable_x64_v<version>.exe` and `PT2VHF_APRS_Client_Portable_ARM64_v<version>.exe`
+- `PT2VHF_APRS_Client_Setup_x64_v<version>.exe` and `PT2VHF_APRS_Client_Setup_ARM64_v<version>.exe`
 
-The portable ZIP contains the application tree; signing should apply to signable project-owned Windows binaries inside the artifact according to the SignPath Artifact Configuration.
+All of them carry product name `PT2VHF APRS Client` and the product version from `VERSION`.
 
 ## Contact / ownership verification
 
