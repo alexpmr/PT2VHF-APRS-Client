@@ -127,3 +127,23 @@ def test_frontend_has_cancel_eta_and_category_actions():
     assert "data-retention-clear-category" in js
     assert "/api/topology/rf-coverage?hours=" in js
     assert "rfCoverageEnabled" in js
+
+
+def test_retention_clear_button_sits_next_to_select_and_is_translated():
+    """v2.0.11: "Limpar" colado ao select de cada categoria, com textos nos 10 idiomas."""
+    import json, re
+    root = Path(__file__).resolve().parents[1] / "pt2vhf_aprs/static"
+    js = (root / "js/app.js").read_text(encoding="utf-8")
+    css = (root / "css/app.css").read_text(encoding="utf-8")
+    assert "control.append(select, clearButton)" in js
+    assert ".retention-control select { width: auto" in css
+    seg = js[js.index("const retentionCategories"):js.index("$('#saveRetentionPolicy')")]
+    keys = set(re.findall(r"uiFmt\(\s*'([^']+)'", seg)) | set(re.findall(r"\bui\('([^']+)'", seg))
+    assert 'Apagar TODOS os {count} registros de "{label}"? Esta operação não pode ser desfeita. Recomenda-se fazer backup do banco antes. As demais categorias e as políticas de retenção serão preservadas.' in keys
+    for lang in ("es", "fr", "de-DE", "it-IT", "ja-JP", "nl-NL", "pl-PL", "zh-CN", "th-TH"):
+        text = (root / "js/i18n" / (lang + ".js")).read_text(encoding="utf-8")
+        catalog = json.loads(text[text.index("= {") + 2:].rstrip().rstrip(";"))
+        missing = sorted(k for k in keys if k not in catalog)
+        assert not missing, (lang, missing)
+        for key in keys:
+            assert set(re.findall(r"\{\w+\}", key)) == set(re.findall(r"\{\w+\}", catalog[key])), (lang, key)

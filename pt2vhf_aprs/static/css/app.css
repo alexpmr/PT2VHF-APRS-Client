@@ -4985,15 +4985,17 @@ html[lang="zh-CN"] body {
 .analysis-category-metric { padding: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); display: grid; gap: 5px; min-width: 0; }
 .analysis-category-metric span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .analysis-category-metric strong { color: var(--text); font-size: 19px; font-variant-numeric: tabular-nums; }
-.retention-category-row { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }
-.retention-category-row > .field { flex: 1; min-width: 0; }
-.retention-clear-button { flex-shrink: 0; font-size: 11px; padding: 8px; min-height: 34px; }
+/* v2.0.11: select com a largura das opções e "Limpar" colado nele, na mesma altura. */
+.retention-category-row { min-width: 0; }
+.retention-control { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.retention-control select { width: auto !important; max-width: 100%; flex: 0 0 auto; }
+.retention-clear-button { flex: 0 0 auto; min-height: 38px; padding: 7px 12px; font-size: 13px; }
 .rf-record-cancel, .global-processing-cancel { cursor: pointer; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; font-size: 21px; line-height: 1; padding: 2px 7px; }
 .rf-record-progress-head { display: flex; gap: 10px; align-items: center; }
 .rf-record-progress-head strong { flex: 1; }
 .global-processing-card { position: relative; }
 .global-processing-cancel { align-self: flex-start; margin-left: 6px; }
-@media (max-width: 640px) { .retention-category-row { flex-wrap: wrap; } .retention-clear-button { width: 100%; } }
+
 
 
 /* Map toolbar: compact layout without clipping menus or forcing horizontal scrolling. */

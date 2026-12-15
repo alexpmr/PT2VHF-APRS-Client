@@ -1271,5 +1271,13 @@
  "Outras formas de contribuir": "ช่องทางสนับสนุนอื่น",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "คัดลอกคีย์ Pix แล้ว วางในแอปธนาคารของคุณ ที่ตัวเลือก Pix",
  "Não foi possível copiar. Selecione a chave e copie manualmente.": "คัดลอกไม่สำเร็จ โปรดเลือกคีย์แล้วคัดลอกเอง",
- "Chave Pix:": "คีย์ Pix:"
+ "Chave Pix:": "คีย์ Pix:",
+ "Apagar agora todos os registros de \"{label}\"": "ลบระเบียนทั้งหมดของ \"{label}\" ทันที",
+ "Não há registros de \"{label}\" para limpar.": "ไม่มีระเบียนของ \"{label}\" ให้ลบ",
+ "Apagar TODOS os {count} registros de \"{label}\"? Esta operação não pode ser desfeita. Recomenda-se fazer backup do banco antes. As demais categorias e as políticas de retenção serão preservadas.": "ลบระเบียนทั้งหมด {count} รายการของ \"{label}\" หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้ แนะนำให้สำรองฐานข้อมูลก่อน หมวดหมู่อื่นและนโยบายการเก็บรักษาจะยังคงอยู่",
+ "Limpando \"{label}\": {done} / {total} · Aguarde…": "กำลังลบ \"{label}\": {done} / {total} · โปรดรอ…",
+ "\"{label}\": {count} registros removidos.": "\"{label}\": ลบแล้ว {count} ระเบียน",
+ "Erro ao limpar a categoria.": "เกิดข้อผิดพลาดขณะลบหมวดหมู่",
+ "Outra limpeza está em execução.": "มีการล้างข้อมูลอื่นกำลังทำงานอยู่",
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "มีข้อความ TX ที่รอส่ง โปรดรอให้เสร็จก่อนลบ"
 };

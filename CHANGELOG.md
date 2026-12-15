@@ -1,3 +1,7 @@
+## Não lançado
+
+- **Retenção e tamanho do banco:** em Configuração → Banco, cada categoria (estações, mensagens, pacotes, tracklogs etc.) mostra o período com a largura exata das opções e, colado nele, o botão "Limpar", que apaga na hora só aquela categoria do SQLite, sem precisar apagar o banco à mão. Antes de apagar, o app mostra quantos registros vão sair e pede confirmação; se não houver nada para apagar, só avisa. Mensagens TX ainda pendentes continuam bloqueando a limpeza. Textos nos 10 idiomas.
+
 ## 2.0.10 - 2026-12-03
 
 - **Apoie o projeto (#201):** nova tela de contribuição voluntária por Pix, Buy Me a Coffee e GitHub Sponsors, igual à do PT2VHF Mesh Analyzer 0.7.1. Botão ♥ no cabeçalho (ao lado de "Verificar versão"; em janelas com menos de 1500 px aparece só o coração) e cartões em Sobre e Ajuda. O programa continua 100% gratuito, sem publicidade, sem assinatura obrigatória e sem nenhuma função diferente para quem contribui.

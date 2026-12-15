@@ -1210,5 +1210,13 @@
  "Outras formas de contribuir": "Andere manieren om bij te dragen",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Pix-sleutel gekopieerd. Plak hem in de app van je bank, bij de optie Pix.",
  "Não foi possível copiar. Selecione a chave e copie manualmente.": "Kopiëren is mislukt. Selecteer de sleutel en kopieer die handmatig.",
- "Chave Pix:": "Pix-sleutel:"
+ "Chave Pix:": "Pix-sleutel:",
+ "Apagar agora todos os registros de \"{label}\"": "Nu alle records van \"{label}\" wissen",
+ "Não há registros de \"{label}\" para limpar.": "Er zijn geen records van \"{label}\" om te wissen.",
+ "Apagar TODOS os {count} registros de \"{label}\"? Esta operação não pode ser desfeita. Recomenda-se fazer backup do banco antes. As demais categorias e as políticas de retenção serão preservadas.": "ALLE {count} records van \"{label}\" wissen? Dit kan niet ongedaan worden gemaakt. Maak eerst een back-up van de database. Andere categorieën en de bewaarregels blijven behouden.",
+ "Limpando \"{label}\": {done} / {total} · Aguarde…": "\"{label}\" wissen: {done} / {total} · Even geduld…",
+ "\"{label}\": {count} registros removidos.": "\"{label}\": {count} records verwijderd.",
+ "Erro ao limpar a categoria.": "Fout bij het wissen van de categorie.",
+ "Outra limpeza está em execução.": "Er loopt al een andere opschoning.",
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "Er zijn TX-berichten in behandeling; laat ze eerst afronden."
 };

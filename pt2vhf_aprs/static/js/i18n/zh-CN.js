@@ -1210,5 +1210,13 @@
  "Outras formas de contribuir": "其他支持方式",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "已复制 Pix 密钥。请在银行应用的 Pix 选项中粘贴。",
  "Não foi possível copiar. Selecione a chave e copie manualmente.": "无法复制。请选中密钥并手动复制。",
- "Chave Pix:": "Pix 密钥："
+ "Chave Pix:": "Pix 密钥：",
+ "Apagar agora todos os registros de \"{label}\"": "立即删除“{label}”的全部记录",
+ "Não há registros de \"{label}\" para limpar.": "没有可删除的“{label}”记录。",
+ "Apagar TODOS os {count} registros de \"{label}\"? Esta operação não pode ser desfeita. Recomenda-se fazer backup do banco antes. As demais categorias e as políticas de retenção serão preservadas.": "删除“{label}”的全部 {count} 条记录？此操作无法撤销。建议先备份数据库。其他类别和保留策略不受影响。",
+ "Limpando \"{label}\": {done} / {total} · Aguarde…": "正在删除“{label}”：{done} / {total} · 请稍候…",
+ "\"{label}\": {count} registros removidos.": "“{label}”：已删除 {count} 条记录。",
+ "Erro ao limpar a categoria.": "删除该类别时出错。",
+ "Outra limpeza está em execução.": "另一项清理正在进行中。",
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "有待发送的 TX 消息；请等它们完成后再删除。"
 };

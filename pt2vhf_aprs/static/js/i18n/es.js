@@ -1268,5 +1268,13 @@
  "Outras formas de contribuir": "Otras formas de contribuir",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Clave Pix copiada. Pégala en la aplicación de tu banco, en la opción Pix.",
  "Não foi possível copiar. Selecione a chave e copie manualmente.": "No se pudo copiar. Selecciona la clave y cópiala manualmente.",
- "Chave Pix:": "Clave Pix:"
+ "Chave Pix:": "Clave Pix:",
+ "Apagar agora todos os registros de \"{label}\"": "Borrar ahora todos los registros de \"{label}\"",
+ "Não há registros de \"{label}\" para limpar.": "No hay registros de \"{label}\" para borrar.",
+ "Apagar TODOS os {count} registros de \"{label}\"? Esta operação não pode ser desfeita. Recomenda-se fazer backup do banco antes. As demais categorias e as políticas de retenção serão preservadas.": "¿Borrar TODOS los {count} registros de \"{label}\"? Esta operación no se puede deshacer. Se recomienda hacer una copia de seguridad de la base de datos antes. Las demás categorías y las políticas de retención se conservarán.",
+ "Limpando \"{label}\": {done} / {total} · Aguarde…": "Borrando \"{label}\": {done} / {total} · Espere…",
+ "\"{label}\": {count} registros removidos.": "\"{label}\": {count} registros eliminados.",
+ "Erro ao limpar a categoria.": "Error al borrar la categoría.",
+ "Outra limpeza está em execução.": "Ya hay otra limpieza en curso.",
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "Hay mensajes TX pendientes; espere a que terminen antes de borrar."
 };

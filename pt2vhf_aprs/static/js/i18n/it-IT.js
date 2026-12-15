@@ -1268,5 +1268,13 @@
  "Outras formas de contribuir": "Altri modi per contribuire",
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Chiave Pix copiata. Incollala nell'app della tua banca, nell'opzione Pix.",
  "Não foi possível copiar. Selecione a chave e copie manualmente.": "Impossibile copiare. Seleziona la chiave e copiala manualmente.",
- "Chave Pix:": "Chiave Pix:"
+ "Chave Pix:": "Chiave Pix:",
+ "Apagar agora todos os registros de \"{label}\"": "Elimina ora tutti i record di \"{label}\"",
+ "Não há registros de \"{label}\" para limpar.": "Non ci sono record di \"{label}\" da eliminare.",
+ "Apagar TODOS os {count} registros de \"{label}\"? Esta operação não pode ser desfeita. Recomenda-se fazer backup do banco antes. As demais categorias e as políticas de retenção serão preservadas.": "Eliminare TUTTI i {count} record di \"{label}\"? L’operazione non può essere annullata. Si consiglia di fare prima un backup del database. Le altre categorie e le regole di conservazione restano invariate.",
+ "Limpando \"{label}\": {done} / {total} · Aguarde…": "Eliminazione di \"{label}\": {done} / {total} · Attendere…",
+ "\"{label}\": {count} registros removidos.": "\"{label}\": {count} record rimossi.",
+ "Erro ao limpar a categoria.": "Errore durante l’eliminazione della categoria.",
+ "Outra limpeza está em execução.": "È già in corso un’altra pulizia.",
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "Ci sono messaggi TX in sospeso; attendi che terminino prima di eliminare."
 };
