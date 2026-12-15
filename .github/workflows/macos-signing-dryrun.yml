@@ -1,0 +1,46 @@
+name: macOS signing dry run
+
+# Testa o processo de assinatura do macOS com assinatura ad hoc ("-"), sem certificado nem notarização.
+# Não publica nada. Ver docs/MACOS_SIGNING.md.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - macos/**
+      - .github/workflows/macos-signing-dryrun.yml
+
+permissions:
+  contents: read
+
+jobs:
+  macos-adhoc-sign:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Build and sign ad hoc
+        shell: bash
+        env:
+          MACOS_SIGN_IDENTITY: '-'
+        run: PYTHON_BIN=python3 bash macos/build_macos.sh
+
+      - name: Check signature of every Mach-O
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="dist/PT2VHF APRS Client.app"
+          codesign --display --verbose=2 "$app"
+          bad=0
+          while IFS= read -r -d '' f; do
+            if file "$f" | grep -q "Mach-O"; then
+              codesign --verify --strict "$f" 2>/dev/null || { echo "Sem assinatura válida: $f"; bad=1; }
+            fi
+          done < <(find "$app/Contents" -type f -print0)
+          test "$bad" = 0

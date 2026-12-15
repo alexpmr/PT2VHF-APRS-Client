@@ -98,6 +98,21 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows\installer.iss
           Copy-Item dist\PT2VHF_APRS_Client_Portable_x64.exe "dist-installer\PT2VHF_APRS_Client_Portable_x64_v$version.exe" -Force
 
+      - name: Check product metadata required by SignPath
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $files = @("dist\PT2VHF_APRS_Client\PT2VHF_APRS_Client.exe", "dist-installer\PT2VHF_APRS_Client_Portable_x64_v$version.exe", "dist-installer\PT2VHF_APRS_Client_Setup_x64_v$version.exe")
+          foreach ($f in $files) {
+            $info = (Get-Item $f).VersionInfo
+            # O Inno Setup grava os textos do instalador completados com espaços: compara sem eles.
+            $name = "$($info.ProductName)".Trim()
+            $prodVersion = "$($info.ProductVersion)".Trim()
+            Write-Host "$f -> '$name' '$prodVersion'"
+            if ($name -ne 'PT2VHF APRS Client') { throw "ProductName errado em $f" }
+            if ($prodVersion -ne $version) { throw "ProductVersion errado em $f" }
+          }
+
       - name: Read version for artifact name
         shell: bash
         run: echo "APP_VERSION=$(tr -d '\r\n ' < VERSION)" >> "$GITHUB_ENV"
@@ -194,6 +209,21 @@ jobs:
           Set-Content windows\installer_arm64.iss -Value $installerScript -Encoding UTF8
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows\installer_arm64.iss
           Copy-Item dist\PT2VHF_APRS_Client_Portable_ARM64.exe "dist-installer-arm64\PT2VHF_APRS_Client_Portable_ARM64_v$version.exe" -Force
+
+      - name: Check product metadata required by SignPath
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $files = @("dist\PT2VHF_APRS_Client\PT2VHF_APRS_Client.exe", "dist-installer-arm64\PT2VHF_APRS_Client_Portable_ARM64_v$version.exe", "dist-installer-arm64\PT2VHF_APRS_Client_Setup_ARM64_v$version.exe")
+          foreach ($f in $files) {
+            $info = (Get-Item $f).VersionInfo
+            # O Inno Setup grava os textos do instalador completados com espaços: compara sem eles.
+            $name = "$($info.ProductName)".Trim()
+            $prodVersion = "$($info.ProductVersion)".Trim()
+            Write-Host "$f -> '$name' '$prodVersion'"
+            if ($name -ne 'PT2VHF APRS Client') { throw "ProductName errado em $f" }
+            if ($prodVersion -ne $version) { throw "ProductVersion errado em $f" }
+          }
 
       - name: Read version for artifact name
         shell: bash

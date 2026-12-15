@@ -1,4 +1,5 @@
 """v2.0.7: perfis de vários TNCs (pergunta de usuário em 26/11/2026)."""
+import gc
 import tempfile
 from pathlib import Path
 
@@ -10,11 +11,14 @@ from pt2vhf_aprs.web import create_app
 
 @pytest.fixture()
 def client(monkeypatch):
-    with tempfile.TemporaryDirectory() as td:
+    # No Windows, uma conexão SQLite ainda não coletada segura o arquivo e a limpeza da pasta
+    # falhava de vez em quando (WinError 32). Coleta antes e não deixa a limpeza derrubar o teste.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
         monkeypatch.setattr(db, "DB_PATH", Path(td) / "profiles.db")
         monkeypatch.setattr(tnc_service, "_schema_ready_db_path", None)
         db.init_db()
         yield create_app().test_client()
+        gc.collect()
 
 
 def test_profiles_save_list_load_delete(client):
