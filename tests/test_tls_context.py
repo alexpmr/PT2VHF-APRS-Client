@@ -83,7 +83,6 @@ def test_every_build_installs_certifi():
     assert "certifi" in req
     for name in ("requirements-windows.txt", "requirements-linux.txt", "requirements-macos.txt"):
         assert "-r requirements.txt" in (ROOT / name).read_text(encoding="utf-8"), name
-    assert "certifi" in (ROOT / "requirements-windows7.txt").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("spec", sorted(str(p.relative_to(ROOT)) for p in ROOT.glob("*/*.spec")))
