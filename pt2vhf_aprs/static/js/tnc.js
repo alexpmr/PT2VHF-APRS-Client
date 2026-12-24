@@ -632,6 +632,10 @@
       hint.textContent = 'Radtel RT-950 Pro · TNC KISS UART: verifique RX/Both no rádio e 115200 bps na porta serial (atual: '+baud+' bps). O baud da UART não é o baud packet RF.';
       hint.classList.remove('hidden');return;
     }
+    if(profile==='anytone_d890'){
+      hint.textContent=tr('Anytone AT-D890UV: pareie o Bluetooth do rádio no computador, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app (firmware 1.05, relato do KF7TBM).');
+      hint.classList.remove('hidden');return;
+    }
     if(profile==='kantronics'){
       hint.textContent='TNC terminal: bytes ASCII/comandos podem ser esperados. Use KISS apenas quando o equipamento estiver realmente configurado para KISS.';
       hint.classList.remove('hidden');return;
@@ -963,6 +967,10 @@
         if(field('tncPacketRfBaud'))field('tncPacketRfBaud').value='1200';
       }
       if(profile==='kenwood_tm_d700'&&field('tncPacketRfBaud'))field('tncPacketRfBaud').value='1200';
+      if(profile==='anytone_d890'){  // KISS pelo Bluetooth SPP; ar em 1200 bps
+        if(field('tncSerialProtocol'))field('tncSerialProtocol').value='kiss';
+        if(field('tncPacketRfBaud'))field('tncPacketRfBaud').value='1200';
+      }
       if(profile==='radtel_rt950_pro'){
         if(field('tncSerialProtocol'))field('tncSerialProtocol').value='kiss';
         if(field('tncSerialBaud')) field('tncSerialBaud').value = '115200';

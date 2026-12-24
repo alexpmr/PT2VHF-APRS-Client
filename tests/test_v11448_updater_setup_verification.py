@@ -32,12 +32,6 @@ def test_setup_helper_verifies_running_version_not_only_exit_code(tmp_path, monk
     assert text.index('findstr /C:"version=%target% "') < ok
 
 
-def test_legacy_setup_uses_its_own_inno_app_id(tmp_path, monkeypatch):
-    text = _helper_text(tmp_path, monkeypatch, mode="windows-legacy-installer")
-    assert "{0CE6C737-4D5A-4B9C-BACE-71406DFA1425}_is1" in text
-    assert 'set "exename=PT2VHF_APRS_Client_Win7_Legacy_x64.exe"' in text
-
-
 def test_last_update_result_parsing(tmp_path, monkeypatch):
     result_file = tmp_path / "last_update_result.txt"
     monkeypatch.setattr(updater, "UPDATE_RESULT_FILE", result_file)

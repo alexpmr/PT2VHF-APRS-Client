@@ -68,16 +68,6 @@ def test_lan_diagnostics_requires_real_ip_socket_probe(monkeypatch):
     assert status["state"] == "restart-required"
 
 
-def test_win7_chromium_handoff_zero_does_not_trigger_fallback():
-    # Linux CI não importa a shell Windows (pystray/Win32 indisponíveis).
-    root = Path(__file__).resolve().parents[1]
-    source = (root / "windows_app.py").read_text(encoding="utf-8")
-    assert "exit_code = _legacy_shell_process.poll()" in source
-    assert "if exit_code == 0:" in source
-    assert 'diag.log_event("win7_legacy_shell_handoff"' in source
-    assert 'raise RuntimeError(f"Shell encerrou imediatamente (exit={exit_code}).")' in source
-
-
 def test_config_retention_and_lan_controls_exist():
     root = Path(__file__).resolve().parents[1]
     html = (root / "pt2vhf_aprs/templates/index.html").read_text(encoding="utf-8")

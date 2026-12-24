@@ -308,11 +308,12 @@ class APRSService:
                 if not passcode:
                     passcode = str(calculate_aprs_passcode(call))
                 login = f"user {call} pass {passcode} vers PT2VHFAPRSClient {VERSION}"
-                aprs_filter = expand_filter(str(cfg.get("aprs_filter") or "").strip(), cfg)
+                aprs_filter, filter_warning = login_filter(cfg)
                 if aprs_filter:
                     login += f" filter {aprs_filter}"
                 self._set_status(
                     active_filter=aprs_filter,
+                    last_error=filter_warning,
                     packets_received=0,
                     last_packet_at="",
                 )
@@ -1386,6 +1387,37 @@ def expand_filter(value: str, cfg: dict[str, Any]) -> str:
             raise ValueError("O filtro abreviado r/RAIO exige latitude e longitude configuradas.")
         return f"r/{float(cfg['latitude']):.5f}/{float(cfg['longitude']):.5f}/{m.group(1)}"
     return value
+
+OWN_BASE_CALL_RE = re.compile(r"^[A-Z0-9]{3,9}$")
+NO_POSITION_FILTER_WARNING = (
+    "Sem latitude/longitude configuradas, o filtro de raio r/ não vale: chegam só as estações do seu indicativo. "
+    "Defina a posição da estação em Configuração."
+)
+
+
+def own_stations_filter(cfg: dict[str, Any]) -> str:
+    """Filtro b/ com todas as estações do próprio indicativo (repetidoras, iGates, fixa, móvel).
+
+    Igual ao app Android 1.7: elas chegam mesmo fora do raio ou sem posição configurada.
+    """
+    base = str(cfg.get("callsign") or "").upper().strip().split("-", 1)[0]
+    if not OWN_BASE_CALL_RE.fullmatch(base):
+        return ""
+    return f"b/{base}/{base}-*"
+
+
+def login_filter(cfg: dict[str, Any]) -> tuple[str, str]:
+    """Filtro enviado no login do APRS-IS e um aviso para a interface (vazio se não houver)."""
+    own = own_stations_filter(cfg)
+    try:
+        user_filter = expand_filter(str(cfg.get("aprs_filter") or "").strip(), cfg)
+    except ValueError:
+        return own, NO_POSITION_FILTER_WARNING if own else ""
+    parts = user_filter.split()
+    if own and own not in parts:
+        parts.append(own)
+    return " ".join(parts), ""
+
 
 def extract_source(line: str) -> str:
     return line.split(">", 1)[0].strip() if ">" in line else ""

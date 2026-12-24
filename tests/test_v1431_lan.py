@@ -86,11 +86,3 @@ def test_accessible_address_reports_only_when_lan_bound():
     assert "if (scope === 'lan') shareUrl = lanCandidate;" in src
     assert "access.external_access_confirmed" in src
     assert "remote_test_urls" in src
-
-
-def test_win7_popup_probe_logs_child_windows_only():
-    src = (Path(__file__).resolve().parents[1] /
-           "pt2vhf_aprs/diagnostics.py").read_text(encoding="utf-8")
-    assert 'os.getenv("PT2VHF_WIN7_LEGACY") != "1"' in src
-    assert "pt2vhf-win7-window-diagnostics" in src
-    assert "if value not in child_pids:" in src

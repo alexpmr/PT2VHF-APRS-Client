@@ -69,6 +69,8 @@
     h63: '<strong>Map does not load</strong><span>Check your Internet connection or blocks to the CDN/tiles. The other tabs keep working even when the map does not load.</span>',
     h64: '<strong>Wrong distances</strong><span>Check your station’s latitude and longitude in Settings.</span>',
     h65: '<strong>No sound alert</strong><span>Check the sound option in Settings → Appearance and the system volume.</span>',
+    h69: '<strong>Anytone AT-D890UV</strong><span>Works in TNC mode (firmware 1.05, confirmed by KF7TBM with the phone app). On the PC: pair the radio\'s Bluetooth, set VOX/BT = KISS TNC in the CPS and use the Bluetooth outgoing COM port with the Anytone AT-D890UV profile. The radio only transmits with GPS locked and the same SSID on the radio and in the app.</span>',
+    h70: '<strong>My own stations do not show up</strong><span>The Client always asks APRS-IS for your callsign\'s stations (b/CALL/CALL-*), even outside the filter range. Without latitude and longitude the r/ filter does not apply and only they arrive.</span>',
     h66: 'Questions, problems or suggestions?',
     h67: 'Contact me',
     h68: 'If you need help setting up the program, found a problem or have a suggestion, get in touch.',

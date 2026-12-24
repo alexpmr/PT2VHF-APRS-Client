@@ -88,7 +88,7 @@ This avoids creating a workflow that appears signed but silently publishes unsig
 
 `build-production-current.yml` assina nos jobs `windows-x64` e `windows-arm64`, em duas rodadas por arquitetura.
 Tudo só roda quando o segredo `SIGNPATH_API_TOKEN` existe (`SIGNPATH_ENABLED`). Sem ele, o build sai sem assinatura,
-como antes. O Win7 Legacy não é assinado (vai ser descontinuado).
+como antes. O Windows 7 Legacy foi descontinuado e não tem build.
 
 1. **Rodada 1:** `PT2VHF_APRS_Client.exe` (o programa que o instalador copia para Arquivos de Programas) e o
    portátil (`PT2VHF_APRS_Client_Portable_x64.exe` / `_ARM64.exe`).

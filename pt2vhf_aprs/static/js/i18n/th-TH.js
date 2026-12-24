@@ -2,6 +2,8 @@
  * Um arquivo por idioma (desde a v2.0.7); para traduzir um texto novo, acrescente a chave aqui e nos
  * outros idiomas. O corpo é JSON puro (tools/i18n_audit.py lê direto). */
 (window.PT2VHF_I18N = window.PT2VHF_I18N || {})['th-TH'] = {
+ "Sem latitude/longitude configuradas, o filtro de raio r/ não vale: chegam só as estações do seu indicativo. Defina a posição da estação em Configuração.": "ยังไม่ได้ตั้งค่าละติจูด/ลองจิจูด ตัวกรองรัศมี r/ จึงไม่ทำงาน: จะได้รับเฉพาะสถานีของสัญญาณเรียกขานของคุณ โปรดตั้งตำแหน่งสถานีในการตั้งค่า",
+ "Anytone AT-D890UV: pareie o Bluetooth do rádio no computador, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app (firmware 1.05, relato do KF7TBM).": "Anytone AT-D890UV: จับคู่บลูทูธของวิทยุกับคอมพิวเตอร์ ตั้ง VOX/BT = KISS TNC ใน CPS และใช้พอร์ต COM ขาออกของบลูทูธ วิทยุจะส่งเฉพาะเมื่อ GPS จับสัญญาณได้และ SSID ในวิทยุกับในแอปตรงกัน (เฟิร์มแวร์ 1.05 รายงานโดย KF7TBM)",
  "Verificar versão": "ตรวจเวอร์ชัน",
  "Verificar se há versão nova": "ตรวจว่ามีเวอร์ชันใหม่หรือไม่",
  "Verificando…": "กำลังตรวจสอบ…",

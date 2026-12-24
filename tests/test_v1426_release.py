@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pt2vhf_aprs import updater
 from i18n_catalogs import LOCALES, all_text as i18n_all_text, catalog as i18n_catalog
 
 
@@ -11,19 +10,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
-
-
-
-
-def test_v1426_legacy_updater_assets_and_portable_in_place(monkeypatch):
-    monkeypatch.setattr(updater, "_machine", lambda: "x86_64")
-    monkeypatch.setattr(updater, "current_update_mode", lambda: "windows-legacy-portable")
-    assert updater.desired_asset_name("1.14.26") == "PT2VHF_APRS_Client_Win7_Legacy_Portable_x64_v1.14.26.exe"
-    monkeypatch.setattr(updater, "current_update_mode", lambda: "windows-legacy-installer")
-    assert updater.desired_asset_name("1.14.26") == "PT2VHF_APRS_Client_Setup_Win7_Legacy_x64_v1.14.26.exe"
-    source = read("pt2vhf_aprs/updater.py")
-    assert 'mode in {"windows-legacy-portable", "windows-legacy-installer"}' in source
-    assert "destination = current" in source
 
 
 def test_v1426_web_lan_status_remains_available():

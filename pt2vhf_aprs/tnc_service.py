@@ -581,7 +581,7 @@ def _normalize_tnc_transport(merged: dict[str, Any]) -> None:
         raise ValueError("Baud rate serial inválido.")
 
     merged["device_profile"] = str(merged.get("device_profile") or "generic_kiss").lower().strip()
-    if merged["device_profile"] not in {"generic_kiss", "radtel_rt950_pro", "kenwood_tm_d700", "kenwood_tm_d710",
+    if merged["device_profile"] not in {"generic_kiss", "radtel_rt950_pro", "anytone_d890", "kenwood_tm_d700", "kenwood_tm_d710",
                                         "kenwood_ts2000", "kantronics", "agwpe", "generic"}:
         raise ValueError("Perfil de equipamento TNC inválido.")
     merged["serial_protocol"] = str(merged.get("serial_protocol") or "kiss").lower().strip()

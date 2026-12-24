@@ -1,5 +1,8 @@
 ## Não lançado
 
+- **Suas estações sempre chegam (como no Android 1.7, relato do PY2TED):** o login no APRS-IS passa a pedir também `b/INDICATIVO/INDICATIVO-*`, então as suas repetidoras, iGates, estação fixa e móveis aparecem mesmo fora do raio do filtro. Sem latitude/longitude, o filtro abreviado `r/RAIO` não impede mais a conexão: o Client conecta só com as suas estações e avisa para definir a posição em Configuração (10 idiomas).
+- **Anytone AT-D890UV (relato do KF7TBM):** novo perfil "Anytone AT-D890UV · KISS Bluetooth" em TNC / RF, que já ajusta KISS e 1200 bps, com a orientação de parear o Bluetooth, escolher VOX/BT = KISS TNC no CPS e usar a porta COM de saída. O rádio só transmite com GPS travado e o mesmo SSID no rádio e no app (firmware 1.05). Confirmado com o app do celular; no PC ainda não testado. Ajuda ganhou os itens "Anytone AT-D890UV" e "Minhas estações não aparecem" nos 10 idiomas.
+- **Windows 7 removido de vez:** sai o código de execução do Windows 7 Legacy (`PT2VHF_WIN7_LEGACY`, janela pelo Chrome/Chromium/Brave, sonda de janelas e os modos `windows-legacy-*` do atualizador). O build já tinha saído na #207. Plataformas: Windows 10/11 (x64 e ARM64), Linux x86_64 e macOS Apple Silicon.
 - **Retenção e tamanho do banco:** em Configuração → Banco, cada categoria (estações, mensagens, pacotes, tracklogs etc.) mostra o período com a largura exata das opções e, colado nele, o botão "Limpar", que apaga na hora só aquela categoria do SQLite, sem precisar apagar o banco à mão. Antes de apagar, o app mostra quantos registros vão sair e pede confirmação; se não houver nada para apagar, só avisa. Mensagens TX ainda pendentes continuam bloqueando a limpeza. Textos nos 10 idiomas.
 
 ## 2.0.10 - 2026-12-03

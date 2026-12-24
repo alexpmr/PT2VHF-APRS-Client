@@ -1,4 +1,4 @@
-"""Smoke HTTP real para os builds modernos e Win7 Legacy (Python 3.8+)."""
+"""Smoke HTTP real dos builds (Windows 10/11, Linux e macOS)."""
 from __future__ import annotations
 
 import json
