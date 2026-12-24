@@ -884,7 +884,9 @@
     "PY2TED",
     "PY2ZOT",
     "Raspberry Pi / Digirig",
-    "Rege"
+    "Rege",
+    "PT2ATC",
+    "PY2ARS"
   ],
   "es": [
     "# logresp ... verified",
@@ -1789,7 +1791,9 @@
     "PY2TED",
     "PY2ZOT",
     "Raspberry Pi / Digirig",
-    "Rege"
+    "Rege",
+    "PT2ATC",
+    "PY2ARS"
   ],
   "fr": [
     "# logresp ... verified",
@@ -2694,7 +2698,9 @@
     "PY2TED",
     "PY2ZOT",
     "Raspberry Pi / Digirig",
-    "Rege"
+    "Rege",
+    "PT2ATC",
+    "PY2ARS"
   ],
   "de-DE": [
     "# logresp ... verified",
@@ -3599,7 +3605,9 @@
     "PY2TED",
     "PY2ZOT",
     "Raspberry Pi / Digirig",
-    "Rege"
+    "Rege",
+    "PT2ATC",
+    "PY2ARS"
   ],
   "it-IT": [
     "# logresp ... verified",
@@ -4504,6 +4512,8 @@
     "PY2TED",
     "PY2ZOT",
     "Raspberry Pi / Digirig",
-    "Rege"
+    "Rege",
+    "PT2ATC",
+    "PY2ARS"
   ]
 }
