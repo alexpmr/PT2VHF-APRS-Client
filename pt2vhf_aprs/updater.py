@@ -37,7 +37,6 @@ SETUP_LOG_FILE = UPDATE_DIR / "installer_setup.log"
 # registro a pasta onde o Setup realmente instalou o programa.
 INNO_APP_IDS = {
     "windows-installer": "{4A513928-71DA-4DD7-9C06-13D0D8E90FEA}",
-    "windows-legacy-installer": "{0CE6C737-4D5A-4B9C-BACE-71406DFA1425}",
 }
 
 _update_operation_lock = threading.Lock()
@@ -66,9 +65,6 @@ def current_update_mode() -> str:
     exe = Path(sys.executable)
     if sys.platform == "win32":
         name = exe.name.lower()
-        legacy = os.getenv("PT2VHF_WIN7_LEGACY") == "1" or "win7_legacy" in name
-        if legacy:
-            return "windows-legacy-portable" if "portable" in name else "windows-legacy-installer"
         return "windows-portable" if "portable" in name else "windows-installer"
     if sys.platform == "darwin":
         return "macos-dmg"
@@ -94,11 +90,7 @@ def desired_asset_name(version: str) -> str:
     version = str(version or "").lstrip("vV")
     mode = current_update_mode()
     machine = _machine()
-    if mode == "windows-legacy-portable":
-        return f"PT2VHF_APRS_Client_Win7_Legacy_Portable_x64_v{version}.exe"
-    if mode == "windows-legacy-installer":
-        return f"PT2VHF_APRS_Client_Setup_Win7_Legacy_x64_v{version}.exe"
-    if mode in {"windows-portable", "windows-legacy-portable"}:
+    if mode == "windows-portable":
         arch = "ARM64" if machine == "arm64" else "x64"
         return f"PT2VHF_APRS_Client_Portable_{arch}_v{version}.exe"
     if mode == "windows-installer":
@@ -122,8 +114,6 @@ def install_supported(mode: str | None = None) -> bool:
     if not _is_frozen() and os.getenv("PT2VHF_ALLOW_SOURCE_UPDATE") != "1":
         return False
     machine = _machine()
-    if mode in {"windows-legacy-portable", "windows-legacy-installer"}:
-        return sys.platform == "win32" and machine == "x86_64"
     if mode.startswith("windows-"):
         return sys.platform == "win32" and machine in {"x86_64", "arm64"}
     if mode == "macos-dmg":
@@ -351,9 +341,6 @@ def _record_site_download_count() -> None:
         "linux-deb": "linux-deb",
         "linux-tar": "linux-tar",
         "macos-dmg": "mac-dmg",
-        # v1.14.61: atualizações OTA do Windows 7 Legacy também contam.
-        "windows-legacy-installer": "win7-setup",
-        "windows-legacy-portable": "win7-portable",
     }
     prefix = names.get(current_update_mode())
     if not prefix:
@@ -614,7 +601,7 @@ def _write_windows_cmd_helper(pending: dict[str, Any]) -> Path:
         'ping 127.0.0.1 -n 6 >nul',
     ]
 
-    if mode in {"windows-portable", "windows-legacy-portable"}:
+    if mode == "windows-portable":
         destination = current
         backup = _portable_backup_path(current)
         lines += [
@@ -774,7 +761,7 @@ def _write_windows_helper(pending: dict[str, Any]) -> Path:
         "Start-Sleep -Milliseconds 500\n"
     )
 
-    if mode in {"windows-portable", "windows-legacy-portable"}:
+    if mode == "windows-portable":
         destination = current.parent / path.name
         backup = _portable_backup_path(current)
         body = (

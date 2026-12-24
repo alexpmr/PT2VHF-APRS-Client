@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import ctypes
 import os
-import platform
 import socket
-import subprocess
 import sys
 import threading
 import time
@@ -44,7 +42,6 @@ _tray_icon: pystray.Icon | None = None
 _browser_mode = False
 _quitting = False
 _server_handle = None
-_legacy_shell_process = None
 
 
 def _already_running() -> bool:
@@ -226,9 +223,6 @@ def _mark_updated_instance_ready() -> None:
 
 
 def _show_native_window(*_args) -> None:
-    if os.getenv("PT2VHF_WIN7_LEGACY") == "1" and not _browser_mode:
-        _launch_legacy_app_window()
-        return
     if _browser_mode or _window is None:
         _open_browser()
         return
@@ -478,123 +472,6 @@ class NativeApi:
 
 
 
-def _legacy_browser_candidates() -> list[Path]:
-    candidates: list[Path] = []
-    env_paths = [
-        os.getenv("PROGRAMFILES"),
-        os.getenv("PROGRAMFILES(X86)"),
-        os.getenv("LOCALAPPDATA"),
-    ]
-    relative = [
-        Path("Google/Chrome/Application/chrome.exe"),
-        Path("Chromium/Application/chrome.exe"),
-        Path("BraveSoftware/Brave-Browser/Application/brave.exe"),
-    ]
-    for base in env_paths:
-        if not base:
-            continue
-        for rel in relative:
-            path = Path(base) / rel
-            if path not in candidates:
-                candidates.append(path)
-    return candidates
-
-
-def _find_legacy_app_browser() -> Path | None:
-    for path in _legacy_browser_candidates():
-        try:
-            if path.is_file():
-                return path
-        except Exception:
-            continue
-    return None
-
-
-def _launch_legacy_app_window() -> bool:
-    global _legacy_shell_process
-    url = _current_url()
-    browser = _find_legacy_app_browser()
-    diag.log_event(
-        "win7_legacy_shell_probe",
-        version=__version__,
-        executable=str(sys.executable),
-        browser=str(browser or ""),
-        url=url,
-        argv=list(sys.argv),
-        windows=platform.platform(),
-        machine=platform.machine(),
-        python=sys.version,
-    )
-    if browser is None:
-        try:
-            ctypes.windll.user32.MessageBoxW(
-                None,
-                native_text.text("legacy_no_browser"),
-                APP_NAME,
-                0x30,
-            )
-        except Exception:
-            pass
-        diag.log_event("win7_legacy_shell_fallback_browser", reason="compatible_app_browser_not_found")
-        return bool(webbrowser.open(url, new=2))
-
-    profile_dir = db.DB_PATH.parent / "win7-shell-profile"
-    profile_dir.mkdir(parents=True, exist_ok=True)
-    args = [
-        str(browser),
-        f"--app={url}",
-        "--new-window",
-        "--disable-background-mode",
-        "--no-first-run",
-        "--disable-default-apps",
-        f"--user-data-dir={profile_dir}",
-    ]
-    try:
-        _legacy_shell_process = subprocess.Popen(
-            args,
-            close_fds=True,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        diag.log_event(
-            "win7_legacy_shell_started",
-            browser=str(browser),
-            pid=_legacy_shell_process.pid,
-            url=url,
-        )
-        time.sleep(0.8)
-        exit_code = _legacy_shell_process.poll()
-        if exit_code == 0:
-            # Chromium may forward --app to an existing browser process and exit
-            # the short-lived launcher successfully. This is not an update error.
-            diag.log_event("win7_legacy_shell_handoff", exit_code=0, browser=str(browser),
-                           profile_dir=str(profile_dir), url=url, pid=_legacy_shell_process.pid)
-            return True
-        if exit_code is not None:
-            raise RuntimeError(f"Shell encerrou imediatamente (exit={exit_code}).")
-        return True
-    except Exception as exc:
-        diag.log_event("win7_legacy_shell_failed", browser=str(browser), error=str(exc), url=url)
-        try:
-            ctypes.windll.user32.MessageBoxW(
-                None,
-                native_text.text("legacy_shell_failed") + f"\n\n{native_text.text('details')}: {exc}",
-                APP_NAME,
-                0x30,
-            )
-        except Exception:
-            pass
-        return bool(webbrowser.open(url, new=2))
-
-
-def _run_legacy_app_shell(icon: pystray.Icon) -> int:
-    if not _launch_legacy_app_window():
-        diag.log_event("win7_legacy_shell_no_window", url=_current_url())
-    icon.run()
-    return 0
-
-
 def _run_browser_mode(icon: pystray.Icon) -> int:
     _open_browser()
     icon.run()
@@ -633,30 +510,26 @@ def _run_embedded_window(icon: pystray.Icon) -> int:
         _shutdown_components()
         return 0
     except Exception as exc:
-        legacy = os.getenv("PT2VHF_WIN7_LEGACY") == "1"
         netfx_failure = (
             "default .net runtime" in str(exc).lower()
             or "pythonnet" in str(exc).lower()
             or "set_runtime_from_env" in str(exc).lower()
         )
-        diag.log_event("embedded_window_failed", gui=gui, legacy=legacy,
+        diag.log_event("embedded_window_failed", gui=gui,
                        netfx_failure=netfx_failure, error=str(exc),
-                       fallback="default_browser" if not legacy else "disabled")
+                       fallback="default_browser")
         try:
             # On systems where pythonnet cannot initialize CLR, blocking
             # MessageBox dialogs prevent a seamless usable Web fallback.
             if os.name == "nt" and not netfx_failure:
                 message = (
                     native_text.text("window_failed") + "\n\n"
-                    + native_text.text("window_failed_legacy" if legacy else "window_failed_browser") + "\n\n"
+                    + native_text.text("window_failed_browser") + "\n\n"
                     + f"{native_text.text('details')}: {exc}"
                 )
                 ctypes.windll.user32.MessageBoxW(None, message, APP_NAME, 0x30)
         except Exception:
             pass
-        if legacy:
-            _shutdown_components()
-            return 3
         _open_browser()
         tray_thread.join()
         return 0
@@ -768,9 +641,6 @@ def main() -> int:
 
     diag.start_watchdog(URL)
     _mark_updated_instance_ready()
-    if os.getenv("PT2VHF_WIN7_LEGACY") == "1":
-        diag.start_legacy_window_diagnostics()
-
 
     if not _browser_mode:
         try:
@@ -788,9 +658,6 @@ def main() -> int:
 
     if _browser_mode:
         return _run_browser_mode(_tray_icon)
-
-    if os.getenv("PT2VHF_WIN7_LEGACY") == "1":
-        return _run_legacy_app_shell(_tray_icon)
 
     return _run_embedded_window(_tray_icon)
 

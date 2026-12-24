@@ -1,4 +1,4 @@
-# PT2VHF APRS Client - v2.0.10
+# PT2VHF APRS Client - v2.0.11
 
 Cliente APRS-IS para Windows, Linux e macOS, com mapas, mensagens, topologia RF e TNC.
 
@@ -8,11 +8,13 @@ Cliente APRS-IS para Windows, Linux e macOS, com mapas, mensagens, topologia RF 
 
 
 <!-- DOWNLOAD_TABLE_START -->
-## Downloads — versão 2.0.10 (publicação pendente)
+## Downloads — versão 2.0.11 (publicação pendente)
 
-A v2.0.10 é distribuída somente pelo [site oficial PT2VHF](https://www.pt2vhf.com/aprs), com instalador e portátil Windows x64/ARM64, Linux x86_64 (AppImage/.deb/.tar.gz) e macOS Apple Silicon.
-O [OTA oficial](https://www.pt2vhf.com/update.php?product=aprs) oferece a v2.0.10 quando os pacotes forem publicados e conferidos por tamanho e SHA-256.
+A v2.0.11 é distribuída somente pelo [site oficial PT2VHF](https://www.pt2vhf.com/aprs), com instalador e portátil Windows 10/11 x64/ARM64, Linux x86_64 (AppImage/.deb/.tar.gz) e macOS Apple Silicon. O Windows 7 não é mais suportado (a 2.0.10 foi a última versão para ele).
+O [OTA oficial](https://www.pt2vhf.com/update.php?product=aprs) oferece a v2.0.11 quando os pacotes forem publicados e conferidos por tamanho e SHA-256.
 <!-- DOWNLOAD_TABLE_END -->
+
+A **v2.0.11** sempre recebe pelo APRS-IS as estações do seu indicativo (mesmo fora do raio do filtro ou sem posição configurada), traz o perfil **Anytone AT-D890UV** (KISS pelo Bluetooth) em TNC / RF, o botão **Limpar** ao lado de cada categoria da retenção e encerra o suporte ao Windows 7.
 
 A **v2.0.10** traz a tela **♥ Apoie o projeto**, com contribuição voluntária por Pix (imagem com QR Code e chave), Buy Me a Coffee ou GitHub Sponsors; o programa continua 100% gratuito e igual para todos.
 

@@ -1,4 +1,4 @@
-"""Valida invariantes mínimas antes de empacotar a release v2.0.10."""
+"""Valida invariantes mínimas antes de empacotar a release v2.0.11."""
 import base64
 import hashlib
 from pathlib import Path
@@ -10,15 +10,16 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-assert read("VERSION").strip() == "2.0.10"
-assert '__version__ = "2.0.10"' in read("pt2vhf_aprs/__init__.py")
-assert "filevers=(2, 0, 10, 0)" in read("windows/version_info.txt")
-assert "prodvers=(2, 0, 10, 0)" in read("windows/version_info.txt")
-assert "## 2.0.10 - 2026-12-03" in read("CHANGELOG.md")
-assert '"2.0.10": {' in read("pt2vhf_aprs/version_notes.py")
+assert read("VERSION").strip() == "2.0.11"
+assert '__version__ = "2.0.11"' in read("pt2vhf_aprs/__init__.py")
+assert "filevers=(2, 0, 11, 0)" in read("windows/version_info.txt")
+assert "prodvers=(2, 0, 11, 0)" in read("windows/version_info.txt")
+assert "## 2.0.11 - 2026-12-24" in read("CHANGELOG.md")
+assert '"2.0.11": {' in read("pt2vhf_aprs/version_notes.py")
 for workflow in (".github/workflows/build-production-current.yml",
                  ".github/workflows/build-full-current.yml"):
-    assert "apply_release_2_0_10.py" in read(workflow)
+    assert "apply_release_2_0_11.py" in read(workflow)
+    assert "apply_release_2_0_10.py" not in read(workflow)
     assert "apply_release_2_0_9.py" not in read(workflow)
     assert "apply_release_2_0_8.py" not in read(workflow)
     assert "apply_release_2_0_7.py" not in read(workflow)
@@ -317,3 +318,13 @@ print("v2.0.8 TLS/macOS invariants OK")
 assert "auto_install_updates" in database and "/api/update/progress" in read("pt2vhf_aprs/web.py")
 assert 'name="auto_install_updates"' in html
 print("v2.0.9 splash/OTA invariants OK")
+# v2.0.10: tela Apoie o projeto.
+assert "support_local" in html
+print("v2.0.10 support invariants OK")
+
+# v2.0.11: estações próprias no filtro do APRS-IS, Anytone AT-D890UV, Limpar na retenção e fim do Windows 7.
+aprs = read("pt2vhf_aprs/aprs_service.py")
+assert "def login_filter(" in aprs and "login_filter(cfg)" in aprs
+assert '"anytone_d890"' in tnc and 'value="anytone_d890"' in html
+assert "PT2VHF_WIN7_LEGACY" not in read("windows_app.py") and "windows-legacy" not in updater
+print("v2.0.11 release validation OK")

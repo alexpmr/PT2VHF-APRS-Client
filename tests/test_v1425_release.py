@@ -4,7 +4,6 @@ from pathlib import Path
 
 from pt2vhf_aprs import database as db
 from pt2vhf_aprs import local_server
-from pt2vhf_aprs import updater
 from i18n_catalogs import LOCALES, all_text as i18n_all_text, catalog as i18n_catalog
 
 
@@ -80,16 +79,6 @@ def test_v1425_py2fdg_is_credited():
     assert "<strong>PY2FDG</strong>" in html
     assert "<span>Fábio</span>" in html
     assert "Mensagens agendadas e melhorias de usabilidade" in html
-
-
-def test_v1425_win7_legacy_assets_are_isolated(monkeypatch):
-    monkeypatch.setattr(updater, "_machine", lambda: "x86_64")
-    monkeypatch.setattr(updater, "current_update_mode", lambda: "windows-legacy-portable")
-    assert updater.desired_asset_name("1.14.25") == "PT2VHF_APRS_Client_Win7_Legacy_Portable_x64_v1.14.25.exe"
-    monkeypatch.setattr(updater, "current_update_mode", lambda: "windows-legacy-installer")
-    assert updater.desired_asset_name("1.14.25") == "PT2VHF_APRS_Client_Setup_Win7_Legacy_x64_v1.14.25.exe"
-
-
 
 
 def test_v1425_release_metadata_is_consistent():

@@ -1,4 +1,16 @@
-## PRONTO PARA A PRÓXIMA VERSÃO — Descontinuar o Windows 7 Legacy (pedido do Alex, 04/12/2026)
+## RESOLVIDO (v2.0.11, 24/12/2026) — Melhorias do Android 1.7 no PC e Windows 7 fora de vez (pedido do Alex, 24/12/2026)
+
+- **Pedido:** "algo que possa ser implementado nas 2 plataformas?" / "sim, mas inclua remoção da versão win7 no site e
+  na geração. Acho que pode ter só para windows 10/11, mac e linux."
+- **Estações do próprio indicativo:** `login_filter()` acrescenta `b/BASE/BASE-*` ao filtro do APRS-IS; sem posição, o
+  `r/RAIO` vira só o filtro das suas estações, com aviso em `last_error`.
+- **Anytone AT-D890UV:** perfil `anytone_d890` (KISS, 1200 bps no ar) e dica de Bluetooth/GPS/SSID; itens h69/h70 na Ajuda.
+- **Tracklog em trechos:** o PC já quebrava a trilha (mapa e KML) depois de 30 min sem pontos e em saltos; nada a mudar.
+- **Windows 7:** sai o runtime Legacy do app. No site (PR no PT2VHF-Site), saem as linhas Win7 do `updates.json`, os
+  dois .exe 2.0.10 e o texto de descontinuado; contadores `win7-*` ficam no `download.php` (histórico). OTA: um Win7
+  procura só `…Win7_Legacy…_v<versão>.exe`, então mostra "sem pacote compatível" e nunca baixa o build do Windows 10/11.
+
+## FEITO (24/12/2026, ver item acima) — Descontinuar o Windows 7 Legacy (pedido do Alex, 04/12/2026)
 
 - A **2.0.10** é a última versão para Windows 7 SP1 x64. O job `windows-win7-legacy` saiu dos dois workflows de build,
   e saíram também a spec, o instalador Inno, `requirements-windows7.txt`, `windows_legacy_app.py` e `WIN7_TEST.md`.

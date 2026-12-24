@@ -2,6 +2,8 @@
  * Um arquivo por idioma (desde a v2.0.7); para traduzir um texto novo, acrescente a chave aqui e nos
  * outros idiomas. O corpo é JSON puro (tools/i18n_audit.py lê direto). */
 (window.PT2VHF_I18N = window.PT2VHF_I18N || {})['it-IT'] = {
+ "Sem latitude/longitude configuradas, o filtro de raio r/ não vale: chegam só as estações do seu indicativo. Defina a posição da estação em Configuração.": "Senza latitudine/longitudine impostate, il filtro di raggio r/ non vale: arrivano solo le stazioni del tuo nominativo. Imposta la posizione della stazione in Configurazione.",
+ "Anytone AT-D890UV: pareie o Bluetooth do rádio no computador, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app (firmware 1.05, relato do KF7TBM). Deixe o rádio em Bluetooth TNC mode, com o APRS ligado e decodificando.": "Anytone AT-D890UV: associa il Bluetooth della radio al computer, scegli VOX/BT = KISS TNC nel CPS e usa la porta COM in uscita del Bluetooth. La radio trasmette solo con il GPS agganciato e con lo stesso SSID sulla radio e nell'app (firmware 1.05, segnalazione di KF7TBM). Lascia la radio in Bluetooth TNC mode, con l'APRS attivo e in decodifica.",
  "Agendadas": "Programmate",
  "Mensagens programadas": "Messaggi programmati",
  "Envio único ou recorrente para estação, lista de estações, boletim ou grupo APRS.": "Invio singolo o ricorrente a stazione, elenco di stazioni, bollettino o gruppo APRS.",

@@ -61,22 +61,6 @@ TEXTS: dict[str, dict[str, str]] = {
         "pt-BR": "A interface será aberta no navegador padrão.",
         "en": "The interface will open in the default browser.",
     },
-    "window_failed_legacy": {
-        "pt-BR": "Windows 7 Legacy permanece em modo desktop; o navegador não será aberto automaticamente.",
-        "en": "Windows 7 Legacy stays in desktop mode; the browser will not be opened automatically.",
-    },
-    "legacy_no_browser": {
-        "pt-BR": "O Windows 7 Legacy não encontrou Google Chrome/Chromium/Brave compatível para a janela dedicada.\n\n"
-                 "A interface será aberta no navegador padrão, mantendo o PT2VHF APRS Client ativo na bandeja.",
-        "en": "Windows 7 Legacy did not find a compatible Google Chrome/Chromium/Brave for the app window.\n\n"
-              "The interface will open in the default browser, and PT2VHF APRS Client stays active in the tray.",
-    },
-    "legacy_shell_failed": {
-        "pt-BR": "Não foi possível iniciar a janela dedicada do Windows 7 Legacy.\n\n"
-                 "A interface será aberta no navegador padrão e o backend continuará ativo.",
-        "en": "The Windows 7 Legacy app window could not be started.\n\n"
-              "The interface will open in the default browser and the backend keeps running.",
-    },
     "port_failed": {
         "pt-BR": "Não foi possível reservar uma porta local para o PT2VHF APRS Client.",
         "en": "Could not reserve a local port for PT2VHF APRS Client.",

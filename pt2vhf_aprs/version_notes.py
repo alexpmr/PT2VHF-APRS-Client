@@ -3,6 +3,67 @@ from __future__ import annotations
 from typing import Any
 
 VERSION_NOTES: dict[str, dict[str, Any]] = {
+    "2.0.11": {
+        "title": "Suas estações sempre no mapa, Anytone AT-D890UV e Limpar por categoria",
+        "items": [
+            "As estações do seu indicativo (repetidoras, iGates, fixa e móveis) sempre chegam pelo APRS-IS, mesmo fora do raio do filtro. Sem latitude/longitude, o app conecta assim mesmo, recebe só elas e avisa para definir a posição.",
+            "Novo perfil Anytone AT-D890UV em TNC / RF (KISS pelo Bluetooth): o rádio só transmite com o GPS travado e o mesmo SSID no rádio e no app.",
+            "Configuração → Banco: botão Limpar ao lado de cada categoria da retenção, com confirmação.",
+            "O Windows 7 não é mais suportado: a 2.0.10 foi a última versão para ele.",
+        ],
+        "i18n": {
+            "en": {"title": "Your stations always on the map, Anytone AT-D890UV and per-category Clear", "items": [
+                "Your callsign's stations (repeaters, iGates, fixed and mobile) always arrive through APRS-IS, even outside the filter range. Without latitude/longitude the app still connects, receives only them and asks you to set the position.",
+                "New Anytone AT-D890UV profile in TNC / RF (KISS over Bluetooth): the radio only transmits with GPS locked and the same SSID on the radio and in the app.",
+                "Settings → Database: Clear button next to each retention category, with confirmation.",
+                "Windows 7 is no longer supported: 2.0.10 was its last version."]},
+            "es": {"title": "Sus estaciones siempre en el mapa, Anytone AT-D890UV y Limpiar por categoría", "items": [
+                "Las estaciones de su indicativo (repetidores, iGates, fija y móviles) siempre llegan por APRS-IS, incluso fuera del radio del filtro. Sin latitud/longitud la aplicación se conecta igualmente, recibe solo esas y avisa para definir la posición.",
+                "Nuevo perfil Anytone AT-D890UV en TNC / RF (KISS por Bluetooth): la radio solo transmite con el GPS fijado y el mismo SSID en la radio y en la aplicación.",
+                "Configuración → Base de datos: botón Limpiar junto a cada categoría de retención, con confirmación.",
+                "Windows 7 ya no es compatible: la 2.0.10 fue su última versión."]},
+            "fr": {"title": "Vos stations toujours sur la carte, Anytone AT-D890UV et Effacer par catégorie", "items": [
+                "Les stations de votre indicatif (relais, iGates, fixe et mobiles) arrivent toujours par APRS-IS, même hors du rayon du filtre. Sans latitude/longitude, l’application se connecte quand même, ne reçoit qu’elles et invite à définir la position.",
+                "Nouveau profil Anytone AT-D890UV dans TNC / RF (KISS via Bluetooth) : la radio n’émet qu’avec le GPS verrouillé et le même SSID sur la radio et dans l’application.",
+                "Configuration → Base de données : bouton Effacer à côté de chaque catégorie de rétention, avec confirmation.",
+                "Windows 7 n’est plus pris en charge : la 2.0.10 a été sa dernière version."]},
+            "de-DE": {"title": "Eigene Stationen immer auf der Karte, Anytone AT-D890UV und Löschen pro Kategorie", "items": [
+                "Die Stationen Ihres Rufzeichens (Relais, iGates, fest und mobil) kommen immer über APRS-IS an, auch außerhalb des Filterradius. Ohne Breite/Länge verbindet sich die App trotzdem, empfängt nur diese und bittet, die Position einzustellen.",
+                "Neues Profil Anytone AT-D890UV unter TNC / RF (KISS über Bluetooth): Das Gerät sendet nur mit GPS-Fix und gleicher SSID im Funkgerät und in der App.",
+                "Einstellungen → Datenbank: Schaltfläche Löschen neben jeder Aufbewahrungskategorie, mit Bestätigung.",
+                "Windows 7 wird nicht mehr unterstützt: 2.0.10 war die letzte Version dafür."]},
+            "it-IT": {"title": "Le tue stazioni sempre sulla mappa, Anytone AT-D890UV e Cancella per categoria", "items": [
+                "Le stazioni del tuo nominativo (ripetitori, iGate, fissa e mobili) arrivano sempre da APRS-IS, anche fuori dal raggio del filtro. Senza latitudine/longitudine l’app si connette comunque, riceve solo quelle e chiede di impostare la posizione.",
+                "Nuovo profilo Anytone AT-D890UV in TNC / RF (KISS via Bluetooth): la radio trasmette solo con il GPS agganciato e lo stesso SSID sulla radio e nell’app.",
+                "Configurazione → Database: pulsante Cancella accanto a ogni categoria di conservazione, con conferma.",
+                "Windows 7 non è più supportato: la 2.0.10 è stata la sua ultima versione."]},
+            "ja-JP": {"title": "自局が常に地図に表示、Anytone AT-D890UV、カテゴリ別の消去", "items": [
+                "自分のコールサインの局（中継局、iGate、固定局、移動局）は、フィルターの範囲外でも常に APRS-IS から届きます。緯度・経度がなくても接続し、それらの局だけを受信して位置の設定を促します。",
+                "TNC / RF に Anytone AT-D890UV プロファイルを追加（Bluetooth 経由の KISS）。GPS が測位済みで、無線機とアプリの SSID が同じときだけ送信します。",
+                "設定 → データベース：保存期間の各カテゴリの横に確認付きの「消去」ボタン。",
+                "Windows 7 はサポート対象外になりました。2.0.10 が最後のバージョンです。"]},
+            "pl-PL": {"title": "Twoje stacje zawsze na mapie, Anytone AT-D890UV i Wyczyść dla kategorii", "items": [
+                "Stacje Twojego znaku (przemienniki, iGate, stała i mobilne) zawsze docierają przez APRS-IS, także poza promieniem filtra. Bez szerokości/długości aplikacja i tak się łączy, odbiera tylko je i prosi o ustawienie pozycji.",
+                "Nowy profil Anytone AT-D890UV w TNC / RF (KISS przez Bluetooth): radio nadaje tylko przy ustalonej pozycji GPS i z tym samym SSID w radiu i w aplikacji.",
+                "Ustawienia → Baza danych: przycisk Wyczyść obok każdej kategorii retencji, z potwierdzeniem.",
+                "Windows 7 nie jest już obsługiwany: 2.0.10 była jego ostatnią wersją."]},
+            "nl-NL": {"title": "Eigen stations altijd op de kaart, Anytone AT-D890UV en Wissen per categorie", "items": [
+                "De stations van uw roepnaam (repeaters, iGates, vast en mobiel) komen altijd binnen via APRS-IS, ook buiten de straal van het filter. Zonder breedte/lengte maakt de app toch verbinding, ontvangt alleen die en vraagt de positie in te stellen.",
+                "Nieuw profiel Anytone AT-D890UV in TNC / RF (KISS via Bluetooth): de radio zendt alleen met GPS-fix en dezelfde SSID in de radio en in de app.",
+                "Instellingen → Database: knop Wissen naast elke bewaarcategorie, met bevestiging.",
+                "Windows 7 wordt niet meer ondersteund: 2.0.10 was de laatste versie ervoor."]},
+            "zh-CN": {"title": "自己的电台始终显示、Anytone AT-D890UV 与按类别清除", "items": [
+                "您呼号下的电台（中继、iGate、固定和移动）始终通过 APRS-IS 到达，即使在过滤半径之外。没有纬度/经度时应用仍会连接，只接收这些电台，并提示设置位置。",
+                "TNC / RF 新增 Anytone AT-D890UV 配置（通过蓝牙的 KISS）：只有 GPS 已定位且电台与应用中的 SSID 相同时才会发射。",
+                "设置 → 数据库：每个保留类别旁新增带确认的“清除”按钮。",
+                "不再支持 Windows 7：2.0.10 是其最后一个版本。"]},
+            "th-TH": {"title": "สถานีของคุณแสดงบนแผนที่เสมอ, Anytone AT-D890UV และล้างตามหมวดหมู่", "items": [
+                "สถานีของสัญญาณเรียกขานของคุณ (รีพีตเตอร์, iGate, สถานีประจำที่และเคลื่อนที่) จะมาทาง APRS-IS เสมอ แม้อยู่นอกรัศมีของตัวกรอง หากไม่มีละติจูด/ลองจิจูด แอปยังเชื่อมต่อได้ รับเฉพาะสถานีเหล่านั้น และแจ้งให้ตั้งตำแหน่ง",
+                "โปรไฟล์ใหม่ Anytone AT-D890UV ใน TNC / RF (KISS ผ่านบลูทูธ): วิทยุจะส่งเฉพาะเมื่อ GPS จับสัญญาณได้และ SSID ในวิทยุกับในแอปตรงกัน",
+                "การตั้งค่า → ฐานข้อมูล: ปุ่มล้างข้างแต่ละหมวดหมู่การเก็บรักษา พร้อมการยืนยัน",
+                "ไม่รองรับ Windows 7 อีกต่อไป: 2.0.10 เป็นเวอร์ชันสุดท้ายสำหรับมัน"]},
+        },
+    },
     "2.0.10": {
         "title": "Nova tela Apoie o projeto",
         "items": [
