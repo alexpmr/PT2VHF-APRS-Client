@@ -633,7 +633,7 @@
       hint.classList.remove('hidden');return;
     }
     if(profile==='anytone_d890'){
-      hint.textContent=tr('Anytone AT-D890UV: pareie o Bluetooth do rádio no computador, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app (firmware 1.05, relato do KF7TBM).');
+      hint.textContent=tr('Anytone AT-D890UV: pareie o Bluetooth do rádio no computador, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app (firmware 1.05, relato do KF7TBM). Deixe o rádio em Bluetooth TNC mode, com o APRS ligado e decodificando.');
       hint.classList.remove('hidden');return;
     }
     if(profile==='kantronics'){

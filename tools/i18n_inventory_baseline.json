@@ -872,7 +872,7 @@
     "✓ Não lidas",
     "Anytone AT-D890UV",
     "Anytone AT-D890UV · KISS Bluetooth",
-    "Funciona em modo TNC (firmware 1.05, confirmado por KF7TBM no app do celular). No PC: pareie o Bluetooth do rádio, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth com o perfil Anytone AT-D890UV. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app.",
+    "Funciona em modo TNC (firmware 1.05, confirmado por KF7TBM no app do celular). No PC: pareie o Bluetooth do rádio, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth com o perfil Anytone AT-D890UV. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app. Deixe o rádio em Bluetooth TNC mode, com o APRS ligado e decodificando.",
     "Minhas estações não aparecem",
     "O Client sempre pede ao APRS-IS as estações do seu indicativo (b/INDICATIVO/INDICATIVO-*), mesmo fora do raio do filtro. Sem latitude e longitude o filtro r/ não vale e chegam só elas."
   ],
@@ -1767,7 +1767,7 @@
     "● Ao vivo",
     "Anytone AT-D890UV",
     "Anytone AT-D890UV · KISS Bluetooth",
-    "Funciona em modo TNC (firmware 1.05, confirmado por KF7TBM no app do celular). No PC: pareie o Bluetooth do rádio, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth com o perfil Anytone AT-D890UV. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app.",
+    "Funciona em modo TNC (firmware 1.05, confirmado por KF7TBM no app do celular). No PC: pareie o Bluetooth do rádio, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth com o perfil Anytone AT-D890UV. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app. Deixe o rádio em Bluetooth TNC mode, com o APRS ligado e decodificando.",
     "Minhas estações não aparecem",
     "O Client sempre pede ao APRS-IS as estações do seu indicativo (b/INDICATIVO/INDICATIVO-*), mesmo fora do raio do filtro. Sem latitude e longitude o filtro r/ não vale e chegam só elas."
   ],
@@ -2662,7 +2662,7 @@
     "● Ao vivo",
     "Anytone AT-D890UV",
     "Anytone AT-D890UV · KISS Bluetooth",
-    "Funciona em modo TNC (firmware 1.05, confirmado por KF7TBM no app do celular). No PC: pareie o Bluetooth do rádio, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth com o perfil Anytone AT-D890UV. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app.",
+    "Funciona em modo TNC (firmware 1.05, confirmado por KF7TBM no app do celular). No PC: pareie o Bluetooth do rádio, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth com o perfil Anytone AT-D890UV. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app. Deixe o rádio em Bluetooth TNC mode, com o APRS ligado e decodificando.",
     "Minhas estações não aparecem",
     "O Client sempre pede ao APRS-IS as estações do seu indicativo (b/INDICATIVO/INDICATIVO-*), mesmo fora do raio do filtro. Sem latitude e longitude o filtro r/ não vale e chegam só elas."
   ],
@@ -3557,7 +3557,7 @@
     "● Ao vivo",
     "Anytone AT-D890UV",
     "Anytone AT-D890UV · KISS Bluetooth",
-    "Funciona em modo TNC (firmware 1.05, confirmado por KF7TBM no app do celular). No PC: pareie o Bluetooth do rádio, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth com o perfil Anytone AT-D890UV. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app.",
+    "Funciona em modo TNC (firmware 1.05, confirmado por KF7TBM no app do celular). No PC: pareie o Bluetooth do rádio, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth com o perfil Anytone AT-D890UV. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app. Deixe o rádio em Bluetooth TNC mode, com o APRS ligado e decodificando.",
     "Minhas estações não aparecem",
     "O Client sempre pede ao APRS-IS as estações do seu indicativo (b/INDICATIVO/INDICATIVO-*), mesmo fora do raio do filtro. Sem latitude e longitude o filtro r/ não vale e chegam só elas."
   ],
@@ -4452,7 +4452,7 @@
     "● Ao vivo",
     "Anytone AT-D890UV",
     "Anytone AT-D890UV · KISS Bluetooth",
-    "Funciona em modo TNC (firmware 1.05, confirmado por KF7TBM no app do celular). No PC: pareie o Bluetooth do rádio, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth com o perfil Anytone AT-D890UV. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app.",
+    "Funciona em modo TNC (firmware 1.05, confirmado por KF7TBM no app do celular). No PC: pareie o Bluetooth do rádio, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth com o perfil Anytone AT-D890UV. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app. Deixe o rádio em Bluetooth TNC mode, com o APRS ligado e decodificando.",
     "Minhas estações não aparecem",
     "O Client sempre pede ao APRS-IS as estações do seu indicativo (b/INDICATIVO/INDICATIVO-*), mesmo fora do raio do filtro. Sem latitude e longitude o filtro r/ não vale e chegam só elas."
   ]

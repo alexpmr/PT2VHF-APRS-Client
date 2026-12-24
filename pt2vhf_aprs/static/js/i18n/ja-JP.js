@@ -3,7 +3,7 @@
  * outros idiomas. O corpo é JSON puro (tools/i18n_audit.py lê direto). */
 (window.PT2VHF_I18N = window.PT2VHF_I18N || {})['ja-JP'] = {
  "Sem latitude/longitude configuradas, o filtro de raio r/ não vale: chegam só as estações do seu indicativo. Defina a posição da estação em Configuração.": "緯度・経度が未設定のため、範囲フィルター r/ は使えません。自分のコールサインの局だけが届きます。設定で局の位置を指定してください。",
- "Anytone AT-D890UV: pareie o Bluetooth do rádio no computador, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app (firmware 1.05, relato do KF7TBM).": "Anytone AT-D890UV：無線機の Bluetooth をパソコンとペアリングし、CPS で VOX/BT = KISS TNC を選び、Bluetooth の発信側 COM ポートを使ってください。GPS が測位済みで、無線機とアプリの SSID が同じときだけ送信します（ファームウェア 1.05、KF7TBM の報告）。",
+ "Anytone AT-D890UV: pareie o Bluetooth do rádio no computador, escolha VOX/BT = KISS TNC no CPS e use a porta COM de saída do Bluetooth. O rádio só transmite com o GPS travado e com o mesmo SSID no rádio e no app (firmware 1.05, relato do KF7TBM). Deixe o rádio em Bluetooth TNC mode, com o APRS ligado e decodificando.": "Anytone AT-D890UV：無線機の Bluetooth をパソコンとペアリングし、CPS で VOX/BT = KISS TNC を選び、Bluetooth の発信側 COM ポートを使ってください。GPS が測位済みで、無線機とアプリの SSID が同じときだけ送信します（ファームウェア 1.05、KF7TBM の報告）。無線機は Bluetooth TNC mode にし、APRS をオンにしてデコードしている状態にしてください。",
  "Agendadas": "予約済み",
  "Mensagens programadas": "予約メッセージ",
  "Envio único ou recorrente para estação, lista de estações, boletim ou grupo APRS.": "局、局リスト、掲示、または APRS グループへの単発または定期送信。",

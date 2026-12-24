@@ -1,4 +1,4 @@
-## PRONTO PARA A PRÓXIMA VERSÃO — Melhorias do Android 1.7 no PC e Windows 7 fora de vez (pedido do Alex, 24/12/2026)
+## RESOLVIDO (v2.0.11, 24/12/2026) — Melhorias do Android 1.7 no PC e Windows 7 fora de vez (pedido do Alex, 24/12/2026)
 
 - **Pedido:** "algo que possa ser implementado nas 2 plataformas?" / "sim, mas inclua remoção da versão win7 no site e
   na geração. Acho que pode ter só para windows 10/11, mac e linux."

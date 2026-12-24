@@ -25,9 +25,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.10 production release
+      - name: Validate v2.0.11 production release
         shell: pwsh
-        run: python tools\apply_release_2_0_10.py
+        run: python tools\apply_release_2_0_11.py
 
       - name: Install Python dependencies
         shell: pwsh
@@ -238,9 +238,9 @@ jobs:
           architecture: 'arm64'
           cache: 'pip'
 
-      - name: Validate v2.0.10 production release
+      - name: Validate v2.0.11 production release
         shell: pwsh
-        run: python tools\apply_release_2_0_10.py
+        run: python tools\apply_release_2_0_11.py
 
       - name: Install Python dependencies
         shell: pwsh
@@ -448,9 +448,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.10 production release
+      - name: Validate v2.0.11 production release
         shell: bash
-        run: python tools/apply_release_2_0_10.py
+        run: python tools/apply_release_2_0_11.py
 
       - name: Build Linux packages
         shell: bash
@@ -494,7 +494,7 @@ jobs:
       - name: Core smoke tests
         shell: bash
         run: |
-          python tools/apply_release_2_0_10.py
+          python tools/apply_release_2_0_11.py
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pytest
@@ -524,9 +524,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.10 production release
+      - name: Validate v2.0.11 production release
         shell: bash
-        run: python tools/apply_release_2_0_10.py
+        run: python tools/apply_release_2_0_11.py
 
       # Assinatura e notarização Apple (v2.0.7): só rodam quando os segredos MACOS_* existem.
       # Sem eles, o DMG sai sem assinatura como antes. Ver docs/MACOS_SIGNING.md.
@@ -593,9 +593,9 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Validate v2.0.10 production release
+      - name: Validate v2.0.11 production release
         shell: bash
-        run: python tools/apply_release_2_0_10.py
+        run: python tools/apply_release_2_0_11.py
 
       - name: Generate versioned PDF manual
         shell: bash
