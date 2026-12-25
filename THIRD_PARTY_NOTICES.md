@@ -25,6 +25,10 @@ The project's own MIT-licensed source remains MIT-licensed; GPL-covered third-pa
 | Leaflet | Interactive map client | BSD-2-Clause |
 | OpenStreetMap | Map data / tile service | See OpenStreetMap attribution and service terms |
 | Noto Sans Thai (`pt2vhf_aprs/static/fonts`) | Thai script font for the Thai interface | SIL Open Font License 1.1 |
+| Dire Wolf 1.8.1 (macOS build only, separate program in `Contents/Frameworks/direwolf/`) | Built-in AFSK sound-card modem, started by the app | GNU GPL v2 (source shipped in the DMG under `third_party/`; only change: KISS/AGW ports bind to 127.0.0.1) |
+| PortAudio 19.7.0 (statically linked into Dire Wolf on macOS) | Audio input/output for the built-in modem | MIT-style PortAudio license |
+| hidapi 0.14.0 (statically linked into Dire Wolf on macOS) | CM108/CM119 sound-card GPIO PTT | BSD-3-Clause (chosen from its BSD/GPLv3/original options) |
+| bleak (macOS build) | Bluetooth LE KISS TNC (LoRa APRS) | MIT |
 | APRS Device Identification (`aprsorg/aprs-deviceid`) | TOCALL-to-software/device identification database | CC BY-SA 2.0 |
 
 This list focuses on principal direct dependencies. Transitive Python dependencies retain their own licenses.

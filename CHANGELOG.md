@@ -1,3 +1,11 @@
+## 2.0.13 - 2026-12-25
+
+- **Modem de áudio integrado** (pedido de Jaume EA3HRE): novo TNC "Modem embutido (placa de som)" na aba TNC / RF. Escolha a entrada e a saída de áudio (lista vinda do próprio Dire Wolf), o PTT (VOX do rádio, RTS/DTR de uma porta serial ou GPIO CM108/CM119) e o **canal do áudio**: Esquerdo (mono), Direito, ou Ambos com TX no esquerdo ou no direito, para rádios de dupla recepção que põem um receptor em cada lado do áudio USB (como no WSJT-X/JTDX). O app gera a configuração, liga o Dire Wolf ao conectar e o desliga ao desconectar; KISS TCP na porta 8101.
+- **macOS sem Homebrew:** o Dire Wolf 1.8.1 vem dentro do app (compilado no CI com PortAudio e hidapi estáticos; só escuta em 127.0.0.1). A fonte GPLv2 e as licenças vão no DMG. O app pede acesso ao microfone (entrada de áudio) e ao Bluetooth.
+- **Windows e Linux:** o mesmo modem usa o Dire Wolf instalado no computador (no Windows, também em `C:\direwolf`). A lista de placas de som vem do Dire Wolf no Windows e do `arecord -l`/`aplay -l` no Linux (`plughw:CARD=…,DEV=…`, que não muda de número ao ligar outra placa USB). Sem Dire Wolf, a tela diz como instalar.
+- **Bluetooth KISS (LoRa APRS), no macOS:** serviço KISS do aprs.fi/CA2RXU ou Nordic UART em texto TNC2. A opção só aparece onde o Bluetooth está disponível no app.
+- **Site:** a publicação automática no site pode ser repetida sem apagar a versão anterior.
+
 ## 2.0.12 - 2026-12-25
 
 - **Atualização automática no Windows igual à do PT2VHF SAT Tool v1.10.2:** o app baixa a versão nova de www.pt2vhf.com, confere tamanho e SHA-256, fecha e um atualizador externo (`apply-update.ps1`, que vem dentro do pacote) instala o Setup com `/OTA` ou troca o EXE portátil e abre o programa de novo. O atualizador espera o app e as janelas WebView2 fecharem, roda um de cada vez (um segundo atualizador sai sem instalar) e grava o resultado e cada etapa em `%TEMP%\PT2VHF-APRS-Client-update-helper.log`.

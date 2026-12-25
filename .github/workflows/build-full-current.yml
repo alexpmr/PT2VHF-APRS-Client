@@ -26,9 +26,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.12 production release
+      - name: Validate v2.0.13 production release
         shell: pwsh
-        run: python tools\apply_release_2_0_12.py
+        run: python tools\apply_release_2_0_13.py
 
       - name: Install Python dependencies
         shell: pwsh
@@ -358,9 +358,9 @@ jobs:
           architecture: 'arm64'
           cache: 'pip'
 
-      - name: Validate v2.0.12 production release
+      - name: Validate v2.0.13 production release
         shell: pwsh
-        run: python tools\apply_release_2_0_12.py
+        run: python tools\apply_release_2_0_13.py
 
       - name: Install Python dependencies
         shell: pwsh
@@ -471,9 +471,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.12 production release
+      - name: Validate v2.0.13 production release
         shell: bash
-        run: python tools/apply_release_2_0_12.py
+        run: python tools/apply_release_2_0_13.py
 
       - name: Build Linux packages
         shell: bash
@@ -516,7 +516,7 @@ jobs:
       - name: Core smoke tests
         shell: bash
         run: |
-          python tools/apply_release_2_0_12.py
+          python tools/apply_release_2_0_13.py
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pytest
@@ -524,6 +524,15 @@ jobs:
           python -m pytest -q
           python tools/i18n_audit.py --strict
           python tools/migration_matrix.py
+
+      # v2.0.13: modem integrado com o Dire Wolf de verdade (pacote do Ubuntu). O áudio entra por UDP com um
+      # pacote gerado pelo gen_packets e sai em "null": confere RX e TX pela porta KISS que o app usa.
+      - name: Modem integrado com o Dire Wolf real (RX e TX)
+        shell: bash
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q direwolf
+          PT2VHF_REAL_DIREWOLF=1 python -m pytest -q tests/test_v2013_real_direwolf.py
 
   macos:
     if: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || startsWith(github.event.head_commit.message, 'release:')) && !contains(github.event.head_commit.message, '[windows-only]') }}
@@ -544,9 +553,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.12 production release
+      - name: Validate v2.0.13 production release
         shell: bash
-        run: python tools/apply_release_2_0_12.py
+        run: python tools/apply_release_2_0_13.py
 
       - name: Build macOS DMG
         shell: bash
@@ -586,9 +595,9 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Validate v2.0.12 production release
+      - name: Validate v2.0.13 production release
         shell: bash
-        run: python tools/apply_release_2_0_12.py
+        run: python tools/apply_release_2_0_13.py
 
       - name: Generate versioned PDF manual
         shell: bash

@@ -39,6 +39,38 @@ jobs:
             echo '::error::Secret SITE_DEPLOY_TOKEN ausente: os pacotes estão na GitHub Release, mas o site não foi atualizado. Publique com scripts/publish_aprs_to_site.py ou cadastre o segredo.'
             exit 1
           fi
+          # Confere o token antes de mexer no site, sem mostrá-lo: só o tamanho, espaços e as respostas da API.
+          token="$SITE_DEPLOY_TOKEN"
+          trimmed="$(printf '%s' "$token" | tr -d '[:space:]')"
+          # Nunca imprimir pedaço do segredo: o GitHub só mascara o valor inteiro.
+          case "$trimmed" in
+            github_pat_*|ghp_*) kind="token do GitHub" ;;
+            *) kind="NÃO parece token do GitHub (esperado github_pat_… ou ghp_…)" ;;
+          esac
+          echo "Segredo: $kind; com espaço ou quebra de linha: $([ "$trimmed" = "$token" ] && echo não || echo SIM)"
+          user_code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $trimmed" https://api.github.com/user)
+          repo_code=$(curl -s -o /tmp/site-repo.json -w '%{http_code}' -H "Authorization: Bearer $trimmed" "https://api.github.com/repos/$SITE_REPO")
+          echo "API /user: $user_code · /repos/$SITE_REPO: $repo_code"
+          if [ "$repo_code" = "200" ]; then
+            python3 -c "import json; p=json.load(open('/tmp/site-repo.json')).get('permissions') or {}; print('permissões no site:', p)"
+          fi
+          if [ "$trimmed" != "$token" ]; then
+            echo '::error::O segredo SITE_DEPLOY_TOKEN tem espaço ou quebra de linha: cadastre de novo só o token.'
+            exit 1
+          fi
+          case "$trimmed" in
+            github_pat_*|ghp_*) ;;
+            *) echo '::error::SITE_DEPLOY_TOKEN não é um token do GitHub (deve começar com github_pat_ ou ghp_). Não use senha: gere um token fine-grained só para o PT2VHF-Site, com Contents: Read and write.'
+               exit 1 ;;
+          esac
+          if [ "$user_code" = "401" ]; then
+            echo '::error::SITE_DEPLOY_TOKEN recusado pelo GitHub (401): token inválido, expirado ou ainda não aprovado. Gere outro e cadastre de novo.'
+            exit 1
+          fi
+          if [ "$repo_code" != "200" ]; then
+            echo "::error::SITE_DEPLOY_TOKEN não enxerga $SITE_REPO (HTTP $repo_code): no token fine-grained, inclua esse repositório em Repository access, com Contents: Read and write."
+            exit 1
+          fi
 
       - name: Baixar pacotes verificados diretamente da Release
         run: |
