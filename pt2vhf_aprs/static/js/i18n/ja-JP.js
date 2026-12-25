@@ -1266,5 +1266,7 @@
  "Esquerdo (mono)": "左（モノラル）",
  "Direito": "右",
  "Ambos · transmite no esquerdo": "両方・左で送信",
- "Ambos · transmite no direito": "両方・右で送信"
+ "Ambos · transmite no direito": "両方・右で送信",
+ "Dire Wolf não encontrado. Baixe o Dire Wolf para Windows, descompacte em C:\\direwolf e clique de novo.": "Dire Wolf が見つかりません。Windows 版 Dire Wolf をダウンロードし、C:\\direwolf に展開してからもう一度クリックしてください。",
+ "Dire Wolf não encontrado. Instale com: sudo apt install direwolf (ou o pacote da sua distribuição) e clique de novo.": "Dire Wolf が見つかりません。sudo apt install direwolf（またはお使いのディストリビューションのパッケージ）でインストールしてから、もう一度クリックしてください。"
 };

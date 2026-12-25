@@ -1,4 +1,4 @@
-"""Valida invariantes mínimas antes de empacotar a release v2.0.12."""
+"""Valida invariantes mínimas antes de empacotar a release v2.0.13."""
 import base64
 import hashlib
 from pathlib import Path
@@ -10,17 +10,20 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-assert read("VERSION").strip() == "2.0.12"
-assert '__version__ = "2.0.12"' in read("pt2vhf_aprs/__init__.py")
-assert "filevers=(2, 0, 12, 0)" in read("windows/version_info.txt")
-assert "prodvers=(2, 0, 12, 0)" in read("windows/version_info.txt")
+assert read("VERSION").strip() == "2.0.13"
+assert '__version__ = "2.0.13"' in read("pt2vhf_aprs/__init__.py")
+assert "filevers=(2, 0, 13, 0)" in read("windows/version_info.txt")
+assert "prodvers=(2, 0, 13, 0)" in read("windows/version_info.txt")
+assert "## 2.0.13 - 2026-12-25" in read("CHANGELOG.md")
 assert "## 2.0.12 - 2026-12-25" in read("CHANGELOG.md")
 assert '__build_date__ = "2026-12-25"' in read("pt2vhf_aprs/__init__.py"), "data da versão deve ser a do CHANGELOG"
 assert 'class="app-build-date"' in read("pt2vhf_aprs/templates/index.html")
+assert '"2.0.13": {' in read("pt2vhf_aprs/version_notes.py")
 assert '"2.0.12": {' in read("pt2vhf_aprs/version_notes.py")
 for workflow in (".github/workflows/build-production-current.yml",
                  ".github/workflows/build-full-current.yml"):
-    assert "apply_release_2_0_12.py" in read(workflow)
+    assert "apply_release_2_0_13.py" in read(workflow)
+    assert "apply_release_2_0_12.py" not in read(workflow)
     assert "apply_release_2_0_11.py" not in read(workflow)
     assert "apply_release_2_0_10.py" not in read(workflow)
     assert "apply_release_2_0_9.py" not in read(workflow)
@@ -353,3 +356,15 @@ for step in ("Simular o OTA", "OTA com o programa real instalado",
 assert "  publish-site:" in read(".github/workflows/build-production-current.yml")
 assert read("publish/site-notes.txt").strip()
 print("v2.0.12 release validation OK")
+
+# v2.0.13: modem de áudio integrado (Dire Wolf embutido no macOS; instalado no Windows/Linux), canal L/R e Bluetooth no macOS.
+modem = read("pt2vhf_aprs/embedded_modem.py")
+assert 'AUDIO_CHANNELS = ("left", "right", "both", "both_tx_right")' in modem
+assert "def parse_windows_device_list(" in modem and "def parse_alsa_list(" in modem
+assert "bash macos/build_direwolf.sh" in read("macos/build_macos.sh")
+assert "NSMicrophoneUsageDescription" in read("macos/PT2VHF_APRS_Client_macOS.spec")
+assert '<option value="modem">' in html and "{% if ble_available %}" in read("pt2vhf_aprs/templates/index.html")
+assert "bleak" in read("requirements-macos.txt")
+assert "## Pendentes\n\n(nenhum)" in read("BACKLOG.md")
+assert "uses: ./.github/workflows/publish-site.yml" in read(".github/workflows/build-production-current.yml")
+print("v2.0.13 release validation OK")

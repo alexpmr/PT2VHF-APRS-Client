@@ -1324,5 +1324,7 @@
  "Esquerdo (mono)": "Izquierdo (mono)",
  "Direito": "Derecho",
  "Ambos · transmite no esquerdo": "Ambos · transmite por el izquierdo",
- "Ambos · transmite no direito": "Ambos · transmite por el derecho"
+ "Ambos · transmite no direito": "Ambos · transmite por el derecho",
+ "Dire Wolf não encontrado. Baixe o Dire Wolf para Windows, descompacte em C:\\direwolf e clique de novo.": "Dire Wolf no encontrado. Descargue Dire Wolf para Windows, descomprímalo en C:\\direwolf y pulse de nuevo.",
+ "Dire Wolf não encontrado. Instale com: sudo apt install direwolf (ou o pacote da sua distribuição) e clique de novo.": "Dire Wolf no encontrado. Instálelo con: sudo apt install direwolf (o el paquete de su distribución) y pulse de nuevo."
 };

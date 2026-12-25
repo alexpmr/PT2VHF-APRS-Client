@@ -1468,7 +1468,7 @@
               <option value="serial">KISS Serial</option>
               <option value="agwpe">AGWPE TCP</option>
               <option value="modem">Modem embutido (placa de som)</option>
-              <option value="ble">Bluetooth KISS (LoRa)</option>
+              {% if ble_available %}<option value="ble">Bluetooth KISS (LoRa)</option>{% endif %}
             </select>
             <small id="tncSoftTncHint">Placas de som como o Digirig não são TNC: rode o Dire Wolf e conecte por KISS TCP 127.0.0.1:8001.</small>
           </label>

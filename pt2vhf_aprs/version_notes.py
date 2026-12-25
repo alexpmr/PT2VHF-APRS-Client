@@ -3,6 +3,56 @@ from __future__ import annotations
 from typing import Any
 
 VERSION_NOTES: dict[str, dict[str, Any]] = {
+    "2.0.13": {
+        "title": "Modem de áudio: Dire Wolf embutido no Mac, placa de som e canal",
+        "items": [
+            "Novo TNC \"Modem embutido (placa de som)\": escolha a entrada e a saída de áudio, o PTT (VOX, RTS/DTR ou CM108) e o canal (esquerdo, direito ou ambos, para rádios de dupla recepção); o app liga e desliga o Dire Wolf sozinho.",
+            "No macOS o Dire Wolf já vem dentro do app, sem Homebrew. No Windows e no Linux o app usa o Dire Wolf instalado no computador.",
+            "No macOS, TNC KISS por Bluetooth LE (LoRa APRS).",
+        ],
+        "i18n": {
+            "en": {"title": "Audio modem: Dire Wolf built into the Mac app, sound card and channel", "items": [
+                "New \"Built-in modem (sound card)\" TNC: pick the audio input and output, PTT (VOX, RTS/DTR or CM108) and channel (left, right or both, for dual-receive radios); the app starts and stops Dire Wolf by itself.",
+                "On macOS, Dire Wolf ships inside the app, no Homebrew needed. On Windows and Linux the app uses the Dire Wolf installed on the computer.",
+                "On macOS, KISS TNC over Bluetooth LE (LoRa APRS)."]},
+            "es": {"title": "Módem de audio: Dire Wolf integrado en el Mac, tarjeta de sonido y canal", "items": [
+                "Nuevo TNC \"Módem integrado (tarjeta de sonido)\": elija la entrada y la salida de audio, el PTT (VOX, RTS/DTR o CM108) y el canal (izquierdo, derecho o ambos, para radios de doble recepción); la app inicia y detiene Dire Wolf sola.",
+                "En macOS Dire Wolf viene dentro de la app, sin Homebrew. En Windows y Linux la app usa el Dire Wolf instalado en el equipo.",
+                "En macOS, TNC KISS por Bluetooth LE (LoRa APRS)."]},
+            "fr": {"title": "Modem audio : Dire Wolf intégré sur Mac, carte son et canal", "items": [
+                "Nouveau TNC « Modem intégré (carte son) » : choisissez l’entrée et la sortie audio, le PTT (VOX, RTS/DTR ou CM108) et le canal (gauche, droit ou les deux, pour les radios à double réception) ; l’app démarre et arrête Dire Wolf toute seule.",
+                "Sous macOS, Dire Wolf est fourni dans l’app, sans Homebrew. Sous Windows et Linux, l’app utilise le Dire Wolf installé sur l’ordinateur.",
+                "Sous macOS, TNC KISS par Bluetooth LE (LoRa APRS)."]},
+            "de-DE": {"title": "Audiomodem: Dire Wolf im Mac-Programm, Soundkarte und Kanal", "items": [
+                "Neuer TNC „Eingebautes Modem (Soundkarte)“: Audioeingang und -ausgang, PTT (VOX, RTS/DTR oder CM108) und Kanal (links, rechts oder beide, für Funkgeräte mit Doppelempfang) wählen; das Programm startet und beendet Dire Wolf selbst.",
+                "Unter macOS ist Dire Wolf im Programm enthalten, ohne Homebrew. Unter Windows und Linux nutzt das Programm das auf dem Computer installierte Dire Wolf.",
+                "Unter macOS KISS-TNC über Bluetooth LE (LoRa APRS)."]},
+            "it-IT": {"title": "Modem audio: Dire Wolf incluso su Mac, scheda audio e canale", "items": [
+                "Nuovo TNC \"Modem integrato (scheda audio)\": scegli ingresso e uscita audio, PTT (VOX, RTS/DTR o CM108) e canale (sinistro, destro o entrambi, per radio a doppio ascolto); l’app avvia e ferma Dire Wolf da sola.",
+                "Su macOS Dire Wolf è già dentro l’app, senza Homebrew. Su Windows e Linux l’app usa il Dire Wolf installato sul computer.",
+                "Su macOS, TNC KISS via Bluetooth LE (LoRa APRS)."]},
+            "ja-JP": {"title": "オーディオモデム：Mac 版に Dire Wolf を内蔵、サウンドカードとチャンネルを選択", "items": [
+                "新しい TNC「内蔵モデム（サウンドカード）」：音声の入力と出力、PTT（VOX、RTS/DTR、CM108）、チャンネル（左・右・両方、デュアル受信機向け）を選べます。Dire Wolf の起動と停止はアプリが自動で行います。",
+                "macOS では Dire Wolf がアプリに内蔵され、Homebrew は不要です。Windows と Linux ではパソコンにインストールした Dire Wolf を使います。",
+                "macOS では Bluetooth LE 経由の KISS TNC（LoRa APRS）に対応。"]},
+            "pl-PL": {"title": "Modem audio: Dire Wolf wbudowany w wersję na Maca, karta dźwiękowa i kanał", "items": [
+                "Nowy TNC „Wbudowany modem (karta dźwiękowa)”: wybierz wejście i wyjście audio, PTT (VOX, RTS/DTR lub CM108) i kanał (lewy, prawy lub oba, dla radiostacji z podwójnym odbiorem); aplikacja sama uruchamia i zatrzymuje Dire Wolf.",
+                "W macOS Dire Wolf jest w aplikacji, bez Homebrew. W Windows i Linux aplikacja używa Dire Wolf zainstalowanego na komputerze.",
+                "W macOS TNC KISS przez Bluetooth LE (LoRa APRS)."]},
+            "nl-NL": {"title": "Audiomodem: Dire Wolf ingebouwd in de Mac-app, geluidskaart en kanaal", "items": [
+                "Nieuwe TNC ‘Ingebouwde modem (geluidskaart)’: kies de audio-in- en uitgang, PTT (VOX, RTS/DTR of CM108) en het kanaal (links, rechts of beide, voor radio’s met dubbele ontvangst); de app start en stopt Dire Wolf zelf.",
+                "Op macOS zit Dire Wolf in de app, zonder Homebrew. Op Windows en Linux gebruikt de app de Dire Wolf die op de computer is geïnstalleerd.",
+                "Op macOS KISS-TNC via Bluetooth LE (LoRa APRS)."]},
+            "zh-CN": {"title": "音频调制解调器：Mac 版内置 Dire Wolf，可选声卡和声道", "items": [
+                "新增 TNC“内置调制解调器（声卡）”：选择音频输入和输出、PTT（VOX、RTS/DTR 或 CM108）以及声道（左、右或双声道，适用于双接收电台）；应用会自动启动和停止 Dire Wolf。",
+                "macOS 版已内置 Dire Wolf，无需 Homebrew。Windows 和 Linux 使用电脑上已安装的 Dire Wolf。",
+                "macOS 支持通过蓝牙 LE 连接 KISS TNC（LoRa APRS）。"]},
+            "th-TH": {"title": "โมเด็มเสียง: Dire Wolf ในตัวบน Mac เลือกการ์ดเสียงและช่องสัญญาณ", "items": [
+                "TNC ใหม่ \"โมเด็มในตัว (การ์ดเสียง)\": เลือกอินพุตและเอาต์พุตเสียง PTT (VOX, RTS/DTR หรือ CM108) และช่องสัญญาณ (ซ้าย ขวา หรือทั้งสอง สำหรับวิทยุรับสองความถี่) แอปเปิดและปิด Dire Wolf ให้เอง",
+                "บน macOS มี Dire Wolf มาในแอปแล้ว ไม่ต้องใช้ Homebrew บน Windows และ Linux แอปจะใช้ Dire Wolf ที่ติดตั้งในเครื่อง",
+                "บน macOS รองรับ TNC KISS ผ่าน Bluetooth LE (LoRa APRS)"]},
+        },
+    },
     "2.0.12": {
         "title": "Atualização automática no Windows igual à do SAT Tool",
         "items": [

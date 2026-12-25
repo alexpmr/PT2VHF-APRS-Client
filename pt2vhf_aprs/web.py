@@ -979,7 +979,9 @@ def create_app() -> Flask:
             app_language = "en"
         html_lang = {"de-DE": "de", "it-IT": "it", "ja-JP": "ja", "pl-PL": "pl", "nl-NL": "nl", "th-TH": "th"}.get(app_language, app_language)
         # v2.0.10: a tela "Apoie o projeto" só aparece no próprio computador, nunca pela rede local.
-        return render_template("index.html", app_version=__version__, app_build_date=__build_date__, app_language=app_language, html_lang=html_lang,
+        from .ble_transport import bleak_available
+        return render_template("index.html", app_version=__version__, app_build_date=__build_date__,
+                               ble_available=bleak_available(), app_language=app_language, html_lang=html_lang,
                                support_local=support_routes.is_local_request())
 
     @app.get("/api/layers/elevation/tile/<int:z>/<int:x>/<int:y>")

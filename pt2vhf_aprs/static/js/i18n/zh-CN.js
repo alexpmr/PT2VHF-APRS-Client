@@ -1266,5 +1266,7 @@
  "Esquerdo (mono)": "左声道（单声道）",
  "Direito": "右声道",
  "Ambos · transmite no esquerdo": "双声道 · 左声道发射",
- "Ambos · transmite no direito": "双声道 · 右声道发射"
+ "Ambos · transmite no direito": "双声道 · 右声道发射",
+ "Dire Wolf não encontrado. Baixe o Dire Wolf para Windows, descompacte em C:\\direwolf e clique de novo.": "未找到 Dire Wolf。请下载 Windows 版 Dire Wolf，解压到 C:\\direwolf 后再点一次。",
+ "Dire Wolf não encontrado. Instale com: sudo apt install direwolf (ou o pacote da sua distribuição) e clique de novo.": "未找到 Dire Wolf。请用 sudo apt install direwolf（或您发行版的软件包）安装后再点一次。"
 };

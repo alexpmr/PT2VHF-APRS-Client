@@ -630,7 +630,7 @@
       const data = await requestJson('/api/tnc/modem/devices');
       modemDevicesLoaded = true;
       if (!data.available) {
-        if (out) out.textContent = tr('Dire Wolf não encontrado nesta instalação.');
+        if (out) out.textContent = tr(data.error || 'Dire Wolf não encontrado nesta instalação.');
         return;
       }
       fillDatalist('tncModemInputList', data.inputs);

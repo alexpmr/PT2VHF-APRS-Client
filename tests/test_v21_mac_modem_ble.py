@@ -5,6 +5,7 @@ import stat
 import sys
 import textwrap
 import time
+from pathlib import Path
 
 import pytest
 
@@ -212,3 +213,57 @@ def test_find_direwolf_missing(monkeypatch, tmp_path):
     monkeypatch.setenv(em.DIREWOLF_ENV, str(tmp_path / "nao-existe"))
     assert em.find_direwolf() is None
     assert em.list_audio_devices()["available"] is False
+
+
+WINDOWS_LIST = """Dire Wolf version 1.7
+Audio input device for receive: pt2vhf-list-devices (channel 0)
+Available audio input devices for receive (*=selected):
+ *  0: Microfone (USB Audio CODEC)
+    1: Microfone (Realtek(R) Audio)
+Available audio output devices for transmit (*=selected):
+ *  0: Alto-falantes (USB Audio CODEC)
+    1: Alto-falantes (Realtek(R) Audio)
+Ready to accept KISS TCP client application 0 on port 8001 ...
+"""
+
+ALSA_ARECORD = """**** List of CAPTURE Hardware Devices ****
+card 1: Device [USB Audio Device], device 0: USB Audio [USB Audio]
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+card 0: PCH [HDA Intel PCH], device 0: ALC3246 Analog [ALC3246 Analog]
+"""
+
+
+def test_v2013_parse_windows_device_list():
+    devices = em.parse_windows_device_list(WINDOWS_LIST)
+    names = {d["name"]: d for d in devices}
+    assert names["Microfone (USB Audio CODEC)"]["inputs"] == 1
+    assert names["Alto-falantes (USB Audio CODEC)"]["outputs"] == 1
+    assert names["Alto-falantes (USB Audio CODEC)"]["inputs"] == 0
+    assert len(devices) == 4
+
+
+def test_v2013_parse_alsa_list_uses_stable_card_names():
+    assert em.parse_alsa_list(ALSA_ARECORD) == [
+        ("plughw:CARD=Device,DEV=0", "USB Audio Device · USB Audio"),
+        ("plughw:CARD=PCH,DEV=0", "HDA Intel PCH · ALC3246 Analog"),
+    ]
+
+
+def test_v2013_missing_direwolf_hint_per_platform(monkeypatch):
+    monkeypatch.setattr(em, "find_direwolf", lambda: None)
+    monkeypatch.setattr(em.sys, "platform", "linux")
+    if em.os.name != "nt":
+        assert "apt install direwolf" in em.list_audio_devices()["error"]
+
+
+def test_v2013_ble_option_only_when_bleak_is_installed():
+    html = (Path(__file__).resolve().parents[1] / "pt2vhf_aprs/templates/index.html").read_text(encoding="utf-8")
+    assert '{% if ble_available %}<option value="ble">' in html
+
+
+def test_v2013_kiss_port_outside_direwolf_range_is_refused():
+    cfg = {"modem_audio_in": "USB", "modem_ptt": "vox", "modem_kiss_port": 50000}
+    with pytest.raises(ValueError, match="1024 a 49151"):
+        em.validate_modem_config(cfg)
+    em.validate_modem_config({**cfg, "modem_kiss_port": 8101})

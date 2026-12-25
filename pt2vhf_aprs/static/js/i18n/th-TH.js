@@ -1327,5 +1327,7 @@
  "Esquerdo (mono)": "ซ้าย (โมโน)",
  "Direito": "ขวา",
  "Ambos · transmite no esquerdo": "ทั้งสอง · ส่งทางซ้าย",
- "Ambos · transmite no direito": "ทั้งสอง · ส่งทางขวา"
+ "Ambos · transmite no direito": "ทั้งสอง · ส่งทางขวา",
+ "Dire Wolf não encontrado. Baixe o Dire Wolf para Windows, descompacte em C:\\direwolf e clique de novo.": "ไม่พบ Dire Wolf ดาวน์โหลด Dire Wolf สำหรับ Windows แตกไฟล์ไว้ที่ C:\\direwolf แล้วคลิกอีกครั้ง",
+ "Dire Wolf não encontrado. Instale com: sudo apt install direwolf (ou o pacote da sua distribuição) e clique de novo.": "ไม่พบ Dire Wolf ติดตั้งด้วย sudo apt install direwolf (หรือแพ็กเกจของดิสทริบิวชันของคุณ) แล้วคลิกอีกครั้ง"
 };

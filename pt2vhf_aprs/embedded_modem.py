@@ -54,7 +54,18 @@ def find_direwolf() -> Path | None:
         if candidate.is_file():
             return candidate
     found = shutil.which("direwolf")
-    return Path(found) if found else None
+    if found:
+        return Path(found)
+    # v2.0.13: no Windows o Dire Wolf oficial vem em .zip e costuma ficar em C:\direwolf ou em Arquivos de Programas.
+    if os.name == "nt":
+        for base in (os.environ.get("SystemDrive", "C:") + "\\", os.environ.get("ProgramFiles", ""),
+                     os.environ.get("ProgramFiles(x86)", ""), os.environ.get("LOCALAPPDATA", "")):
+            if not base:
+                continue
+            candidate = Path(base) / "direwolf" / exe_name
+            if candidate.is_file():
+                return candidate
+    return None
 
 
 def is_embedded(path: Path | None = None) -> bool:
@@ -81,6 +92,13 @@ def validate_modem_config(cfg: dict[str, Any]) -> None:
         raise ValueError("PTT inválido: use VOX, RTS/DTR de uma porta serial ou CM108.")
     if str(cfg.get("modem_channel") or "left") not in AUDIO_CHANNELS:
         raise ValueError("Canal de áudio inválido: use esquerdo, direito ou ambos.")
+    try:
+        kiss_port = int(cfg.get("modem_kiss_port") or 8101)
+    except (TypeError, ValueError):
+        kiss_port = 0
+    if not 1024 <= kiss_port <= 49151:
+        # O Dire Wolf troca uma porta fora dessa faixa por 8001 sem avisar, e o app ficaria esperando na porta errada.
+        raise ValueError("Porta KISS do modem inválida: use de 1024 a 49151 (padrão 8101).")
     if str(cfg.get("modem_ptt")).startswith("serial_") and not str(cfg.get("modem_ptt_port") or "").strip():
         raise ValueError("Escolha a porta serial que aciona o PTT.")
 
@@ -176,6 +194,76 @@ def parse_device_list(output: str) -> list[dict[str, Any]]:
     return result
 
 
+_WIN_SECTION = re.compile(r"Available audio (input|output) devices", re.I)
+_WIN_DEVICE = re.compile(r"^\s*\*?\s*(\d+)\s*:\s*(.+?)\s*$")
+
+
+def parse_windows_device_list(output: str) -> list[dict[str, Any]]:
+    """v2.0.13: o Dire Wolf do Windows (waveIn/waveOut) lista os dispositivos assim ao abrir o áudio:
+
+    Available audio input devices for receive (*=selected):
+     *  0: Microfone (USB Audio CODEC)
+    Available audio output devices for transmit (*=selected):
+        1: Alto-falantes (USB Audio CODEC)
+
+    O ADEVICE aceita um pedaço do nome, então guardamos o nome.
+    """
+    by_name: dict[str, dict[str, Any]] = {}
+    section = ""
+    for raw in output.splitlines():
+        head = _WIN_SECTION.search(raw)
+        if head:
+            section = head.group(1).lower()
+            continue
+        match = _WIN_DEVICE.match(raw) if section else None
+        if not match:
+            if raw.strip() and section and not raw.startswith(" "):
+                section = ""
+            continue
+        name = match.group(2)
+        item = by_name.setdefault(name, {"name": name, "inputs": 0, "outputs": 0,
+                                         "default_in": False, "default_out": False})
+        if section == "input":
+            item["inputs"] = max(item["inputs"], 1)
+        else:
+            item["outputs"] = max(item["outputs"], 1)
+    return list(by_name.values())
+
+
+_ALSA_CARD = re.compile(r"^card\s+(\d+):\s*(\S+)\s*\[(.*?)\],\s*device\s+(\d+):\s*(.*?)\s*\[(.*?)\]")
+
+
+def parse_alsa_list(output: str) -> list[tuple[str, str]]:
+    """v2.0.13: linhas do `arecord -l` / `aplay -l` → (ADEVICE do Dire Wolf, nome para mostrar).
+
+    Usa plughw:CARD=<id>,DEV=<n>, que não muda quando outra placa USB é ligada antes.
+    """
+    result = []
+    for raw in output.splitlines():
+        match = _ALSA_CARD.match(raw.strip())
+        if match:
+            card_id, card_name, dev, dev_name = match.group(2), match.group(3), match.group(4), match.group(6)
+            result.append((f"plughw:CARD={card_id},DEV={dev}", f"{card_name} · {dev_name}".strip(" ·")))
+    return result
+
+
+def _list_alsa(timeout: float) -> list[dict[str, Any]]:
+    devices: dict[str, dict[str, Any]] = {}
+    for tool, key in (("arecord", "inputs"), ("aplay", "outputs")):
+        exe = shutil.which(tool)
+        if not exe:
+            continue
+        try:
+            out = subprocess.run([exe, "-l"], capture_output=True, text=True, timeout=timeout, errors="replace").stdout
+        except (OSError, subprocess.SubprocessError):
+            continue
+        for device, label in parse_alsa_list(out or ""):
+            item = devices.setdefault(device, {"name": device, "label": label, "inputs": 0, "outputs": 0,
+                                               "default_in": False, "default_out": False})
+            item[key] = 1
+    return list(devices.values())
+
+
 def _work_dir() -> Path:
     try:
         base = Path(db.DB_PATH).parent
@@ -190,7 +278,14 @@ def list_audio_devices(timeout: float = 8.0) -> dict[str, Any]:
     """Roda o Dire Wolf com um dispositivo que não existe: ele lista os que existem e sai."""
     binary = find_direwolf()
     if binary is None:
-        return {"available": False, "devices": [], "error": "Dire Wolf não encontrado nesta instalação."}
+        if os.name == "nt":
+            hint = "Dire Wolf não encontrado. Baixe o Dire Wolf para Windows, descompacte em C:\\direwolf e clique de novo."
+        elif sys.platform.startswith("linux"):
+            hint = ("Dire Wolf não encontrado. Instale com: sudo apt install direwolf "
+                    "(ou o pacote da sua distribuição) e clique de novo.")
+        else:
+            hint = "Dire Wolf não encontrado nesta instalação."
+        return {"available": False, "devices": [], "error": hint}
     conf = _work_dir() / "list-devices.conf"
     conf.write_text(f'ADEVICE "{LIST_DEVICES_MARKER}"\nACHANNELS 1\nKISSPORT 0\nAGWPORT 0\n', encoding="utf-8")
     try:
@@ -200,8 +295,16 @@ def list_audio_devices(timeout: float = 8.0) -> dict[str, Any]:
         )
         output = (proc.stdout or "") + (proc.stderr or "")
     except subprocess.TimeoutExpired as exc:
-        output = (exc.stdout or "") if isinstance(exc.stdout, str) else ""
+        # O Dire Wolf do Windows pode abrir o dispositivo padrão e seguir rodando: o que importa já saiu na tela.
+        parts = [exc.stdout, exc.stderr]
+        output = "".join(p.decode("utf-8", "replace") if isinstance(p, bytes) else (p or "") for p in parts)
+    except OSError as exc:
+        return {"available": False, "devices": [], "error": f"Não foi possível rodar o Dire Wolf: {exc}"}
     devices = parse_device_list(output)
+    if not devices:
+        devices = parse_windows_device_list(output)
+    if not devices and sys.platform.startswith("linux"):
+        devices = _list_alsa(timeout)
     return {
         "available": True,
         "embedded": is_embedded(binary),
