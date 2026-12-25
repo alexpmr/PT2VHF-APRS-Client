@@ -186,9 +186,15 @@ def test_embedded_modem_lists_devices_and_serves_kiss(tmp_path, monkeypatch):
     listed = em.list_audio_devices()
     assert listed["available"] and listed["inputs"] == ["MacBook Pro Microphone", "USB Audio Device"]
 
-    with socket.socket() as probe:  # porta livre para não colidir com outro teste
-        probe.bind(("127.0.0.1", 0))
-        port = probe.getsockname()[1]
+    port = 0
+    for candidate in range(23101, 23200):  # porta livre na faixa aceita pelo Dire Wolf (1024 a 49151)
+        with socket.socket() as probe:
+            try:
+                probe.bind(("127.0.0.1", candidate))
+            except OSError:
+                continue
+            port = candidate
+            break
     cfg = tnc.normalize_tnc_config(modem_cfg(modem_kiss_port=port), strict=True)
     modem = em.EmbeddedModem()
     try:
