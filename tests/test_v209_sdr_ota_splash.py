@@ -34,7 +34,7 @@ def test_auto_install_option_defaults_on_and_is_saved(tmp_path, monkeypatch):
 
 
 def test_automatic_check_installs_by_itself_when_idle():
-    status = JS[JS.index("async function refreshVersionStatus"):JS.index("function reportLastUpdateApply")]
+    status = JS[JS.index("async function refreshVersionStatus"):JS.index("async function showLastUpdateResult")]
     assert "if (force) maybePromptUpdate(data);" in status and "else handleAvailableUpdate(data);" in status
     block = JS[JS.index("const AUTO_UPDATE_RETRY_FAIL_MS"):JS.index("function showUpdateModal")]
     assert "6 * 60 * 60 * 1000" in block and "AUTO_UPDATE_BUSY_RETRY_MS = 60 * 1000" in block

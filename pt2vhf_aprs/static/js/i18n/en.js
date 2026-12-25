@@ -943,5 +943,16 @@
  "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix.": "Pix key copied. Paste it into your bank's app, under the Pix option.",
  "Não foi possível copiar. Selecione a chave e copie manualmente.": "Could not copy. Select the key and copy it manually.",
  "Chave Pix:": "Pix key:",
- "Erro ao limpar a categoria.": "Could not clear the category."
+ "Erro ao limpar a categoria.": "Could not clear the category.",
+ "Atualização concluída": "Update complete",
+ "PT2VHF APRS Client atualizado para a versão {version}.": "PT2VHF APRS Client updated to version {version}.",
+ "Atualização não concluída": "Update not completed",
+ "A atualização automática não terminou.\n\nMotivo: {detail}\n\nO programa continua na versão anterior. Baixe e instale a versão nova em www.pt2vhf.com/aprs ou tente de novo pelo botão de versão.\nLog do instalador: {log}": "The automatic update did not finish.\n\nReason: {detail}\n\nThe program is still on the previous version. Download and install the new version at www.pt2vhf.com/aprs or try again with the version button.\nInstaller log: {log}",
+ "(o atualizador não chegou a registrar nada)": "(the updater did not log anything)",
+ "A atualização para a versão {version} não terminou e o programa continua na versão {current}.\n\nÚltimas linhas do atualizador:\n{log}\n\nInstale a versão nova pelo site www.pt2vhf.com/aprs e, se puder, envie o arquivo {file}.": "The update to version {version} did not finish and the program is still on version {current}.\n\nLast updater lines:\n{log}\n\nInstall the new version from www.pt2vhf.com/aprs and, if you can, send the file {file}.",
+ "Nova versão {version} · instalar": "New version {version} · install",
+ "Clique para baixar e instalar agora.": "Click to download and install now.",
+ "Atualização automática falhou · clique para tentar": "Automatic update failed · click to try",
+ "Abrir www.pt2vhf.com/aprs": "Open www.pt2vhf.com/aprs",
+ "Atualizar automaticamente, sem perguntar (recomendado)": "Update automatically, without asking (recommended)"
 };

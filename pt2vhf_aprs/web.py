@@ -561,7 +561,6 @@ def get_update_status(force: bool = False) -> dict:
         "asset_ready": False,
         "update_mode": updater.current_update_mode(),
         "install_supported": updater.install_supported(),
-        "last_apply": updater.last_update_result(),
         "downloaded": False,
         "status": "unknown",
         "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -861,6 +860,18 @@ def _kml_document(
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
+def _update_busy_reason() -> str:
+    """v2.0.12: operação crítica que adia o OTA automático (o resto vem da interface: janela aberta,
+    processamento em andamento, Configuração não salva)."""
+    try:
+        status = tnc_service.status() or {}
+        if status.get("connected") and int(status.get("tx_queue") or 0) > 0:
+            return "TNC transmitindo"
+    except Exception:
+        pass
+    return ""
+
+
 def create_app() -> Flask:
     app = Flask(__name__, template_folder="templates", static_folder="static")
     app.config["JSON_SORT_KEYS"] = False
@@ -872,6 +883,7 @@ def create_app() -> Flask:
     register_v142_routes(app)
     register_planning_routes(app)
     diag.configure(db.DB_PATH.parent)
+    updater.register_busy_check(_update_busy_reason)
     scheduled_message_service.start()
     retention.start_worker()
     version_announce.start_worker(service)
@@ -1221,6 +1233,11 @@ def create_app() -> Flask:
                 method=request.method,
                 path=request.path,
             )
+            data = request.get_json(silent=True) or {}
+            if bool(data.get("auto")):
+                busy = updater.operation_busy()
+                if busy:
+                    return jsonify({"ok": False, "busy": busy, "error": "Atualização adiada: " + busy}), 409
             status = get_update_status(force=True)
             if not status.get("update_available"):
                 return jsonify({"ok": False, "error": "Não há uma versão mais recente disponível."}), 409
@@ -1261,6 +1278,21 @@ def create_app() -> Flask:
     def api_update_download():
         # Compatibilidade com versões que ainda chamam a rota antiga.
         return _install_latest_update()
+
+    @app.get("/api/update/last-result")
+    def api_update_last_result():
+        # v2.0.12: resultado do último OTA no Windows (uma vez só; o arquivo em %TEMP% é apagado ao ler).
+        if str(request.remote_addr or "") not in {"127.0.0.1", "::1", "localhost"}:
+            return jsonify({"report": None})
+        try:
+            return jsonify({"report": updater.last_update_report(__version__)})
+        except Exception as exc:
+            diag.log_event("update_last_result_error", error=str(exc))
+            return jsonify({"report": None})
+
+    @app.get("/api/update/busy")
+    def api_update_busy():
+        return jsonify({"busy": updater.operation_busy()})
 
     @app.get("/api/update/progress")
     def api_update_progress():

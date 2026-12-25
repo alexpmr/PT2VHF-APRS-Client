@@ -25,9 +25,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.11 production release
+      - name: Validate v2.0.12 production release
         shell: pwsh
-        run: python tools\apply_release_2_0_11.py
+        run: python tools\apply_release_2_0_12.py
 
       - name: Install Python dependencies
         shell: pwsh
@@ -238,9 +238,9 @@ jobs:
           architecture: 'arm64'
           cache: 'pip'
 
-      - name: Validate v2.0.11 production release
+      - name: Validate v2.0.12 production release
         shell: pwsh
-        run: python tools\apply_release_2_0_11.py
+        run: python tools\apply_release_2_0_12.py
 
       - name: Install Python dependencies
         shell: pwsh
@@ -448,9 +448,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.11 production release
+      - name: Validate v2.0.12 production release
         shell: bash
-        run: python tools/apply_release_2_0_11.py
+        run: python tools/apply_release_2_0_12.py
 
       - name: Build Linux packages
         shell: bash
@@ -494,7 +494,7 @@ jobs:
       - name: Core smoke tests
         shell: bash
         run: |
-          python tools/apply_release_2_0_11.py
+          python tools/apply_release_2_0_12.py
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pytest
@@ -524,9 +524,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.11 production release
+      - name: Validate v2.0.12 production release
         shell: bash
-        run: python tools/apply_release_2_0_11.py
+        run: python tools/apply_release_2_0_12.py
 
       # Assinatura e notarização Apple (v2.0.7): só rodam quando os segredos MACOS_* existem.
       # Sem eles, o DMG sai sem assinatura como antes. Ver docs/MACOS_SIGNING.md.
@@ -593,9 +593,9 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Validate v2.0.11 production release
+      - name: Validate v2.0.12 production release
         shell: bash
-        run: python tools/apply_release_2_0_11.py
+        run: python tools/apply_release_2_0_12.py
 
       - name: Generate versioned PDF manual
         shell: bash
@@ -691,3 +691,69 @@ jobs:
           latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')"
           echo "GitHub latest release: $latest"
           test "$latest" = "$tag"
+
+  # v2.0.12 (padrão do PT2VHF SAT Tool): copia os pacotes da Release para o PT2VHF-Site e atualiza o
+  # updates.json; o push na main do site publica na Hostinger (deploy-hostinger.yml, ~10 min).
+  # Precisa do segredo SITE_DEPLOY_TOKEN (token com escrita em alexpmr/PT2VHF-Site), cadastrado pelo Alex.
+  publish-site:
+    if: ${{ !cancelled() && needs.publish-release.result == 'success' && github.event_name != 'pull_request' }}
+    needs: [publish-release]
+    runs-on: ubuntu-latest
+    concurrency: pt2vhf-site-publish
+    env:
+      SITE_REPO: ${{ vars.SITE_REPO || 'alexpmr/PT2VHF-Site' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout APRS Client
+        uses: actions/checkout@v4
+
+      - name: Verificar credencial do site
+        env:
+          SITE_DEPLOY_TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$SITE_DEPLOY_TOKEN" ]; then
+            echo '::error::Secret SITE_DEPLOY_TOKEN ausente: os pacotes estão na GitHub Release, mas o site não foi atualizado. Publique com scripts/publish_aprs_to_site.py ou cadastre o segredo.'
+            exit 1
+          fi
+
+      - name: Baixar pacotes verificados diretamente da Release
+        run: |
+          set -euo pipefail
+          version="$(tr -d '\r\n ' < VERSION)"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          mkdir -p release
+          gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir release \
+            --pattern 'PT2VHF_APRS_Client_*' --pattern 'pt2vhf-aprs-client_*'
+          ls -la release
+
+      - name: Checkout repositório do site
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SITE_REPO }}
+          token: ${{ secrets.SITE_DEPLOY_TOKEN }}
+          ref: main
+          path: site
+
+      - name: Atualizar instaladores, contadores e OTA
+        run: |
+          python3 scripts/publish_aprs_to_site.py --version "$APP_VERSION" --release-dir release --site-dir site \
+            --date "$(TZ=America/Sao_Paulo date +%F)" --notes "$(cat publish/site-notes.txt)"
+
+      - name: Commit e push no site (Hostinger)
+        working-directory: site
+        run: |
+          set -e
+          git add -A downloads/aprs-client updates.json
+          if git diff --cached --quiet; then
+            echo 'Pacotes desta versão já estão no site.'
+            exit 0
+          fi
+          git -c user.name='PT2VHF CI' -c user.email='ci@pt2vhf.com' commit -m "release(aprs): binários oficiais v$APP_VERSION"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i*5))
+          done
+          exit 1
+
+      - name: Marcar release validada e publicada
+        run: gh release edit "v$APP_VERSION" --repo "$GITHUB_REPOSITORY" --latest

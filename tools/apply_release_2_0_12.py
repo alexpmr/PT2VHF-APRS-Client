@@ -1,4 +1,4 @@
-"""Valida invariantes mínimas antes de empacotar a release v2.0.11."""
+"""Valida invariantes mínimas antes de empacotar a release v2.0.12."""
 import base64
 import hashlib
 from pathlib import Path
@@ -10,15 +10,16 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-assert read("VERSION").strip() == "2.0.11"
-assert '__version__ = "2.0.11"' in read("pt2vhf_aprs/__init__.py")
-assert "filevers=(2, 0, 11, 0)" in read("windows/version_info.txt")
-assert "prodvers=(2, 0, 11, 0)" in read("windows/version_info.txt")
-assert "## 2.0.11 - 2026-12-24" in read("CHANGELOG.md")
-assert '"2.0.11": {' in read("pt2vhf_aprs/version_notes.py")
+assert read("VERSION").strip() == "2.0.12"
+assert '__version__ = "2.0.12"' in read("pt2vhf_aprs/__init__.py")
+assert "filevers=(2, 0, 12, 0)" in read("windows/version_info.txt")
+assert "prodvers=(2, 0, 12, 0)" in read("windows/version_info.txt")
+assert "## 2.0.12 - 2026-12-25" in read("CHANGELOG.md")
+assert '"2.0.12": {' in read("pt2vhf_aprs/version_notes.py")
 for workflow in (".github/workflows/build-production-current.yml",
                  ".github/workflows/build-full-current.yml"):
-    assert "apply_release_2_0_11.py" in read(workflow)
+    assert "apply_release_2_0_12.py" in read(workflow)
+    assert "apply_release_2_0_11.py" not in read(workflow)
     assert "apply_release_2_0_10.py" not in read(workflow)
     assert "apply_release_2_0_9.py" not in read(workflow)
     assert "apply_release_2_0_8.py" not in read(workflow)
@@ -55,10 +56,10 @@ assert "def open_serial_port(" in tnc and '"serial_rts": "default"' in tnc
 assert 'id="tncSerialRts"' in html and 'id="tncSerialLinesText"' in html
 assert "_quarantine_malformed_positions_v11448(conn)" in database
 assert "def restore_quarantined_positions(" in database
-cmd_helper = updater[updater.index("def _write_windows_cmd_helper("):updater.index("def _write_windows_helper(")]
-assert "installer completed" not in cmd_helper
-assert 'findstr /C:"version=%target% " "%marker%"' in updater
-assert "reportLastUpdateApply(data.last_apply)" in js
+# #103 -> v2.0.12: o helper CMD saiu; o OTA do Windows é o apply-update.ps1 (ver bloco v2.0.12 no fim).
+assert "_write_windows_cmd_helper" not in updater
+assert '"ready version={} pid={}' in read("windows_app.py")  # o helper CMD da 2.0.11 espera este sinal
+assert "showLastUpdateResult()" in js
 assert "data-rf-records-metric" in js
 
 # Mudanças da v1.14.47 continuam presentes.
@@ -328,3 +329,25 @@ assert "def login_filter(" in aprs and "login_filter(cfg)" in aprs
 assert '"anytone_d890"' in tnc and 'value="anytone_d890"' in html
 assert "PT2VHF_WIN7_LEGACY" not in read("windows_app.py") and "windows-legacy" not in updater
 print("v2.0.11 release validation OK")
+
+# v2.0.12: OTA do Windows igual ao do PT2VHF SAT Tool v1.10.2.
+helper = read("scripts/apply-update.ps1")
+assert "PT2VHF_APRS_Client_Updater" in helper and "if ([int]$c.ProcessId -eq $PID) { continue }" in helper
+assert "'/OTA'" in helper and "DETACHED" not in helper
+for iss in ("windows/installer.iss", "windows/installer_arm64.iss"):
+    text = (ROOT / iss).read_text(encoding="utf-8-sig")
+    assert "AppMutex=PT2VHF_APRS_Client_Running" in text and "function InitializeSetup(): Boolean;" in text, iss
+    assert "Check: IsOta" in text, iss
+for spec in ("windows/PT2VHF_APRS_Client.spec", "windows/PT2VHF_APRS_Client_Portable.spec",
+             "windows/PT2VHF_APRS_Client_Portable_ARM64.spec"):
+    assert "apply-update.ps1" in read(spec), spec
+assert "def launch_windows_update(" in updater and "def selftest_ota(" in updater
+assert "_create_app_mutex()" in read("windows_app.py")
+full = read(".github/workflows/build-full-current.yml")
+for step in ("Simular o OTA", "OTA com o programa real instalado",
+             "OTA com outra cópia aberta e dois atualizadores ao mesmo tempo",
+             "Atualizador antigo (2.0.11) instala o Setup novo"):
+    assert step in full, step
+assert "  publish-site:" in read(".github/workflows/build-production-current.yml")
+assert read("publish/site-notes.txt").strip()
+print("v2.0.12 release validation OK")

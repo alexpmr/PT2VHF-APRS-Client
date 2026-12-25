@@ -20,6 +20,8 @@ a = Analysis(
         (str(ROOT / 'pt2vhf_aprs' / 'data'), 'pt2vhf_aprs/data'),
         (str(ROOT / 'VERSION'), '.'),
         (str(ROOT / 'windows' / 'app_icon.ico'), 'windows'),
+        # v2.0.12: atualizador externo do OTA no Windows (copiado para a pasta do download antes de rodar).
+        (str(ROOT / 'scripts' / 'apply-update.ps1'), 'scripts'),
         *webview_datas,
         *certifi_datas,
     ],

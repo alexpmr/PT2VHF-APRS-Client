@@ -3,6 +3,67 @@ from __future__ import annotations
 from typing import Any
 
 VERSION_NOTES: dict[str, dict[str, Any]] = {
+    "2.0.12": {
+        "title": "Atualização automática no Windows igual à do SAT Tool",
+        "items": [
+            "No Windows, a versão nova é baixada e conferida, o programa fecha, instala e abre de novo sozinho; cópias esquecidas abertas são fechadas antes de instalar.",
+            "Depois de uma atualização, a abertura seguinte mostra se ela foi concluída ou o motivo exato da falha.",
+            "Botão de versão: \"Nova versão X · instalar\" baixa e instala com um clique.",
+            "Abrir o programa de novo traz a janela aberta para a frente (uma cópia por usuário).",
+        ],
+        "i18n": {
+            "en": {"title": "Automatic update on Windows like the SAT Tool", "items": [
+                "On Windows the new version is downloaded and verified, the program closes, installs and reopens by itself; copies left open are closed before installing.",
+                "After an update, the next start shows whether it completed or the exact reason it failed.",
+                "Version button: \"New version X · install\" downloads and installs with one click.",
+                "Opening the program again brings the open window to the front (one copy per user)."]},
+            "es": {"title": "Actualización automática en Windows como en el SAT Tool", "items": [
+                "En Windows la nueva versión se descarga y verifica, el programa se cierra, se instala y se vuelve a abrir solo; las copias que quedaron abiertas se cierran antes de instalar.",
+                "Tras una actualización, el siguiente inicio muestra si se completó o el motivo exacto del fallo.",
+                "Botón de versión: \"Nueva versión X · instalar\" descarga e instala con un clic.",
+                "Abrir el programa de nuevo trae al frente la ventana abierta (una copia por usuario)."]},
+            "fr": {"title": "Mise à jour automatique sous Windows comme le SAT Tool", "items": [
+                "Sous Windows, la nouvelle version est téléchargée et vérifiée, le programme se ferme, s’installe et se rouvre tout seul ; les copies restées ouvertes sont fermées avant l’installation.",
+                "Après une mise à jour, le démarrage suivant indique si elle s’est terminée ou la raison exacte de l’échec.",
+                "Bouton de version : « Nouvelle version X · installer » télécharge et installe en un clic.",
+                "Rouvrir le programme ramène la fenêtre ouverte au premier plan (une copie par utilisateur)."]},
+            "de-DE": {"title": "Automatische Aktualisierung unter Windows wie beim SAT Tool", "items": [
+                "Unter Windows wird die neue Version heruntergeladen und geprüft, das Programm schließt sich, installiert und startet von selbst neu; offen gebliebene Kopien werden vor der Installation geschlossen.",
+                "Nach einer Aktualisierung zeigt der nächste Start, ob sie abgeschlossen wurde, oder den genauen Grund des Fehlers.",
+                "Versionsschaltfläche: „Neue Version X · installieren“ lädt herunter und installiert mit einem Klick.",
+                "Erneutes Öffnen holt das offene Fenster nach vorn (eine Kopie pro Benutzer)."]},
+            "it-IT": {"title": "Aggiornamento automatico su Windows come nel SAT Tool", "items": [
+                "Su Windows la nuova versione viene scaricata e verificata, il programma si chiude, si installa e si riapre da solo; le copie rimaste aperte vengono chiuse prima dell’installazione.",
+                "Dopo un aggiornamento, l’avvio successivo mostra se è stato completato o il motivo esatto dell’errore.",
+                "Pulsante della versione: «Nuova versione X · installa» scarica e installa con un clic.",
+                "Riaprire il programma porta in primo piano la finestra aperta (una copia per utente)."]},
+            "ja-JP": {"title": "Windows の自動アップデートを SAT Tool と同じ方式に", "items": [
+                "Windows では新しいバージョンをダウンロードして検証し、プログラムを閉じてインストールし、自動で再起動します。開いたままのコピーはインストール前に閉じます。",
+                "アップデート後の次回起動時に、完了したか、失敗した正確な理由を表示します。",
+                "バージョンボタン:「新バージョン X · インストール」をクリックするだけでダウンロードとインストールを行います。",
+                "プログラムをもう一度開くと、開いているウィンドウが前面に出ます（ユーザーごとに 1 つ）。"]},
+            "pl-PL": {"title": "Automatyczna aktualizacja w Windows jak w SAT Tool", "items": [
+                "W Windows nowa wersja jest pobierana i sprawdzana, program się zamyka, instaluje i sam uruchamia ponownie; pozostawione otwarte kopie są zamykane przed instalacją.",
+                "Po aktualizacji następne uruchomienie pokazuje, czy się udała, albo dokładny powód błędu.",
+                "Przycisk wersji: „Nowa wersja X · zainstaluj” pobiera i instaluje jednym kliknięciem.",
+                "Ponowne otwarcie programu przenosi otwarte okno na wierzch (jedna kopia na użytkownika)."]},
+            "nl-NL": {"title": "Automatische update in Windows zoals bij de SAT Tool", "items": [
+                "In Windows wordt de nieuwe versie gedownload en gecontroleerd, het programma sluit, installeert en start vanzelf opnieuw; open gebleven kopieën worden vóór de installatie gesloten.",
+                "Na een update laat de volgende start zien of die voltooid is of de precieze reden van de fout.",
+                "Versieknop: „Nieuwe versie X · installeren” downloadt en installeert met één klik.",
+                "Het programma opnieuw openen haalt het open venster naar voren (één kopie per gebruiker)."]},
+            "zh-CN": {"title": "Windows 自动更新与 SAT Tool 相同", "items": [
+                "在 Windows 上，新版本会被下载并校验，程序关闭、安装后自动重新打开；仍然打开的副本会在安装前关闭。",
+                "更新后，下次启动会显示更新是否完成，或失败的确切原因。",
+                "版本按钮：“新版本 X · 安装”一键下载并安装。",
+                "再次打开程序会把已打开的窗口带到前面（每个用户一个副本）。"]},
+            "th-TH": {"title": "การอัปเดตอัตโนมัติบน Windows แบบเดียวกับ SAT Tool", "items": [
+                "บน Windows เวอร์ชันใหม่จะถูกดาวน์โหลดและตรวจสอบ โปรแกรมจะปิด ติดตั้ง และเปิดใหม่เอง สำเนาที่ยังเปิดค้างไว้จะถูกปิดก่อนติดตั้ง",
+                "หลังการอัปเดต การเปิดครั้งถัดไปจะแสดงว่าอัปเดตเสร็จหรือสาเหตุที่ล้มเหลวอย่างชัดเจน",
+                "ปุ่มเวอร์ชัน: \"เวอร์ชันใหม่ X · ติดตั้ง\" ดาวน์โหลดและติดตั้งด้วยคลิกเดียว",
+                "การเปิดโปรแกรมอีกครั้งจะนำหน้าต่างที่เปิดอยู่ขึ้นมาด้านหน้า (หนึ่งสำเนาต่อผู้ใช้)"]},
+        },
+    },
     "2.0.11": {
         "title": "Suas estações sempre no mapa, Anytone AT-D890UV e Limpar por categoria",
         "items": [

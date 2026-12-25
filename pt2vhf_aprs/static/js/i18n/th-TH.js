@@ -1281,5 +1281,16 @@
  "\"{label}\": {count} registros removidos.": "\"{label}\": ลบแล้ว {count} ระเบียน",
  "Erro ao limpar a categoria.": "เกิดข้อผิดพลาดขณะลบหมวดหมู่",
  "Outra limpeza está em execução.": "มีการล้างข้อมูลอื่นกำลังทำงานอยู่",
- "Há mensagens TX pendentes; conclua-as antes de limpar.": "มีข้อความ TX ที่รอส่ง โปรดรอให้เสร็จก่อนลบ"
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "มีข้อความ TX ที่รอส่ง โปรดรอให้เสร็จก่อนลบ",
+ "Atualização concluída": "อัปเดตเสร็จสมบูรณ์",
+ "PT2VHF APRS Client atualizado para a versão {version}.": "อัปเดต PT2VHF APRS Client เป็นเวอร์ชัน {version} แล้ว",
+ "Atualização não concluída": "อัปเดตไม่สำเร็จ",
+ "A atualização automática não terminou.\n\nMotivo: {detail}\n\nO programa continua na versão anterior. Baixe e instale a versão nova em www.pt2vhf.com/aprs ou tente de novo pelo botão de versão.\nLog do instalador: {log}": "การอัปเดตอัตโนมัติไม่เสร็จสิ้น\n\nสาเหตุ: {detail}\n\nโปรแกรมยังเป็นเวอร์ชันเดิม ดาวน์โหลดและติดตั้งเวอร์ชันใหม่ที่ www.pt2vhf.com/aprs หรือลองอีกครั้งด้วยปุ่มเวอร์ชัน\nบันทึกของตัวติดตั้ง: {log}",
+ "(o atualizador não chegou a registrar nada)": "(ตัวอัปเดตไม่ได้บันทึกอะไรไว้)",
+ "A atualização para a versão {version} não terminou e o programa continua na versão {current}.\n\nÚltimas linhas do atualizador:\n{log}\n\nInstale a versão nova pelo site www.pt2vhf.com/aprs e, se puder, envie o arquivo {file}.": "การอัปเดตเป็นเวอร์ชัน {version} ไม่เสร็จสิ้น และโปรแกรมยังเป็นเวอร์ชัน {current}\n\nบรรทัดสุดท้ายของตัวอัปเดต:\n{log}\n\nติดตั้งเวอร์ชันใหม่จาก www.pt2vhf.com/aprs และถ้าทำได้ โปรดส่งไฟล์ {file}",
+ "Nova versão {version} · instalar": "เวอร์ชันใหม่ {version} · ติดตั้ง",
+ "Clique para baixar e instalar agora.": "คลิกเพื่อดาวน์โหลดและติดตั้งตอนนี้",
+ "Atualização automática falhou · clique para tentar": "อัปเดตอัตโนมัติล้มเหลว · คลิกเพื่อลองอีกครั้ง",
+ "Abrir www.pt2vhf.com/aprs": "เปิด www.pt2vhf.com/aprs",
+ "Atualizar automaticamente, sem perguntar (recomendado)": "อัปเดตอัตโนมัติโดยไม่ต้องถาม (แนะนำ)"
 };

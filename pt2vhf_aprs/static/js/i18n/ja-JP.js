@@ -1220,5 +1220,16 @@
  "\"{label}\": {count} registros removidos.": "「{label}」: {count} 件のレコードを削除しました。",
  "Erro ao limpar a categoria.": "カテゴリの削除中にエラーが発生しました。",
  "Outra limpeza está em execução.": "別のクリーンアップを実行中です。",
- "Há mensagens TX pendentes; conclua-as antes de limpar.": "送信待ちの TX メッセージがあります。完了してから削除してください。"
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "送信待ちの TX メッセージがあります。完了してから削除してください。",
+ "Atualização concluída": "アップデートが完了しました",
+ "PT2VHF APRS Client atualizado para a versão {version}.": "PT2VHF APRS Client をバージョン {version} に更新しました。",
+ "Atualização não concluída": "アップデートは完了しませんでした",
+ "A atualização automática não terminou.\n\nMotivo: {detail}\n\nO programa continua na versão anterior. Baixe e instale a versão nova em www.pt2vhf.com/aprs ou tente de novo pelo botão de versão.\nLog do instalador: {log}": "自動アップデートが完了しませんでした。\n\n理由: {detail}\n\nプログラムは以前のバージョンのままです。www.pt2vhf.com/aprs から新しいバージョンをダウンロードしてインストールするか、バージョンボタンでもう一度お試しください。\nインストーラーのログ: {log}",
+ "(o atualizador não chegou a registrar nada)": "(アップデーターは何も記録していません)",
+ "A atualização para a versão {version} não terminou e o programa continua na versão {current}.\n\nÚltimas linhas do atualizador:\n{log}\n\nInstale a versão nova pelo site www.pt2vhf.com/aprs e, se puder, envie o arquivo {file}.": "バージョン {version} へのアップデートが完了せず、プログラムはバージョン {current} のままです。\n\nアップデーターの最後の行:\n{log}\n\nwww.pt2vhf.com/aprs から新しいバージョンをインストールし、可能であればファイル {file} を送ってください。",
+ "Nova versão {version} · instalar": "新バージョン {version} · インストール",
+ "Clique para baixar e instalar agora.": "クリックして今すぐダウンロードしてインストールします。",
+ "Atualização automática falhou · clique para tentar": "自動アップデートに失敗 · クリックして再試行",
+ "Abrir www.pt2vhf.com/aprs": "www.pt2vhf.com/aprs を開く",
+ "Atualizar automaticamente, sem perguntar (recomendado)": "確認せずに自動でアップデート (推奨)"
 };

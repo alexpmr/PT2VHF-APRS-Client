@@ -5,12 +5,14 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shlex
 import ssl
 import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import threading
 import time
 import urllib.error
@@ -30,14 +32,18 @@ PENDING_FILE = UPDATE_DIR / "pending_update.json"
 APPLY_LOG = UPDATE_DIR / "update_apply.log"
 UPDATE_LOCK_FILE = UPDATE_DIR / "update.lock"
 HELPER_READY_FILE = UPDATE_DIR / "helper_ready"
-UPDATE_RESULT_FILE = UPDATE_DIR / "last_update_result.txt"
-SETUP_LOG_FILE = UPDATE_DIR / "installer_setup.log"
 
-# AppId do Inno Setup (windows/installer*.iss); usado para localizar no
-# registro a pasta onde o Setup realmente instalou o programa.
-INNO_APP_IDS = {
-    "windows-installer": "{4A513928-71DA-4DD7-9C06-13D0D8E90FEA}",
-}
+# v2.0.12: OTA do Windows no padrão do PT2VHF SAT Tool v1.10.2. O atualizador externo é o
+# scripts/apply-update.ps1 (vem dentro do pacote); pendência, resultado e logs ficam em %TEMP%.
+USER_AGENT = "PT2VHF-APRS-Client-updater"  # o site conta como OTA quem começa com PT2VHF-APRS-Client
+WIN_PENDING_NAME = "PT2VHF-APRS-Client-update-pending.json"
+WIN_RESULT_NAME = "PT2VHF-APRS-Client-update-result.txt"
+WIN_HELPER_LOG = "PT2VHF-APRS-Client-update-helper.log"
+WIN_HELPER_OUTPUT = "PT2VHF-APRS-Client-update-helper.out"
+WIN_SETUP_LOG = "PT2VHF-APRS-Client-setup.log"
+APP_MUTEX = "PT2VHF_APRS_Client_Running"
+UPDATER_MUTEX = "PT2VHF_APRS_Client_Updater"
+MANUAL_DOWNLOAD_URL = "https://www.pt2vhf.com/aprs"
 
 _update_operation_lock = threading.Lock()
 # v2.0.9: andamento do download (bytes recebidos/esperados), lido pela interface
@@ -151,34 +157,6 @@ def pending_update() -> dict[str, Any] | None:
         return data
     except Exception:
         return None
-
-
-def last_update_result() -> dict[str, str] | None:
-    """Resultado da última instalação via Setup gravado pelo helper (#103).
-
-    status: ok, version_mismatch (falso sucesso) ou unconfirmed.
-    """
-    try:
-        text = UPDATE_RESULT_FILE.read_text(encoding="utf-8", errors="replace").strip()
-    except OSError:
-        return None
-    result: dict[str, str] = {}
-    for token in text.split():
-        key, sep, value = token.partition("=")
-        if sep and key in {"status", "target", "found"}:
-            result[key] = value
-    if text.count("exe="):
-        result["exe"] = text.split("exe=", 1)[1].strip()
-    if "status" not in result:
-        return None
-    result["running_version"] = __version__
-    try:
-        result["recorded_at"] = datetime.fromtimestamp(
-            UPDATE_RESULT_FILE.stat().st_mtime, timezone.utc
-        ).replace(microsecond=0).isoformat()
-    except OSError:
-        pass
-    return result
 
 
 def _version_tuple(value: str) -> tuple[int, ...]:
@@ -305,6 +283,11 @@ def register_exit_handler(handler: Callable[[], None] | None) -> None:
 
 
 def _request_exit_after(delay: float = 1.25) -> None:
+    def force() -> None:
+        # v2.0.12: nada pode segurar o processo (e os arquivos do app) depois do pedido de saída.
+        time.sleep(max(0.2, float(delay)) + 8.0)
+        os._exit(0)
+
     def worker() -> None:
         time.sleep(max(0.2, float(delay)))
         with _exit_handler_lock:
@@ -318,51 +301,13 @@ def _request_exit_after(delay: float = 1.25) -> None:
         os._exit(0)
 
     threading.Thread(target=worker, name="pt2vhf-update-exit", daemon=True).start()
+    threading.Thread(target=force, name="pt2vhf-update-exit-force", daemon=True).start()
 
 
 def _is_tls_certificate_error(exc: BaseException) -> bool:
     """Restrict Windows fallback to TLS certificate validation/handshake errors."""
     reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
     return isinstance(reason, (ssl.SSLError, ssl.CertificateError))
-
-
-def _record_site_download_count() -> None:
-    """Aviso legado de contagem, sem bloquear a instalação.
-
-    Desde 29/10/2026 o site conta o OTA no próprio download do arquivo (uma vez) e responde 204 a
-    este POST sem somar; ele continua só para compatibilidade e diagnóstico.
-    """
-    if not _is_frozen():
-        return
-    names = {
-        "windows-installer": "win-setup",
-        "windows-portable": "win-portable",
-        "linux-appimage": "linux-appimage",
-        "linux-deb": "linux-deb",
-        "linux-tar": "linux-tar",
-        "macos-dmg": "mac-dmg",
-    }
-    prefix = names.get(current_update_mode())
-    if not prefix:
-        return
-    category = prefix + ("-arm64" if _machine() == "arm64" else "-x64")
-    url = "https://www.pt2vhf.com/download.php"
-    body = urllib.parse.urlencode({
-        "action": "count", "product": "aprs", "category": category,
-    }).encode("ascii")
-    request = urllib.request.Request(
-        url, data=body, method="POST",
-        headers={
-            "Content-Type": "application/x-www-form-urlencoded",
-            "User-Agent": "PT2VHF-APRS-Client-Updater",
-        },
-    )
-    try:
-        with urllib.request.build_opener(release_check.NoRedirect(), release_check.https_handler()).open(request, timeout=3) as response:
-            if response.geturl() != url or response.status != 204:
-                raise RuntimeError("Contador do site não confirmou o registro.")
-    except Exception as exc:
-        diag.log_event("update_download_counter_unavailable", error=type(exc).__name__)
 
 
 def _windows_native_download(url: str, target: Path, timeout: int = 150) -> None:
@@ -382,7 +327,7 @@ def _windows_native_download(url: str, target: Path, timeout: int = 150) -> None
         "Invoke-WebRequest -UseBasicParsing -Uri '" + quoted_url + "' "
         "-OutFile '" + quoted_path + "' -MaximumRedirection 0 "
         "-TimeoutSec " + str(int(timeout)) + " "
-        "-Headers @{'User-Agent'='PT2VHF-APRS-Client-Updater'};"
+        "-Headers @{'User-Agent'='" + USER_AGENT + "'};"
     )
     encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
     try:
@@ -435,7 +380,10 @@ def download_asset(version: str, asset: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("A Release não informou um arquivo compatível com esta plataforma.")
 
     UPDATE_DIR.mkdir(parents=True, exist_ok=True)
-    target = UPDATE_DIR / name
+    # v2.0.12 (Windows): cada download numa pasta nova em %TEMP%, como no SAT Tool; o
+    # apply-update.ps1 é copiado para ela e roda de lá.
+    folder = Path(tempfile.mkdtemp(prefix="pt2vhf_aprs_update_")) if sys.platform == "win32" else UPDATE_DIR
+    target = folder / name
     temp = target.with_suffix(target.suffix + ".download")
     # Repetir o download nunca cria cópias "(1)", "(2)" etc. O temporário
     # anterior é descartado e o nome oficial da Release é sempre reutilizado.
@@ -459,18 +407,22 @@ def download_asset(version: str, asset: dict[str, Any]) -> dict[str, Any]:
 
     _set_progress(active=True, version=str(version).lstrip("vV"), received=0, total=expected_size)
     try:
-        req = urllib.request.Request(
-            url,
-            headers={"User-Agent": f"PT2VHF-APRS-Client/{__version__}"},
-        )
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         try:
             with urllib.request.build_opener(release_check.NoRedirect(), release_check.https_handler()).open(req, timeout=45) as response, temp.open("wb") as out:
                 if response.geturl() != url:
                     raise ValueError("Redirecionamento do download não permitido.")
+                announced = int(response.headers.get("Content-Length") or expected_size)
+                if announced != expected_size:
+                    raise ValueError("Tamanho do pacote diverge do manifesto do site.")
+                received = 0
                 while True:
                     chunk = response.read(1024 * 1024)
                     if not chunk:
                         break
+                    received += len(chunk)
+                    if received > expected_size:
+                        raise ValueError("Pacote excede o tamanho publicado.")
                     out.write(chunk)
                     digest.update(chunk)
                     with _progress_lock:
@@ -507,7 +459,6 @@ def download_asset(version: str, asset: dict[str, Any]) -> dict[str, Any]:
         # de sobrescrita inequívoca antes do replace atômico do novo download.
         target.unlink(missing_ok=True)
         temp.replace(target)
-        _record_site_download_count()
         if target.suffix.lower() == ".appimage":
             target.chmod(target.stat().st_mode | 0o111)
 
@@ -541,8 +492,9 @@ def download_asset(version: str, asset: dict[str, Any]) -> dict[str, Any]:
 
 
 def _portable_backup_path(executable: Path | None = None) -> Path:
+    # v2.0.12: o apply-update.ps1 guarda o EXE portátil anterior ao lado, como <nome>.exe.previous.
     exe = (executable or _current_executable_path()).resolve()
-    return exe.parent / "PT2VHF_APRS_Client_previous.exe"
+    return exe.with_name(exe.name + ".previous")
 
 
 def rollback_available() -> dict[str, Any] | None:
@@ -557,245 +509,6 @@ def rollback_available() -> dict[str, Any] | None:
 
 def _ps_quote(value: str | Path) -> str:
     return "'" + str(value).replace("'", "''") + "'"
-
-
-def _cmd_value(value: str | Path) -> str:
-    # Values are assigned with SET "name=value"; percent signs must be doubled
-    # so paths such as C:\100%\... are not interpreted as environment variables.
-    return str(value).replace("%", "%%")
-
-
-def _write_windows_cmd_helper(pending: dict[str, Any]) -> Path:
-    downloaded = Path(str(pending["path"])).resolve()
-    current = Path(str(pending.get("current_executable") or _current_executable_path())).resolve()
-    mode = str(pending.get("mode") or current_update_mode())
-    script = UPDATE_DIR / "apply_update.cmd"
-    log = APPLY_LOG.resolve()
-    pending_path = PENDING_FILE.resolve()
-    lock_path = UPDATE_LOCK_FILE.resolve()
-    ready_path = HELPER_READY_FILE.resolve()
-
-    previous_pid = max(0, int(pending.get("pid") or 0))
-    marker = (UPDATE_DIR / "update_ready.flag").resolve()
-    lines = [
-        "@echo off",
-        "setlocal DisableDelayedExpansion",
-        # A replacement onefile EXE must unpack its own Python/DLL runtime.
-        'set "PYINSTALLER_RESET_ENVIRONMENT=1"',
-        'set "_MEIPASS2="',
-        *[f'set "{key}="' for key in os.environ if key.startswith("_PYI_")],
-        "chcp 65001 >nul",
-        f'set "oldpid={previous_pid}"',
-        f'set "marker={_cmd_value(marker)}"',
-        f'set "downloaded={_cmd_value(downloaded)}"',
-        f'set "current={_cmd_value(current)}"',
-        f'set "pending={_cmd_value(pending_path)}"',
-        f'set "lockfile={_cmd_value(lock_path)}"',
-        f'set "logfile={_cmd_value(log)}"',
-        f'set "ready={_cmd_value(ready_path)}"',
-        'if exist "%marker%" del /F /Q "%marker%" >nul 2>&1',
-        '> "%ready%" echo ready',
-        '>> "%logfile%" echo %date% %time% updater cmd helper started oldpid=%oldpid%',
-        # The caller shuts down after receiving this helper-ready file.
-        # Never assume that a fixed sleep proves Windows released the EXE.
-        'ping 127.0.0.1 -n 6 >nul',
-    ]
-
-    if mode == "windows-portable":
-        destination = current
-        backup = _portable_backup_path(current)
-        lines += [
-            f'set "destination={_cmd_value(destination)}"',
-            f'set "backup={_cmd_value(backup)}"',
-            'set /a tries=0',
-            ':backup_retry',
-            'if not exist "%current%" goto update_failed',
-            'copy /Y "%current%" "%backup%" >nul 2>&1',
-            'if not errorlevel 1 goto backup_ok',
-            'set /a tries+=1',
-            '>> "%logfile%" echo %date% %time% backup retry %tries% (oldpid=%oldpid%)',
-            'if %tries% GEQ 30 goto update_failed',
-            'ping 127.0.0.1 -n 2 >nul',
-            'goto backup_retry',
-            ':backup_ok',
-            '>> "%logfile%" echo %date% %time% portable backup secured',
-            'set /a tries=0',
-            ':portable_retry',
-            'if /I not "%current%"=="%destination%" if exist "%current%" del /F /Q "%current%" >nul 2>&1',
-            'move /Y "%downloaded%" "%destination%" >nul 2>&1',
-            'if not errorlevel 1 goto portable_installed',
-            'set /a tries+=1',
-            '>> "%logfile%" echo %date% %time% executable still locked; retry %tries% (oldpid=%oldpid%)',
-            'if %tries% GEQ 30 goto update_failed',
-            'ping 127.0.0.1 -n 2 >nul',
-            'goto portable_retry',
-            ':portable_installed',
-            'if not exist "%destination%" goto update_failed',
-            '>> "%logfile%" echo %date% %time% portable update installed',
-            # The new instance signals health only after its local APRS HTTP
-            # server has actually started. A failed _MEI bootstrap never does.
-            'set "PT2VHF_UPDATE_READY_MARKER=%marker%"',
-            'start "" "%destination%"',
-            'if errorlevel 1 goto update_failed',
-            'set /a tries=0',
-            ':wait_new_instance',
-            'if exist "%marker%" goto portable_healthy',
-            'set /a tries+=1',
-            'if %tries% GEQ 35 goto portable_unhealthy',
-            'ping 127.0.0.1 -n 2 >nul',
-            'goto wait_new_instance',
-            ':portable_healthy',
-            '>> "%logfile%" echo %date% %time% new portable backend confirmed healthy',
-            'del /F /Q "%pending%" "%lockfile%" >nul 2>&1',
-            'exit /b 0',
-            ':portable_unhealthy',
-            '>> "%logfile%" echo %date% %time% new portable did not signal readiness; attempting rollback',
-            'set /a tries=0',
-            ':rollback_retry',
-            'copy /Y "%backup%" "%destination%" >nul 2>&1',
-            'if not errorlevel 1 goto rollback_restored',
-            'set /a tries+=1',
-            'if %tries% GEQ 25 goto update_failed',
-            'ping 127.0.0.1 -n 2 >nul',
-            'goto rollback_retry',
-            ':rollback_restored',
-            '>> "%logfile%" echo %date% %time% previous portable restored',
-            'set "PT2VHF_UPDATE_READY_MARKER="',
-            'start "" "%destination%"',
-            'exit /b 1',
-        ]
-    else:
-        # #103: código de saída 0 do Setup não prova que a versão nova está em
-        # uso. Relança a partir da pasta registrada pelo Inno Setup e só
-        # declara sucesso quando a instância nova confirma a versão alvo.
-        target = "".join(ch for ch in str(pending.get("version") or "") if ch.isdigit() or ch == ".")
-        app_id = INNO_APP_IDS.get(mode, INNO_APP_IDS["windows-installer"])
-        uninstall_key = rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{app_id}_is1"
-        lines += [
-            f'set "target={target}"',
-            f'set "exename={_cmd_value(current.name)}"',
-            f'set "result={_cmd_value(UPDATE_RESULT_FILE.resolve())}"',
-            f'set "setuplog={_cmd_value(SETUP_LOG_FILE.resolve())}"',
-            'if exist "%result%" del /F /Q "%result%" >nul 2>&1',
-            '>> "%logfile%" echo %date% %time% setup target=%target% running_exe="%current%"',
-            'start "" /wait "%downloaded%" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /LOG="%setuplog%"',
-            'if errorlevel 1 goto update_failed',
-            'del /F /Q "%pending%" "%lockfile%" >nul 2>&1',
-            '>> "%logfile%" echo %date% %time% installer exit code 0; setup log="%setuplog%"',
-            'set "installdir="',
-            *[
-                f'if not defined installdir for /f "tokens=2,*" %%A in (\'reg query "{hive}\\{uninstall_key}" /v InstallLocation{view} 2^>nul ^| findstr /I "InstallLocation"\') do set "installdir=%%B"'
-                for hive, view in (("HKLM", " /reg:64"), ("HKLM", ""), ("HKCU", ""))
-            ],
-            'set "relaunch=%current%"',
-            'if defined installdir if exist "%installdir%%exename%" set "relaunch=%installdir%%exename%"',
-            '>> "%logfile%" echo %date% %time% registry install dir="%installdir%" relaunch="%relaunch%"',
-            'if /I not "%relaunch%"=="%current%" >> "%logfile%" echo %date% %time% WARNING running executable differs from installed path',
-            'set "PT2VHF_UPDATE_READY_MARKER=%marker%"',
-            'start "" "%relaunch%"',
-            'set "PT2VHF_UPDATE_READY_MARKER="',
-            'set /a tries=0',
-            ':wait_setup_instance',
-            'if exist "%marker%" goto setup_ready',
-            'set /a tries+=1',
-            'if %tries% GEQ 45 goto setup_unconfirmed',
-            'ping 127.0.0.1 -n 3 >nul',
-            'goto wait_setup_instance',
-            ':setup_ready',
-            'findstr /C:"version=%target% " "%marker%" >nul 2>&1',
-            'if errorlevel 1 goto setup_version_mismatch',
-            '>> "%logfile%" echo %date% %time% installed backend confirmed version %target%',
-            '> "%result%" echo status=ok target=%target% exe=%relaunch%',
-            'exit /b 0',
-            ':setup_version_mismatch',
-            'set "found="',
-            'for /f "usebackq tokens=3 delims== " %%V in ("%marker%") do if not defined found set "found=%%V"',
-            '>> "%logfile%" echo %date% %time% FALSE SUCCESS installer exit 0 but running version=%found% target=%target%',
-            '> "%result%" echo status=version_mismatch target=%target% found=%found% exe=%relaunch%',
-            'exit /b 1',
-            ':setup_unconfirmed',
-            '>> "%logfile%" echo %date% %time% installed instance did not confirm readiness',
-            '> "%result%" echo status=unconfirmed target=%target% exe=%relaunch%',
-            'exit /b 1',
-        ]
-
-    lines += [
-        ':update_failed',
-        '>> "%logfile%" echo %date% %time% update failed in cmd helper; previous binary kept if possible',
-        'if defined backup if exist "%backup%" if not exist "%current%" copy /Y "%backup%" "%current%" >nul 2>&1',
-        'set "PT2VHF_UPDATE_READY_MARKER="',
-        'if exist "%current%" start "" "%current%"',
-        'exit /b 1',
-    ]
-
-    script.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
-    return script
-
-
-def _write_windows_helper(pending: dict[str, Any]) -> Path:
-    path = Path(str(pending["path"])).resolve()
-    current = Path(str(pending.get("current_executable") or _current_executable_path())).resolve()
-    mode = str(pending.get("mode") or current_update_mode())
-    pid = int(pending.get("pid") or os.getpid())
-    script = UPDATE_DIR / "apply_update.ps1"
-    log = APPLY_LOG.resolve()
-    pending_path = PENDING_FILE.resolve()
-    lock_path = UPDATE_LOCK_FILE.resolve()
-    ready_path = HELPER_READY_FILE.resolve()
-
-    common = (
-        "$ErrorActionPreference='Stop'\n"
-        f"$pidToWait={pid}\n"
-        f"$downloaded={_ps_quote(path)}\n"
-        f"$current={_ps_quote(current)}\n"
-        f"$pendingFile={_ps_quote(pending_path)}\n"
-        f"$lockFile={_ps_quote(lock_path)}\n"
-        f"$logFile={_ps_quote(log)}\n"
-        f"$readyFile={_ps_quote(ready_path)}\n"
-        "function Log([string]$m) { Add-Content -LiteralPath $logFile -Value ((Get-Date).ToString('o') + ' ' + $m) -Encoding UTF8 }\n"
-        "Set-Content -LiteralPath $readyFile -Value $PID -Encoding ASCII\n"
-        "Log 'updater helper started'\n"
-        "$deadline=(Get-Date).AddSeconds(8)\n"
-        "while ((Get-Process -Id $pidToWait -ErrorAction SilentlyContinue) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 250 }\n"
-        "if (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue) { Log 'forcing previous process to stop'; Stop-Process -Id $pidToWait -Force -ErrorAction SilentlyContinue }\n"
-        "Start-Sleep -Milliseconds 500\n"
-    )
-
-    if mode == "windows-portable":
-        destination = current.parent / path.name
-        backup = _portable_backup_path(current)
-        body = (
-            common
-            + f"$destination={_ps_quote(destination)}\n"
-            + f"$backup={_ps_quote(backup)}\n"
-            + "try {\n"
-            + "  if (Test-Path -LiteralPath $current) { Copy-Item -LiteralPath $current -Destination $backup -Force; Log 'backup created' }\n"
-            + "  if (($current -ne $destination) -and (Test-Path -LiteralPath $current)) { Remove-Item -LiteralPath $current -Force }\n"
-            + "  Move-Item -LiteralPath $downloaded -Destination $destination -Force\n"
-            + "  Remove-Item -LiteralPath $pendingFile -Force -ErrorAction SilentlyContinue\n"
-            + "  Remove-Item -LiteralPath $lockFile -Force -ErrorAction SilentlyContinue\n"
-            + "  Log 'portable update installed'\n"
-            + "  Start-Process -FilePath $destination\n"
-            + "} catch { Log ('update failed: ' + $_.Exception.Message); throw }\n"
-        )
-    else:
-        body = (
-            common
-            + "try {\n"
-            + "  Log 'starting installer'\n"
-            + "  $p=Start-Process -FilePath $downloaded -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CLOSEAPPLICATIONS' -Verb RunAs -PassThru -Wait\n"
-            + "  if ($p.ExitCode -ne 0) { throw ('installer exit code ' + $p.ExitCode) }\n"
-            + "  Remove-Item -LiteralPath $pendingFile -Force -ErrorAction SilentlyContinue\n"
-            + "  Remove-Item -LiteralPath $lockFile -Force -ErrorAction SilentlyContinue\n"
-            + "  Log 'installer completed'\n"
-            + "  if (Test-Path -LiteralPath $current) { Start-Process -FilePath $current }\n"
-            + "} catch { Log ('update failed: ' + $_.Exception.Message); throw }\n"
-        )
-
-    # Windows PowerShell 5.1 does not reliably treat UTF-8 without BOM as
-    # UTF-8. Keep the fallback helper BOM-marked for non-ASCII user paths.
-    script.write_text(body, encoding="utf-8-sig")
-    return script
 
 
 def _prepare_linux_tar(pending: dict[str, Any]) -> Path:
@@ -945,6 +658,193 @@ def _wait_for_helper_ready(process: subprocess.Popen, timeout: float = 12.0) -> 
     return HELPER_READY_FILE.exists()
 
 
+# --------------------------------------------------------------------------------------------
+# v2.0.12: Windows no padrão do PT2VHF SAT Tool v1.10.2 (apply-update.ps1 + Setup /OTA)
+# --------------------------------------------------------------------------------------------
+
+_PORTABLE_RE = re.compile(r"^PT2VHF_APRS_Client_Portable_(x64|ARM64)_v(\d+\.\d+\.\d+)$", re.IGNORECASE)
+
+
+def _temp_dir(temp_dir: Path | None = None) -> Path:
+    return Path(temp_dir or tempfile.gettempdir())
+
+
+def versioned_portable_target(exe: Path, version: str) -> Path | None:
+    """O EXE portátil leva a versão no nome. Depois de um OTA que copiou a versão nova por cima do
+    arquivo antigo (…_v2.0.11.exe com a 2.0.12 dentro), devolve o nome certo; senão None."""
+    match = _PORTABLE_RE.match(exe.stem)
+    if not match or match.group(2) == version:
+        return None
+    return exe.with_name(f"PT2VHF_APRS_Client_Portable_{match.group(1)}_v{version}{exe.suffix}")
+
+
+def rename_portable_to_version(version: str = __version__, exe_path: Path | None = None) -> Path | None:
+    """Renomeia o próprio EXE portátil (o Windows permite renomear um EXE em execução). Falhas são ignoradas."""
+    if exe_path is None and not (sys.platform == "win32" and _is_frozen()):
+        return None
+    exe = (exe_path or Path(sys.executable)).resolve()
+    target = versioned_portable_target(exe, version)
+    if target is None or target.exists():
+        return None
+    try:
+        exe.rename(target)
+    except OSError:
+        return None
+    try:
+        diag.log_event("portable_renamed_to_version", old=exe.name, new=target.name)
+    except Exception:
+        pass
+    return target
+
+
+def updater_script_path() -> Path:
+    """apply-update.ps1 dentro do pacote (PyInstaller) ou do repositório."""
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+    return base / "scripts" / "apply-update.ps1"
+
+
+def update_script_args(helper: Path, *, pid: int, package: Path, destination: Path, exe: Path,
+                       portable: bool, version: str = "") -> list[str]:
+    """Linha de comando do apply-update.ps1."""
+    root = Path(os.environ.get("SYSTEMROOT", r"C:\Windows"))
+    return [str(root / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"),
+            "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(helper),
+            "-WaitPid", str(pid), "-Package", str(package), "-Destination", str(destination),
+            "-Executable", str(exe), "-Mode", "Portable" if portable else "Setup", "-Version", str(version)]
+
+
+def helper_creation_flags(breakaway: bool = True) -> int:
+    """Console OCULTO (CREATE_NO_WINDOW) e grupo próprio; nunca DETACHED_PROCESS.
+
+    No SAT Tool, aberto por um app sem console como DETACHED_PROCESS e sem entrada/saída válidas,
+    o powershell.exe saía antes de rodar a 1ª linha ("baixou, fechou e não instalou").
+    """
+    flags = 0x00000200 | 0x08000000  # CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
+    if breakaway:
+        flags |= 0x01000000  # CREATE_BREAKAWAY_FROM_JOB
+    return flags
+
+
+def start_update_helper(args: list[str], workdir: Path, temp_dir: Path | None = None, popen=None) -> int:
+    """Abre o atualizador como processo independente; stdout/stderr vão para %TEMP% (erros do PowerShell)."""
+    popen = popen or subprocess.Popen
+    out_path = _temp_dir(temp_dir) / WIN_HELPER_OUTPUT
+    with open(out_path, "ab") as out:
+        common = dict(stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, close_fds=True,
+                      cwd=str(workdir))
+        try:
+            proc = popen(args, creationflags=helper_creation_flags(True), **common)
+        except OSError:
+            # Alguns ambientes proíbem sair do job: tenta sem CREATE_BREAKAWAY_FROM_JOB.
+            proc = popen(args, creationflags=helper_creation_flags(False), **common)
+    return int(proc.pid)
+
+
+def mark_update_pending(version: str, temp_dir: Path | None = None) -> None:
+    """Anota a atualização em andamento antes de fechar o app (diagnóstico na próxima abertura)."""
+    try:
+        (_temp_dir(temp_dir) / WIN_PENDING_NAME).write_text(
+            json.dumps({"version": str(version), "at": time.time()}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def recent_update_pending(temp_dir: Path | None = None, max_age: float = 600.0) -> bool:
+    """True logo depois de um OTA (instância nova aberta pelo Setup): espera a cópia antiga largar o mutex."""
+    try:
+        data = json.loads((_temp_dir(temp_dir) / WIN_PENDING_NAME).read_text(encoding="utf-8"))
+        return time.time() - float(data.get("at", 0)) < max_age
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
+def check_pending_update(current_version: str = __version__, temp_dir: Path | None = None) -> tuple[str, list[str]] | None:
+    """Atualização anotada que não deixou resultado: (versão alvo, últimas 8 linhas do log do atualizador).
+
+    None quando nada estava pendente, quando passou de 2 dias ou quando a versão aberta já é a nova.
+    O arquivo de pendência é removido.
+    """
+    folder = _temp_dir(temp_dir)
+    path = folder / WIN_PENDING_NAME
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        path.unlink()
+    except (OSError, ValueError):
+        return None
+    target = str(data.get("version", "")) if isinstance(data, dict) else ""
+    try:
+        at = float(data.get("at", 0))
+    except (TypeError, ValueError):
+        at = 0.0
+    if not target or time.time() - at > 2 * 86400 or target == str(current_version):
+        return None
+    try:
+        lines = (folder / WIN_HELPER_LOG).read_text(encoding="utf-8-sig", errors="replace").splitlines()[-8:]
+    except OSError:
+        lines = []
+    return target, lines
+
+
+def read_update_result(temp_dir: Path | None = None) -> tuple[str, str, str] | None:
+    """Resultado da última atualização externa (status, versão, detalhe) e remove o arquivo."""
+    path = _temp_dir(temp_dir) / WIN_RESULT_NAME
+    try:
+        lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+        path.unlink()
+    except OSError:
+        return None
+    lines += ["", "", ""]
+    return lines[0].strip(), lines[1].strip(), lines[2].strip()
+
+
+def last_update_report(current_version: str = __version__, temp_dir: Path | None = None) -> dict[str, Any] | None:
+    """O que mostrar na abertura seguinte a um OTA (uma vez só): concluída, falhou ou não terminou."""
+    result = read_update_result(temp_dir)
+    if result is None:
+        pending = check_pending_update(current_version, temp_dir)
+        if not pending:
+            return None
+        target, lines = pending
+        return {"status": "incomplete", "version": target, "current_version": current_version,
+                "log": lines, "page": MANUAL_DOWNLOAD_URL,
+                "helper_log": "%TEMP%\\" + WIN_HELPER_LOG}
+    check_pending_update(current_version, temp_dir)
+    status, version, detail = result
+    report = {"status": "ok" if status == "ok" else "error", "version": version or current_version,
+              "current_version": current_version, "detail": detail, "page": MANUAL_DOWNLOAD_URL,
+              "setup_log": "%TEMP%\\" + WIN_SETUP_LOG}
+    try:
+        diag.log_event("update_last_result", **{k: v for k, v in report.items() if k in ("status", "version", "detail")})
+    except Exception:
+        pass
+    return report
+
+
+def launch_windows_update(package: Path, *, version: str, mode: str | None = None,
+                          script_path: Path | None = None, exe_path: Path | None = None) -> int:
+    """Copia o apply-update.ps1 para a pasta do pacote e abre o atualizador. O app sai logo depois."""
+    if sys.platform != "win32" or not _is_frozen():
+        raise RuntimeError("Atualização local só é permitida nos EXEs Windows.")
+    mode = str(mode or current_update_mode())
+    package = Path(package).resolve()
+    if package.suffix.lower() != ".exe" or not package.is_file():
+        raise ValueError("Atualização requer pacote EXE verificado.")
+    script = Path(script_path or updater_script_path())
+    if not script.is_file():
+        raise FileNotFoundError("Atualizador externo (apply-update.ps1) não incluído no pacote.")
+    helper = package.parent / "apply-update.ps1"
+    if helper.resolve() != script.resolve():
+        shutil.copy2(script, helper)
+    exe = (exe_path or _current_executable_path()).resolve()
+    args = update_script_args(helper, pid=os.getpid(), package=package, destination=exe.parent, exe=exe,
+                              portable=mode == "windows-portable", version=str(version))
+    pid = start_update_helper(args, package.parent)
+    mark_update_pending(str(version))
+    diag.log_event("update_helper_launched", mode=mode, target_version=str(version), helper=str(helper),
+                   helper_pid=pid, package=str(package))
+    return pid
+
+
 def launch_pending_update(force: bool = False) -> bool:
     if not force:
         cfg = db.get_config()
@@ -959,47 +859,21 @@ def launch_pending_update(force: bool = False) -> bool:
         raise ValueError("A instalação automática não é suportada neste ambiente.")
 
     UPDATE_DIR.mkdir(parents=True, exist_ok=True)
-    HELPER_READY_FILE.unlink(missing_ok=True)
 
     if sys.platform == "win32":
-        # Use the native CMD helper as the primary Windows updater. This avoids
-        # depending on PowerShell execution policy/profile/security products just
-        # to replace the executable or launch the signed Setup package.
-        helper = _write_windows_cmd_helper(pending)
-        flags = (
-            getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-        )
-        # PyInstaller changes the process DLL directory. Native helpers must
-        # use Windows DLL lookup, then restore our runtime for the running app.
-        import ctypes
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel32.SetDllDirectoryW.argtypes = [ctypes.c_wchar_p]
-        kernel32.SetDllDirectoryW.restype = ctypes.c_int
-        if not kernel32.SetDllDirectoryW(None):
-            raise ctypes.WinError(ctypes.get_last_error())
-        try:
-            process = subprocess.Popen(
-                [os.environ.get("COMSPEC", r"C:\Windows\System32\cmd.exe"), "/d", "/c", str(helper)],
-                creationflags=flags,
-                close_fds=True,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-        finally:
-            kernel32.SetDllDirectoryW(getattr(sys, "_MEIPASS", None))
-    else:
-        helper = _write_posix_helper(pending)
-        process = subprocess.Popen(
-            ["/bin/bash", str(helper)],
-            start_new_session=True,
-            close_fds=True,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        launch_windows_update(Path(str(pending["path"])), version=str(pending.get("version") or ""), mode=mode)
+        return True
 
+    HELPER_READY_FILE.unlink(missing_ok=True)
+    helper = _write_posix_helper(pending)
+    process = subprocess.Popen(
+        ["/bin/bash", str(helper)],
+        start_new_session=True,
+        close_fds=True,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
     if not _wait_for_helper_ready(process):
         diag.log_event(
             "update_helper_start_failed",
@@ -1013,13 +887,9 @@ def launch_pending_update(force: bool = False) -> bool:
             process.terminate()
         except Exception:
             pass
-        fallback_note = ""
-        if sys.platform == "win32":
-            fallback_note = " O helper CMD não confirmou a inicialização."
         raise RuntimeError(
             "O atualizador auxiliar não iniciou corretamente."
-            + fallback_note
-            + " A aplicação permanecerá aberta. Consulte update_apply.log/diagnostics.log."
+            " A aplicação permanecerá aberta. Consulte update_apply.log/diagnostics.log."
         )
 
     diag.log_event(
@@ -1031,6 +901,43 @@ def launch_pending_update(force: bool = False) -> bool:
         ready_file=str(HELPER_READY_FILE),
     )
     return True
+
+
+_busy_check: Callable[[], str] | None = None
+
+
+def register_busy_check(check: Callable[[], str] | None) -> None:
+    """O app informa aqui o que é operação crítica (ex.: TNC transmitindo)."""
+    global _busy_check
+    _busy_check = check
+
+
+def operation_busy() -> str:
+    """Motivo para adiar o OTA automático, ou '' se o programa está livre."""
+    check = _busy_check
+    if check is None:
+        return ""
+    try:
+        return str(check() or "")
+    except Exception:
+        return ""
+
+
+def selftest_ota() -> bool:
+    """Só para o CI: aplica o Setup de PT2VHF_SELFTEST_OTA pelo mesmo caminho do OTA e fecha o app.
+
+    As variáveis saem do ambiente antes, para o programa reaberto (filho do Setup) não repetir o teste.
+    """
+    package = os.environ.pop("PT2VHF_SELFTEST_OTA", "")
+    version = os.environ.pop("PT2VHF_SELFTEST_OTA_VERSION", __version__)
+    os.environ.pop("PT2VHF_SELFTEST_OTA_DELAY_MS", None)
+    if not package:
+        return False
+    diag.log_event("update_selftest_ota", package=package, version=version)
+    launch_windows_update(Path(package), version=version)
+    _request_exit_after(delay=0.5)
+    return True
+
 
 def download_and_install(version: str, asset: dict[str, Any]) -> dict[str, Any]:
     diag.log_event(
@@ -1054,6 +961,9 @@ def download_and_install(version: str, asset: dict[str, Any]) -> dict[str, Any]:
         if not launch_pending_update(force=True):
             raise RuntimeError("Não foi possível iniciar o instalador auxiliar.")
         helper_started = True
+        if sys.platform == "win32":
+            # O apply-update.ps1 tem o próprio mutex (PT2VHF_APRS_Client_Updater); o lock local não fica para trás.
+            _release_update_lock_file()
         _request_exit_after(delay=2.5)
         return {
             "ok": True,
@@ -1061,7 +971,7 @@ def download_and_install(version: str, asset: dict[str, Any]) -> dict[str, Any]:
             "asset_name": payload["asset_name"],
             "sha256": payload["sha256"],
             "mode": payload["mode"],
-            "message": "Atualização baixada, validada e helper confirmado. A aplicação será reiniciada para concluir a instalação.",
+            "message": "Atualização baixada e conferida (tamanho e SHA-256). O programa fecha, instala e abre de novo sozinho.",
         }
     except Exception as exc:
         diag.log_event("update_install_failed", target_version=version, error=str(exc))
@@ -1094,11 +1004,10 @@ def restore_windows_portable_backup() -> bool:
         "Start-Process -FilePath $current\n",
         encoding="utf-8",
     )
-    subprocess.Popen(
-        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(rollback)],
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        | getattr(subprocess, "DETACHED_PROCESS", 0),
-        close_fds=True,
+    # v2.0.12: console oculto e saída em arquivo, como o apply-update.ps1 (nunca DETACHED_PROCESS).
+    start_update_helper(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(rollback)],
+        UPDATE_DIR,
     )
     _request_exit_after()
     return True

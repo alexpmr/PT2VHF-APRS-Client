@@ -1220,5 +1220,16 @@
  "\"{label}\": {count} registros removidos.": "„{label}”: usunięto rekordów: {count}.",
  "Erro ao limpar a categoria.": "Błąd podczas usuwania kategorii.",
  "Outra limpeza está em execução.": "Trwa już inne czyszczenie.",
- "Há mensagens TX pendentes; conclua-as antes de limpar.": "Są oczekujące wiadomości TX; poczekaj, aż zostaną zakończone."
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "Są oczekujące wiadomości TX; poczekaj, aż zostaną zakończone.",
+ "Atualização concluída": "Aktualizacja zakończona",
+ "PT2VHF APRS Client atualizado para a versão {version}.": "PT2VHF APRS Client zaktualizowano do wersji {version}.",
+ "Atualização não concluída": "Aktualizacja nie została ukończona",
+ "A atualização automática não terminou.\n\nMotivo: {detail}\n\nO programa continua na versão anterior. Baixe e instale a versão nova em www.pt2vhf.com/aprs ou tente de novo pelo botão de versão.\nLog do instalador: {log}": "Automatyczna aktualizacja nie została ukończona.\n\nPowód: {detail}\n\nProgram pozostaje w poprzedniej wersji. Pobierz i zainstaluj nową wersję ze strony www.pt2vhf.com/aprs lub spróbuj ponownie przyciskiem wersji.\nDziennik instalatora: {log}",
+ "(o atualizador não chegou a registrar nada)": "(program aktualizujący niczego nie zapisał)",
+ "A atualização para a versão {version} não terminou e o programa continua na versão {current}.\n\nÚltimas linhas do atualizador:\n{log}\n\nInstale a versão nova pelo site www.pt2vhf.com/aprs e, se puder, envie o arquivo {file}.": "Aktualizacja do wersji {version} nie została ukończona i program pozostaje w wersji {current}.\n\nOstatnie wiersze programu aktualizującego:\n{log}\n\nZainstaluj nową wersję ze strony www.pt2vhf.com/aprs i, jeśli możesz, wyślij plik {file}.",
+ "Nova versão {version} · instalar": "Nowa wersja {version} · zainstaluj",
+ "Clique para baixar e instalar agora.": "Kliknij, aby teraz pobrać i zainstalować.",
+ "Atualização automática falhou · clique para tentar": "Automatyczna aktualizacja nie powiodła się · kliknij, aby spróbować",
+ "Abrir www.pt2vhf.com/aprs": "Otwórz www.pt2vhf.com/aprs",
+ "Atualizar automaticamente, sem perguntar (recomendado)": "Aktualizuj automatycznie, bez pytania (zalecane)"
 };

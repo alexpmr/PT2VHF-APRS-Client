@@ -1220,5 +1220,16 @@
  "\"{label}\": {count} registros removidos.": "\"{label}\": {count} records verwijderd.",
  "Erro ao limpar a categoria.": "Fout bij het wissen van de categorie.",
  "Outra limpeza está em execução.": "Er loopt al een andere opschoning.",
- "Há mensagens TX pendentes; conclua-as antes de limpar.": "Er zijn TX-berichten in behandeling; laat ze eerst afronden."
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "Er zijn TX-berichten in behandeling; laat ze eerst afronden.",
+ "Atualização concluída": "Update voltooid",
+ "PT2VHF APRS Client atualizado para a versão {version}.": "PT2VHF APRS Client bijgewerkt naar versie {version}.",
+ "Atualização não concluída": "Update niet voltooid",
+ "A atualização automática não terminou.\n\nMotivo: {detail}\n\nO programa continua na versão anterior. Baixe e instale a versão nova em www.pt2vhf.com/aprs ou tente de novo pelo botão de versão.\nLog do instalador: {log}": "De automatische update is niet voltooid.\n\nReden: {detail}\n\nHet programma blijft op de vorige versie. Download en installeer de nieuwe versie via www.pt2vhf.com/aprs of probeer het opnieuw met de versieknop.\nInstallatielog: {log}",
+ "(o atualizador não chegou a registrar nada)": "(het updateprogramma heeft niets vastgelegd)",
+ "A atualização para a versão {version} não terminou e o programa continua na versão {current}.\n\nÚltimas linhas do atualizador:\n{log}\n\nInstale a versão nova pelo site www.pt2vhf.com/aprs e, se puder, envie o arquivo {file}.": "De update naar versie {version} is niet voltooid en het programma blijft op versie {current}.\n\nLaatste regels van het updateprogramma:\n{log}\n\nInstalleer de nieuwe versie via www.pt2vhf.com/aprs en stuur, als dat kan, het bestand {file}.",
+ "Nova versão {version} · instalar": "Nieuwe versie {version} · installeren",
+ "Clique para baixar e instalar agora.": "Klik om nu te downloaden en te installeren.",
+ "Atualização automática falhou · clique para tentar": "Automatische update mislukt · klik om opnieuw te proberen",
+ "Abrir www.pt2vhf.com/aprs": "www.pt2vhf.com/aprs openen",
+ "Atualizar automaticamente, sem perguntar (recomendado)": "Automatisch bijwerken, zonder te vragen (aanbevolen)"
 };

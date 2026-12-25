@@ -97,5 +97,6 @@ def test_header_update_button_old_style():
     css = (ROOT / "pt2vhf_aprs/static/css/app.css").read_text(encoding="utf-8")
     assert "function syncHeaderUpdateButton()" in js
     assert "ui('Última versão', 'Latest version')" in js
-    assert "uiFmt('Versão {version} disponível'" in js
+    # v2.0.12 (padrão do SAT Tool): com versão nova o botão diz "Nova versão X · instalar" e o clique instala.
+    assert "uiFmt('Nova versão {version} · instalar'" in js
     assert ".header-update-button.is-latest" in css and ".header-update-button.is-update" in css

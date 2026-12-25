@@ -23,7 +23,7 @@
 - **Site:** tirar os dois pacotes Win7 de `updates.json` e de `scripts/publish_aprs_release.py`, com aviso curto em /aprs
   (PR no PT2VHF-Site). Os contadores `win7-*` do `download.php` ficam, para não perder o histórico.
 
-## EM ANDAMENTO (25/12/2026) — Atualização automática no Windows igual à do PT2VHF SAT Tool v1.10.2 (pedido do Alex)
+## RESOLVIDO (v2.0.12, 25/12/2026) — Atualização automática no Windows igual à do PT2VHF SAT Tool v1.10.2 (pedido do Alex)
 
 - **Pedido:** o APRS Client passa a se atualizar exatamente como o SAT Tool para Windows (v1.10.2): atualizador externo
   `scripts/apply-update.ps1` (mutex `PT2VHF_APRS_Client_Updater`, espera a árvore de processos do app sem incluir a si
@@ -32,6 +32,14 @@
   instância única por usuário, aviso do resultado na abertura seguinte, botão de versão como autorização e testes de
   OTA de verdade no CI Windows (simulado, programa real, outra cópia aberta + dois atualizadores).
 - **Versão:** o Alex pediu em 25/12/2026 "gere nova versão e publique no site": sai na 2.0.12.
+- **Mantido de propósito:** Linux e macOS continuam com a instalação automática que já tinham (AppImage, .deb, .tar.gz,
+  .dmg); o SAT Tool só abre a página nesses sistemas, mas aqui isso tiraria uma função que funciona.
+- **Compatibilidade:** quem está na 2.0.11 atualiza pelo helper CMD antigo, que roda o Setup novo sem `/OTA`; o Setup
+  novo espera/fecha cópias também em modo silencioso e a 2.0.12 ainda grava o marcador `update_ready.flag` que esse
+  helper espera (testado no CI, passo "Atualizador antigo (2.0.11) instala o Setup novo").
+- **Site:** o produto `aprs` já estava completo no PT2VHF-Site (`update.php`, `download.php`, `.htaccess`, counterKeys
+  estáveis). O job `publish-site` precisa do segredo `SITE_DEPLOY_TOKEN` (o Alex cadastra); sem ele, publicar com
+  `scripts/publish_aprs_to_site.py` e push na main do site.
 
 ## Pendentes
 

@@ -1,3 +1,13 @@
+## 2.0.12 - 2026-12-25
+
+- **Atualização automática no Windows igual à do PT2VHF SAT Tool v1.10.2:** o app baixa a versão nova de www.pt2vhf.com, confere tamanho e SHA-256, fecha e um atualizador externo (`apply-update.ps1`, que vem dentro do pacote) instala o Setup com `/OTA` ou troca o EXE portátil e abre o programa de novo. O atualizador espera o app e as janelas WebView2 fecharem, roda um de cada vez (um segundo atualizador sai sem instalar) e grava o resultado e cada etapa em `%TEMP%\PT2VHF-APRS-Client-update-helper.log`.
+- **Instalador:** detecta o programa aberto (`AppMutex=PT2VHF_APRS_Client_Running`) e, na atualização automática, fecha as cópias que ainda estiverem abertas antes de instalar (antes, uma cópia esquecida aberta fazia o Setup desistir com "código 1"). No OTA é o próprio Setup que reabre o programa.
+- **Uma cópia por usuário:** abrir o programa de novo traz a janela aberta para a frente; duas contas no mesmo computador não se bloqueiam mais.
+- **Resultado na abertura seguinte:** depois de uma atualização aparece "Atualização concluída", ou o motivo exato da falha com o link para www.pt2vhf.com/aprs; se a atualização não terminou, mostra as últimas linhas do registro do atualizador.
+- **Botão de versão:** "Nova versão X · instalar" (clicar já baixa e instala, sem outra pergunta), "Atualizando para X… NN%" e "Atualização automática falhou · clique para tentar". A primeira consulta sai 12 s depois de abrir. A opção em Configuração → Atualizações passa a se chamar "Atualizar automaticamente, sem perguntar (recomendado)"; com ela, a instalação espera o TNC terminar de transmitir.
+- **EXE portátil:** depois do OTA ele se renomeia para a versão nova (`PT2VHF_APRS_Client_Portable_x64_v2.0.12.exe`) e guarda o anterior como `.previous`.
+- Testes de OTA de verdade no CI do Windows: Setup instalado, OTA simulado, OTA com o programa real, outra cópia aberta com dois atualizadores ao mesmo tempo e o atualizador antigo da 2.0.11 instalando o Setup novo.
+
 ## 2.0.11 - 2026-12-24
 
 - **Colaboradores no Sobre:** a lista passa a ser a mesma do app do celular, com EA3HRE, KD4E, PU2PYC, PY6TL, PY4XV, PT2ATC, PY2ARS, OE5REO, KF7TBM, PY2TED e PY2ZOT somados aos que já estavam.
