@@ -6,6 +6,7 @@
 - **Resultado na abertura seguinte:** depois de uma atualização aparece "Atualização concluída", ou o motivo exato da falha com o link para www.pt2vhf.com/aprs; se a atualização não terminou, mostra as últimas linhas do registro do atualizador.
 - **Botão de versão:** "Nova versão X · instalar" (clicar já baixa e instala, sem outra pergunta), "Atualizando para X… NN%" e "Atualização automática falhou · clique para tentar". A primeira consulta sai 12 s depois de abrir. A opção em Configuração → Atualizações passa a se chamar "Atualizar automaticamente, sem perguntar (recomendado)"; com ela, a instalação espera o TNC terminar de transmitir.
 - **EXE portátil:** depois do OTA ele se renomeia para a versão nova (`PT2VHF_APRS_Client_Portable_x64_v2.0.12.exe`) e guarda o anterior como `.previous`.
+- **Data da versão:** ao lado do número da versão (cabeçalho e Sobre) aparece, entre parênteses e em fonte menor, o dia em que a versão foi gerada, no formato do idioma da tela.
 - Testes de OTA de verdade no CI do Windows: Setup instalado, OTA simulado, OTA com o programa real, outra cópia aberta com dois atualizadores ao mesmo tempo e o atualizador antigo da 2.0.11 instalando o Setup novo.
 
 ## 2.0.11 - 2026-12-24

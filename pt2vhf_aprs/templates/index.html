@@ -23,7 +23,7 @@
   <div class="brand">
     <img class="brand-logo" src="{{ url_for('static', filename='img/app_logo.png') }}" alt="PT2VHF APRS Client">
     <div>
-      <h1>PT2VHF APRS Client <span class="app-version">v{{ app_version }}</span></h1>
+      <h1>PT2VHF APRS Client <span class="app-version">v{{ app_version }}</span> <small class="app-build-date" data-build-date="{{ app_build_date }}">({{ app_build_date }})</small></h1>
       <div class="header-counters">
         <strong>Estações recebidas:</strong> <span id="headerStationCount">0</span>
         <span class="counter-separator">—</span>
@@ -1701,7 +1701,7 @@
       <div class="about-card about-hero">
         <img class="about-logo" src="{{ url_for('static', filename='img/app_logo.png') }}" alt="PT2VHF APRS Client">
         <div>
-          <h3>PT2VHF APRS Client <span class="app-version">v{{ app_version }}</span></h3>
+          <h3>PT2VHF APRS Client <span class="app-version">v{{ app_version }}</span> <small class="app-build-date" data-build-date="{{ app_build_date }}">({{ app_build_date }})</small></h3>
           <p id="aboutAuthorText"></p>
           <p id="aboutProjectText"></p>
           <a id="aboutProjectLink" class="about-project-link" href="https://www.pt2vhf.com/aprs" target="_blank" rel="noopener">www.PT2VHF.com</a>

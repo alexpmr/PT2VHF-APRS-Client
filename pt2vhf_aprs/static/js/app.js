@@ -1,6 +1,21 @@
 (() => {
   'use strict';
 
+  // v2.0.12: data da versão (gerada no build) no formato do idioma da tela, ex. (25/12/2026).
+  function formatBuildDates() {
+    const lang = document.documentElement.lang || navigator.language || 'en';
+    document.querySelectorAll('.app-build-date[data-build-date]').forEach(el => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(el.dataset.buildDate || '');
+      if (!m) return;
+      try {
+        const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        el.textContent = `(${new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)})`;
+      } catch (_) { /* fica a data ISO que veio do servidor */ }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', formatBuildDates);
+  else formatBuildDates();
+
   const state = {
     activeTab: 'map',
     map: null,

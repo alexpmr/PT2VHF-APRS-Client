@@ -12,7 +12,7 @@ def content(name):
 def test_header_version_matches_heading_font_without_changing_about():
     html = content("pt2vhf_aprs/templates/index.html")
     css = content("pt2vhf_aprs/static/css/app.css")
-    assert re.search(r'<h1>PT2VHF APRS Client\s*<span class="app-version">v{{ app_version }}</span></h1>', html)
+    assert re.search(r'<h1>PT2VHF APRS Client\s*<span class="app-version">v{{ app_version }}</span>(\s*<small class="app-build-date"[^>]*>[^<]*</small>)?</h1>', html)
     assert ".brand h1 .app-version" in css
     rule = re.search(r"\.brand h1 \.app-version\s*\{([^}]*)\}", css)
     assert rule

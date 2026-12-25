@@ -15,6 +15,8 @@ assert '__version__ = "2.0.12"' in read("pt2vhf_aprs/__init__.py")
 assert "filevers=(2, 0, 12, 0)" in read("windows/version_info.txt")
 assert "prodvers=(2, 0, 12, 0)" in read("windows/version_info.txt")
 assert "## 2.0.12 - 2026-12-25" in read("CHANGELOG.md")
+assert '__build_date__ = "2026-12-25"' in read("pt2vhf_aprs/__init__.py"), "data da versão deve ser a do CHANGELOG"
+assert 'class="app-build-date"' in read("pt2vhf_aprs/templates/index.html")
 assert '"2.0.12": {' in read("pt2vhf_aprs/version_notes.py")
 for workflow in (".github/workflows/build-production-current.yml",
                  ".github/workflows/build-full-current.yml"):

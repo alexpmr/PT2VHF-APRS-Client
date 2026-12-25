@@ -374,3 +374,18 @@ def test_publish_script_and_workflow():
     for step in ("Simular o OTA", "OTA com o programa real instalado",
                  "OTA com outra cópia aberta e dois atualizadores ao mesmo tempo", "Remover a instalação de teste"):
         assert step in full, step
+
+
+def test_build_date_next_to_version():
+    """v2.0.12: data da versão entre parênteses, fonte menor, no cabeçalho e no Sobre."""
+    import re
+    from pt2vhf_aprs import __build_date__
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", __build_date__)
+    root = Path(__file__).resolve().parents[1]
+    changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    from pt2vhf_aprs import __version__
+    assert f"## {__version__} - {__build_date__}" in changelog
+    html = (root / "pt2vhf_aprs/templates/index.html").read_text(encoding="utf-8")
+    assert html.count('class="app-build-date" data-build-date="{{ app_build_date }}"') == 2
+    css = (root / "pt2vhf_aprs/static/css/app.css").read_text(encoding="utf-8")
+    assert ".app-build-date" in css and "font-size: 0.55em" in css
