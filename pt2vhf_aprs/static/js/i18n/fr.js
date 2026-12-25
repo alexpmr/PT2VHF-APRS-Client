@@ -1278,5 +1278,16 @@
  "\"{label}\": {count} registros removidos.": "« {label} » : {count} enregistrements supprimés.",
  "Erro ao limpar a categoria.": "Erreur lors de l'effacement de la catégorie.",
  "Outra limpeza está em execução.": "Un autre nettoyage est déjà en cours.",
- "Há mensagens TX pendentes; conclua-as antes de limpar.": "Des messages TX sont en attente ; laissez-les se terminer avant d’effacer."
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "Des messages TX sont en attente ; laissez-les se terminer avant d’effacer.",
+ "Atualização concluída": "Mise à jour terminée",
+ "PT2VHF APRS Client atualizado para a versão {version}.": "PT2VHF APRS Client mis à jour vers la version {version}.",
+ "Atualização não concluída": "Mise à jour non terminée",
+ "A atualização automática não terminou.\n\nMotivo: {detail}\n\nO programa continua na versão anterior. Baixe e instale a versão nova em www.pt2vhf.com/aprs ou tente de novo pelo botão de versão.\nLog do instalador: {log}": "La mise à jour automatique ne s'est pas terminée.\n\nRaison : {detail}\n\nLe programme reste sur la version précédente. Téléchargez et installez la nouvelle version sur www.pt2vhf.com/aprs ou réessayez avec le bouton de version.\nJournal de l'installateur : {log}",
+ "(o atualizador não chegou a registrar nada)": "(le programme de mise à jour n'a rien enregistré)",
+ "A atualização para a versão {version} não terminou e o programa continua na versão {current}.\n\nÚltimas linhas do atualizador:\n{log}\n\nInstale a versão nova pelo site www.pt2vhf.com/aprs e, se puder, envie o arquivo {file}.": "La mise à jour vers la version {version} ne s'est pas terminée et le programme reste en version {current}.\n\nDernières lignes du programme de mise à jour :\n{log}\n\nInstallez la nouvelle version depuis www.pt2vhf.com/aprs et, si possible, envoyez le fichier {file}.",
+ "Nova versão {version} · instalar": "Nouvelle version {version} · installer",
+ "Clique para baixar e instalar agora.": "Cliquez pour télécharger et installer maintenant.",
+ "Atualização automática falhou · clique para tentar": "Échec de la mise à jour automatique · cliquez pour réessayer",
+ "Abrir www.pt2vhf.com/aprs": "Ouvrir www.pt2vhf.com/aprs",
+ "Atualizar automaticamente, sem perguntar (recomendado)": "Mettre à jour automatiquement, sans demander (recommandé)"
 };

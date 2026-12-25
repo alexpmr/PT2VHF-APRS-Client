@@ -1278,5 +1278,16 @@
  "\"{label}\": {count} registros removidos.": "„{label}“: {count} Einträge entfernt.",
  "Erro ao limpar a categoria.": "Fehler beim Löschen der Kategorie.",
  "Outra limpeza está em execução.": "Es läuft bereits eine andere Bereinigung.",
- "Há mensagens TX pendentes; conclua-as antes de limpar.": "Es gibt ausstehende TX-Nachrichten; warten Sie, bis sie abgeschlossen sind."
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "Es gibt ausstehende TX-Nachrichten; warten Sie, bis sie abgeschlossen sind.",
+ "Atualização concluída": "Aktualisierung abgeschlossen",
+ "PT2VHF APRS Client atualizado para a versão {version}.": "PT2VHF APRS Client auf Version {version} aktualisiert.",
+ "Atualização não concluída": "Aktualisierung nicht abgeschlossen",
+ "A atualização automática não terminou.\n\nMotivo: {detail}\n\nO programa continua na versão anterior. Baixe e instale a versão nova em www.pt2vhf.com/aprs ou tente de novo pelo botão de versão.\nLog do instalador: {log}": "Die automatische Aktualisierung wurde nicht abgeschlossen.\n\nGrund: {detail}\n\nDas Programm bleibt auf der bisherigen Version. Laden Sie die neue Version unter www.pt2vhf.com/aprs herunter und installieren Sie sie, oder versuchen Sie es erneut mit der Versionsschaltfläche.\nInstallationsprotokoll: {log}",
+ "(o atualizador não chegou a registrar nada)": "(das Aktualisierungsprogramm hat nichts protokolliert)",
+ "A atualização para a versão {version} não terminou e o programa continua na versão {current}.\n\nÚltimas linhas do atualizador:\n{log}\n\nInstale a versão nova pelo site www.pt2vhf.com/aprs e, se puder, envie o arquivo {file}.": "Die Aktualisierung auf Version {version} wurde nicht abgeschlossen; das Programm bleibt auf Version {current}.\n\nLetzte Zeilen des Aktualisierungsprogramms:\n{log}\n\nInstallieren Sie die neue Version über www.pt2vhf.com/aprs und senden Sie, wenn möglich, die Datei {file}.",
+ "Nova versão {version} · instalar": "Neue Version {version} · installieren",
+ "Clique para baixar e instalar agora.": "Klicken, um jetzt herunterzuladen und zu installieren.",
+ "Atualização automática falhou · clique para tentar": "Automatische Aktualisierung fehlgeschlagen · zum Wiederholen klicken",
+ "Abrir www.pt2vhf.com/aprs": "www.pt2vhf.com/aprs öffnen",
+ "Atualizar automaticamente, sem perguntar (recomendado)": "Automatisch aktualisieren, ohne zu fragen (empfohlen)"
 };

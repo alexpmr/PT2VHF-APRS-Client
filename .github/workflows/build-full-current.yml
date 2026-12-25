@@ -26,9 +26,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.11 production release
+      - name: Validate v2.0.12 production release
         shell: pwsh
-        run: python tools\apply_release_2_0_11.py
+        run: python tools\apply_release_2_0_12.py
 
       - name: Install Python dependencies
         shell: pwsh
@@ -113,6 +113,223 @@ jobs:
             if ($prodVersion -ne $version) { throw "ProductVersion errado em $f" }
           }
 
+      # v2.0.12 (padrão do PT2VHF SAT Tool v1.10.2): OTA de verdade no Windows, com o Setup gerado acima.
+      - name: Instalar em pasta temporária e conferir o EXE instalado
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $dir = Join-Path $env:RUNNER_TEMP 'aprsinst'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $setup = (Resolve-Path "dist-installer/PT2VHF_APRS_Client_Setup_x64_v$version.exe").Path
+          $p = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=`"$dir`"") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup terminou com código $($p.ExitCode)" }
+          $exes = @(Get-ChildItem $dir -Filter 'PT2VHF_APRS_Client*.exe' -File | Select-Object -ExpandProperty Name)
+          Write-Host "EXEs instalados: $($exes -join ', ')"
+          if ($exes.Count -ne 1 -or $exes[0] -ne 'PT2VHF_APRS_Client.exe') { throw "Esperado só PT2VHF_APRS_Client.exe: $($exes -join ', ')" }
+          if (-not (Get-ChildItem $dir -Recurse -Filter 'apply-update.ps1')) { throw 'apply-update.ps1 não veio no pacote' }
+          Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'PT2VHF_APRS_Client*' } | Stop-Process -Force -ErrorAction SilentlyContinue
+
+      - name: Simular o OTA (atualizador externo + Setup /OTA) e conferir que o programa reabre
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $dir = Join-Path $env:RUNNER_TEMP 'aprsinst'
+          $setup = (Resolve-Path "dist-installer/PT2VHF_APRS_Client_Setup_x64_v$version.exe").Path
+          $pkgDir = Join-Path $env:RUNNER_TEMP 'otapkg'; New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
+          $pkg = Join-Path $pkgDir (Split-Path -Leaf $setup); Copy-Item $setup $pkg -Force
+          $helper = Join-Path $pkgDir 'apply-update.ps1'; Copy-Item 'scripts/apply-update.ps1' $helper -Force
+          $log = Join-Path $env:TEMP 'PT2VHF-APRS-Client-update-helper.log'
+          Remove-Item $log -ErrorAction SilentlyContinue
+          $exe = Join-Path $dir 'PT2VHF_APRS_Client.exe'
+          # Como no app, o atualizador é FILHO do processo que ele espera (o app o abre por Popen).
+          $pidFile = Join-Path $pkgDir 'helper.pid'; Remove-Item $pidFile -ErrorAction SilentlyContinue
+          $launcher = Join-Path $pkgDir 'fake-app.ps1'
+          @"
+          `$h = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File','$helper',
+                '-WaitPid',`$PID,'-Package','$pkg','-Destination','$dir','-Executable','$exe','-Mode','Setup','-Version','$version') -PassThru
+          Set-Content -Path '$pidFile' -Value `$h.Id
+          Start-Sleep -Seconds 3
+          "@ | Set-Content -Path $launcher -Encoding UTF8
+          $fake = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',$launcher) -PassThru
+          $fake.WaitForExit(60000) | Out-Null
+          $h = Get-Process -Id ([int](Get-Content $pidFile)) -ErrorAction SilentlyContinue
+          # Start-Process -Wait esperaria também o programa reaberto (filho do Setup) e travaria o job: espera só o atualizador
+          if ($h -and -not $h.WaitForExit(600000)) { $h | Stop-Process -Force; throw 'OTA: o atualizador não terminou em 10 min' }
+          if (Test-Path $log) { Get-Content $log | ForEach-Object { Write-Host "helper: $_" } }
+          $setupLog = Join-Path $env:TEMP 'PT2VHF-APRS-Client-setup.log'
+          if (Test-Path $setupLog) { Get-Content $setupLog -Tail 15 | ForEach-Object { Write-Host "setup: $_" } }
+          Start-Sleep -Seconds 5
+          $procs = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'PT2VHF_APRS_Client*' -and $_.Path -and $_.Path.StartsWith($dir) })
+          Write-Host "Processos do programa depois do OTA: $($procs | ForEach-Object { $_.Path })"
+          $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+          if (-not ((Get-Content $log -Raw) -match 'resultado: ok')) { throw 'OTA: o Setup não terminou com sucesso' }
+          if ($procs.Count -eq 0) { throw 'OTA: o programa não reabriu depois da atualização' }
+
+      - name: OTA com o programa real instalado
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $dir = Join-Path $env:RUNNER_TEMP 'aprsinst'
+          $exe = Join-Path $dir 'PT2VHF_APRS_Client.exe'
+          if (-not (Test-Path $exe)) { throw "Programa instalado não encontrado: $exe" }
+          $setup = (Resolve-Path "dist-installer/PT2VHF_APRS_Client_Setup_x64_v$version.exe").Path
+          $pkgDir = Join-Path $env:RUNNER_TEMP 'otareal'; New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
+          $pkg = Join-Path $pkgDir (Split-Path -Leaf $setup); Copy-Item $setup $pkg -Force
+          $log = Join-Path $env:TEMP 'PT2VHF-APRS-Client-update-helper.log'
+          $result = Join-Path $env:TEMP 'PT2VHF-APRS-Client-update-result.txt'
+          $out = Join-Path $env:TEMP 'PT2VHF-APRS-Client-update-helper.out'
+          foreach ($f in @($log, $result, $out)) { Remove-Item $f -ErrorAction SilentlyContinue }
+          $env:PT2VHF_SELFTEST_OTA = $pkg; $env:PT2VHF_SELFTEST_OTA_VERSION = $version; $env:PT2VHF_SELFTEST_OTA_DELAY_MS = '20000'
+          $app = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
+          $null = $app.Handle
+          Remove-Item Env:PT2VHF_SELFTEST_OTA, Env:PT2VHF_SELFTEST_OTA_VERSION, Env:PT2VHF_SELFTEST_OTA_DELAY_MS
+          $done = $false
+          for ($i = 0; $i -lt 300 -and -not $done; $i++) {
+            Start-Sleep -Seconds 2
+            $done = (Test-Path $log) -and ((Get-Content $log -Raw) -match 'programa aberto pelo instalador|abrindo:|nenhum executavel')
+          }
+          if (Test-Path $log) { Get-Content $log | ForEach-Object { Write-Host "helper: $_" } } else { Write-Host 'helper: (sem log: o atualizador não rodou)' }
+          if (Test-Path $out) { Get-Content $out -Tail 20 | ForEach-Object { Write-Host "helper-out: $_" } }
+          $events = Join-Path $env:LOCALAPPDATA 'PT2VHF APRS Client\data\diagnostics.log'
+          if (Test-Path $events) { Get-Content $events -Tail 25 | ForEach-Object { Write-Host "app: $_" } }
+          $setupLog = Join-Path $env:TEMP 'PT2VHF-APRS-Client-setup.log'
+          if (Test-Path $setupLog) { Get-Content $setupLog -Tail 10 | ForEach-Object { Write-Host "setup: $_" } }
+          Start-Sleep -Seconds 15   # o programa reaberto precisa continuar aberto
+          $procs = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'PT2VHF_APRS_Client*' -and $_.Path -and $_.Path.StartsWith($dir) })
+          Write-Host "Programa antigo encerrado: $($app.HasExited) · processos depois do OTA: $($procs | ForEach-Object { "$($_.Id) $($_.Path)" })"
+          $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+          if (-not $done) { throw 'OTA real: o atualizador não terminou (ver helper acima)' }
+          if (-not ((Get-Content $log -Raw) -match 'resultado: ok')) { throw 'OTA real: o Setup não terminou com sucesso' }
+          if (-not $app.HasExited) { throw 'OTA real: o programa antigo não fechou' }
+          if (@($procs | Where-Object { $_.Id -ne $app.Id }).Count -eq 0) { throw 'OTA real: o programa não reabriu (ou fechou logo depois de abrir)' }
+
+      - name: OTA com outra cópia aberta e dois atualizadores ao mesmo tempo
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $dir = Join-Path $env:RUNNER_TEMP 'aprsinst'
+          $exe = Join-Path $dir 'PT2VHF_APRS_Client.exe'
+          if (-not (Test-Path $exe)) { throw "Programa instalado não encontrado: $exe" }
+          $setup = (Resolve-Path "dist-installer/PT2VHF_APRS_Client_Setup_x64_v$version.exe").Path
+          $pkgDir = Join-Path $env:RUNNER_TEMP 'otadupla'; New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
+          $pkg = Join-Path $pkgDir (Split-Path -Leaf $setup); Copy-Item $setup $pkg -Force
+          $helper = Join-Path $pkgDir 'apply-update.ps1'; Copy-Item 'scripts/apply-update.ps1' $helper -Force
+          $log = Join-Path $env:TEMP 'PT2VHF-APRS-Client-update-helper.log'
+          $setupLog = Join-Path $env:TEMP 'PT2VHF-APRS-Client-setup.log'
+          foreach ($f in @($log, $setupLog, (Join-Path $env:TEMP 'PT2VHF-APRS-Client-update-result.txt'))) { Remove-Item $f -ErrorAction SilentlyContinue }
+          $other = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
+          $null = $other.Handle
+          Start-Sleep -Seconds 20   # a cópia aberta cria o mutex PT2VHF_APRS_Client_Running
+          $helpers = @()
+          foreach ($n in 1, 2) {
+            $pidFile = Join-Path $pkgDir "helper$n.pid"; Remove-Item $pidFile -ErrorAction SilentlyContinue
+            $launcher = Join-Path $pkgDir "fake-app$n.ps1"
+            @"
+          `$h = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File','$helper',
+                '-WaitPid',`$PID,'-Package','$pkg','-Destination','$dir','-Executable','$exe','-Mode','Setup','-Version','$version') -PassThru
+          Set-Content -Path '$pidFile' -Value `$h.Id
+          Start-Sleep -Seconds 3
+          "@ | Set-Content -Path $launcher -Encoding UTF8
+            Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',$launcher) | Out-Null
+            Start-Sleep -Milliseconds 700
+          }
+          for ($i = 0; $i -lt 60 -and -not ((Test-Path (Join-Path $pkgDir 'helper1.pid')) -and (Test-Path (Join-Path $pkgDir 'helper2.pid'))); $i++) { Start-Sleep -Seconds 1 }
+          foreach ($n in 1, 2) {
+            $h = Get-Process -Id ([int](Get-Content (Join-Path $pkgDir "helper$n.pid"))) -ErrorAction SilentlyContinue
+            if ($h -and -not $h.WaitForExit(600000)) { $h | Stop-Process -Force; throw "OTA duplo: o atualizador $n não terminou em 10 min" }
+          }
+          if (Test-Path $log) { Get-Content $log | ForEach-Object { Write-Host "helper: $_" } }
+          if (Test-Path $setupLog) { Get-Content $setupLog | Select-String 'OTA:|EAbort|Exit code|Log closed' | ForEach-Object { Write-Host "setup: $_" } }
+          Start-Sleep -Seconds 10
+          $procs = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'PT2VHF_APRS_Client*' -and $_.Path -and $_.Path.StartsWith($dir) })
+          Write-Host "Cópia antiga encerrada: $($other.HasExited) · processos depois do OTA: $($procs | ForEach-Object { "$($_.Id) $($_.Path)" })"
+          $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+          $text = Get-Content $log -Raw
+          if (([regex]::Matches($text, 'resultado: ok')).Count -ne 1) { throw 'OTA duplo: um atualizador devia instalar e terminar com resultado ok' }
+          if ($text -notmatch 'outro atualizador ja esta rodando') { throw 'OTA duplo: o segundo atualizador devia sair sem instalar' }
+          if ($text -match 'resultado: erro') { throw 'OTA duplo: um atualizador terminou com erro' }
+          if ($text -match 'codigo 1') { throw 'OTA duplo: o Setup abortou com código 1 (cópia aberta segurando o AppMutex)' }
+          if (-not $other.HasExited) { throw 'OTA duplo: a cópia que estava aberta não foi fechada' }
+          if (@($procs | Where-Object { $_.Id -ne $other.Id }).Count -eq 0) { throw 'OTA duplo: o programa não reabriu' }
+
+      - name: Remover a instalação de teste
+        if: always()
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'aprsinst'
+          Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'PT2VHF_APRS_Client*' } | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          $unins = Get-ChildItem $dir -Filter 'unins*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($unins) { Start-Process -FilePath $unins.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait }
+
+      # Quem está na 2.0.11 atualiza pelo atualizador ANTIGO (helper CMD gerado pelo código da 2.0.11):
+      # ele roda o Setup novo sem /OTA e espera a instância nova confirmar a versão.
+      - name: Atualizador antigo (2.0.11) instala o Setup novo
+        timeout-minutes: 20
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $dir = Join-Path $env:RUNNER_TEMP 'aprsold'
+          $dl = Join-Path $env:RUNNER_TEMP 'old211'; New-Item -ItemType Directory -Force -Path $dl | Out-Null
+          gh release download v2.0.11 --repo $env:GITHUB_REPOSITORY --dir $dl --pattern 'PT2VHF_APRS_Client_Setup_x64_v2.0.11.exe'
+          $old = Join-Path $dl 'PT2VHF_APRS_Client_Setup_x64_v2.0.11.exe'
+          $p = Start-Process -FilePath $old -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=`"$dir`"") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup 2.0.11 terminou com código $($p.ExitCode)" }
+          $exe = Join-Path $dir 'PT2VHF_APRS_Client.exe'
+          $app = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
+          Start-Sleep -Seconds 20
+          git fetch --depth=1 origin 73a28a27cca2c2ac5382364bb2e7e0d5ef5986bb
+          git worktree add (Join-Path $env:RUNNER_TEMP 'src211') FETCH_HEAD
+          $setup = (Resolve-Path "dist-installer/PT2VHF_APRS_Client_Setup_x64_v$version.exe").Path
+          $pkg = Join-Path $dl (Split-Path -Leaf $setup); Copy-Item $setup $pkg -Force
+          $gen = Join-Path $env:RUNNER_TEMP 'gen_old_helper.py'
+          @"
+          import sys
+          sys.path.insert(0, r'$env:RUNNER_TEMP\src211')
+          from pt2vhf_aprs import updater
+          assert updater.__version__ == '2.0.11', updater.__version__
+          updater.UPDATE_DIR.mkdir(parents=True, exist_ok=True)
+          for f in (updater.UPDATE_RESULT_FILE, updater.UPDATE_DIR / 'update_ready.flag'):
+              f.unlink(missing_ok=True)
+          pending = {'path': r'$pkg', 'current_executable': r'$exe', 'mode': 'windows-installer', 'version': '$version', 'pid': $($app.Id)}
+          print(updater._write_windows_cmd_helper(pending))
+          print(updater.UPDATE_RESULT_FILE)
+          "@ | Set-Content -Path $gen -Encoding UTF8
+          $lines = @(python $gen)
+          $helper = $lines[-2]; $resultFile = $lines[-1]
+          Write-Host "helper antigo: $helper"
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue   # o app antigo sai logo depois de abrir o helper
+          $h = Start-Process -FilePath $env:COMSPEC -ArgumentList @('/d','/c',"`"$helper`"") -PassThru -WindowStyle Hidden
+          $null = $h.Handle
+          if (-not $h.WaitForExit(900000)) { $h | Stop-Process -Force; throw 'Atualizador antigo não terminou em 15 min' }
+          $applyLog = Join-Path $env:LOCALAPPDATA 'PT2VHF APRS Client\data\updates\update_apply.log'
+          if (Test-Path $applyLog) { Get-Content $applyLog -Tail 15 | ForEach-Object { Write-Host "helper-2.0.11: $_" } }
+          $text = if (Test-Path $resultFile) { Get-Content $resultFile -Raw } else { '' }
+          Write-Host "resultado do helper 2.0.11 (código $($h.ExitCode)): $text"
+          $procs = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'PT2VHF_APRS_Client*' -and $_.Path -and $_.Path.StartsWith($dir) })
+          $installed = (Get-Item $exe).VersionInfo.ProductVersion.Trim()
+          Write-Host "versão instalada: $installed · processos: $($procs | ForEach-Object { $_.Id })"
+          $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+          if ($installed -ne $version) { throw "Atualizador antigo: versão instalada $installed, esperada $version" }
+          if ($text -notmatch "status=ok target=$([regex]::Escape($version))") { throw 'Atualizador antigo: a instância nova não confirmou a versão' }
+
+      - name: Remover a instalação de teste do atualizador antigo
+        if: always()
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'aprsold'
+          Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'PT2VHF_APRS_Client*' } | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          $unins = Get-ChildItem $dir -Filter 'unins*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($unins) { Start-Process -FilePath $unins.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait }
+
       - name: Read version for artifact name
         shell: bash
         run: echo "APP_VERSION=$(tr -d '\r\n ' < VERSION)" >> "$GITHUB_ENV"
@@ -141,9 +358,9 @@ jobs:
           architecture: 'arm64'
           cache: 'pip'
 
-      - name: Validate v2.0.11 production release
+      - name: Validate v2.0.12 production release
         shell: pwsh
-        run: python tools\apply_release_2_0_11.py
+        run: python tools\apply_release_2_0_12.py
 
       - name: Install Python dependencies
         shell: pwsh
@@ -254,9 +471,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.11 production release
+      - name: Validate v2.0.12 production release
         shell: bash
-        run: python tools/apply_release_2_0_11.py
+        run: python tools/apply_release_2_0_12.py
 
       - name: Build Linux packages
         shell: bash
@@ -299,7 +516,7 @@ jobs:
       - name: Core smoke tests
         shell: bash
         run: |
-          python tools/apply_release_2_0_11.py
+          python tools/apply_release_2_0_12.py
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pytest
@@ -327,9 +544,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Validate v2.0.11 production release
+      - name: Validate v2.0.12 production release
         shell: bash
-        run: python tools/apply_release_2_0_11.py
+        run: python tools/apply_release_2_0_12.py
 
       - name: Build macOS DMG
         shell: bash
@@ -369,9 +586,9 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Validate v2.0.11 production release
+      - name: Validate v2.0.12 production release
         shell: bash
-        run: python tools/apply_release_2_0_11.py
+        run: python tools/apply_release_2_0_12.py
 
       - name: Generate versioned PDF manual
         shell: bash

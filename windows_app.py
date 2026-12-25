@@ -35,7 +35,10 @@ APP_NAME = "PT2VHF APRS Client"
 HOST = "127.0.0.1"
 PORT = configured_start_port()
 URL = f"http://{HOST}:{PORT}"
-MUTEX_NAME = "Global\\PT2VHF_APRS_Client_SingleInstance"
+# v2.0.12 (padrão do SAT Tool): uma cópia por usuário; o Setup (AppMutex) detecta o app aberto
+# por PT2VHF_APRS_Client_Running, que o app cria ao abrir.
+MUTEX_BASE = "PT2VHF_APRS_Client_Instance"
+APP_MUTEX_NAME = updater.APP_MUTEX
 
 _window = None
 _tray_icon: pystray.Icon | None = None
@@ -44,12 +47,56 @@ _quitting = False
 _server_handle = None
 
 
-def _already_running() -> bool:
+def _instance_mutex_name() -> str:
+    """Nome por usuário: duas contas no mesmo computador não se bloqueiam."""
+    try:
+        import getpass
+        import re
+        user = re.sub(r"[^A-Za-z0-9_.-]", "_", str(getpass.getuser()))[:40]
+    except Exception:
+        user = ""
+    return f"{MUTEX_BASE}_{user}" if user else MUTEX_BASE
+
+
+_mutex_handles: list[int] = []
+
+
+def _already_running(wait_s: float = 0.0) -> bool:
+    """True se outra cópia deste usuário já está aberta.
+
+    Logo depois de um OTA (aberto pelo Setup) espera até ``wait_s`` a cópia antiga largar o mutex.
+    """
     if os.name != "nt":
         return False
     kernel32 = ctypes.windll.kernel32
-    kernel32.CreateMutexW(None, False, MUTEX_NAME)
-    return kernel32.GetLastError() == 183  # ERROR_ALREADY_EXISTS
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
+    deadline = time.monotonic() + max(0.0, float(wait_s))
+    name = _instance_mutex_name()
+    while True:
+        handle = kernel32.CreateMutexW(None, False, name)
+        if kernel32.GetLastError() != 183:  # ERROR_ALREADY_EXISTS
+            if handle:
+                _mutex_handles.append(handle)
+            return False
+        if handle:
+            kernel32.CloseHandle(ctypes.c_void_p(handle))
+        if time.monotonic() >= deadline:
+            return True
+        time.sleep(0.5)
+
+
+def _create_app_mutex() -> None:
+    """Mutex nomeado do instalador (AppMutex=PT2VHF_APRS_Client_Running); fica aberto até o processo sair."""
+    if os.name != "nt":
+        return
+    try:
+        kernel32 = ctypes.windll.kernel32
+        kernel32.CreateMutexW.restype = ctypes.c_void_p
+        handle = kernel32.CreateMutexW(None, False, APP_MUTEX_NAME)
+        if handle:
+            _mutex_handles.append(handle)
+    except Exception:
+        pass
 
 
 def _focus_existing_window() -> bool:
@@ -220,6 +267,22 @@ def _mark_updated_instance_ready() -> None:
                        pid=os.getpid())
     except Exception as exc:
         diag.log_event("update_relaunch_marker_failed", error=str(exc))
+
+
+def _schedule_selftest_ota(delay_ms: str) -> None:
+    try:
+        delay = max(0.0, int(delay_ms) / 1000.0)
+    except ValueError:
+        delay = 15.0
+
+    def run() -> None:
+        time.sleep(delay)
+        try:
+            updater.selftest_ota()
+        except Exception as exc:
+            diag.log_event("update_selftest_ota_failed", error=f"{type(exc).__name__}: {exc}")
+
+    threading.Thread(target=run, name="pt2vhf-selftest-ota", daemon=True).start()
 
 
 def _show_native_window(*_args) -> None:
@@ -583,7 +646,7 @@ def main() -> int:
         except Exception:
             pass
 
-    if _already_running():
+    if _already_running(wait_s=20.0 if updater.recent_update_pending() else 0.0):
         if _browser_mode:
             _open_browser()
         elif not _focus_existing_window():
@@ -592,7 +655,14 @@ def main() -> int:
             _open_browser()
         return 0
 
+    _create_app_mutex()
     diag.configure(db.DB_PATH.parent)
+    # v2.0.12: EXE portátil com a versão no nome, também depois de um OTA.
+    updater.rename_portable_to_version(__version__)
+    # Teste do CI: o programa real instalado aplica a si mesmo um Setup local pelo caminho do OTA.
+    # updater.selftest_ota() tira as variáveis do ambiente antes de abrir o atualizador (o programa reaberto não repete).
+    selftest_package = os.environ.get("PT2VHF_SELFTEST_OTA", "")
+    selftest_delay = os.environ.get("PT2VHF_SELFTEST_OTA_DELAY_MS", "15000")
     diag.log_event("app_start", version=__version__, portable=True)
     updater.register_exit_handler(_exit_for_update)
     db.init_db()
@@ -640,7 +710,10 @@ def main() -> int:
         return 2
 
     diag.start_watchdog(URL)
+    # Compatibilidade: o atualizador da 2.0.11 (CMD) espera este sinal da instância nova.
     _mark_updated_instance_ready()
+    if selftest_package:
+        _schedule_selftest_ota(selftest_delay)
 
     if not _browser_mode:
         try:

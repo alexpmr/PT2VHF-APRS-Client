@@ -23,7 +23,7 @@
   <div class="brand">
     <img class="brand-logo" src="{{ url_for('static', filename='img/app_logo.png') }}" alt="PT2VHF APRS Client">
     <div>
-      <h1>PT2VHF APRS Client <span class="app-version">v{{ app_version }}</span></h1>
+      <h1>PT2VHF APRS Client <span class="app-version">v{{ app_version }}</span> <small class="app-build-date" data-build-date="{{ app_build_date }}">({{ app_build_date }})</small></h1>
       <div class="header-counters">
         <strong>Estações recebidas:</strong> <span id="headerStationCount">0</span>
         <span class="counter-separator">—</span>
@@ -1338,7 +1338,7 @@
         <h3>Atualizações</h3>
         <div class="form-grid two-cols">
           <label class="check-field"><input name="check_updates_on_start" type="checkbox" checked><span>Verificar atualizações automaticamente</span></label>
-          <label class="check-field" title="Ao achar versão nova: baixa, confere tamanho e SHA-256 e instala quando o programa está livre. Desmarcado: pergunta antes."><input name="auto_install_updates" type="checkbox" checked><span>Instalar versão nova automaticamente</span></label>
+          <label class="check-field" title="Ao achar versão nova: baixa, confere tamanho e SHA-256 e instala quando o programa está livre. Desmarcado: pergunta antes."><input name="auto_install_updates" type="checkbox" checked><span>Atualizar automaticamente, sem perguntar (recomendado)</span></label>
           <label class="check-field"><input name="share_callsign_on_update" type="checkbox" checked><span>Informar meu indicativo ao consultar versão nova</span></label>
           <label class="field">
             <span>Intervalo de verificação (minutos)</span>
@@ -1701,7 +1701,7 @@
       <div class="about-card about-hero">
         <img class="about-logo" src="{{ url_for('static', filename='img/app_logo.png') }}" alt="PT2VHF APRS Client">
         <div>
-          <h3>PT2VHF APRS Client <span class="app-version">v{{ app_version }}</span></h3>
+          <h3>PT2VHF APRS Client <span class="app-version">v{{ app_version }}</span> <small class="app-build-date" data-build-date="{{ app_build_date }}">({{ app_build_date }})</small></h3>
           <p id="aboutAuthorText"></p>
           <p id="aboutProjectText"></p>
           <a id="aboutProjectLink" class="about-project-link" href="https://www.pt2vhf.com/aprs" target="_blank" rel="noopener">www.PT2VHF.com</a>
@@ -2150,6 +2150,21 @@
         <button id="updateInstallNow" type="button" class="btn primary">Baixar e instalar</button>
         <button id="updateOpenRelease" type="button" class="btn secondary">Ver Release</button>
         <button id="updateModalClose" type="button" class="btn secondary">Depois</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="updateResultModal" class="message-alert-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="updateResultTitle">
+  <div class="message-alert-card update-dialog">
+    <div class="message-alert-icon">↻</div>
+    <div class="message-alert-content">
+      <div class="message-alert-eyebrow">Atualização do aplicativo</div>
+      <h3 id="updateResultTitle">Atualização concluída</h3>
+      <pre id="updateResultText" class="update-release-notes"></pre>
+      <div class="message-alert-actions">
+        <button id="updateResultOpenPage" type="button" class="btn secondary hidden">Abrir www.pt2vhf.com/aprs</button>
+        <button id="updateResultClose" type="button" class="btn primary">Fechar</button>
       </div>
     </div>
   </div>

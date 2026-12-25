@@ -1,6 +1,21 @@
 (() => {
   'use strict';
 
+  // v2.0.12: data da versão (gerada no build) no formato do idioma da tela, ex. (25/12/2026).
+  function formatBuildDates() {
+    const lang = document.documentElement.lang || navigator.language || 'en';
+    document.querySelectorAll('.app-build-date[data-build-date]').forEach(el => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(el.dataset.buildDate || '');
+      if (!m) return;
+      try {
+        const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        el.textContent = `(${new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)})`;
+      } catch (_) { /* fica a data ISO que veio do servidor */ }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', formatBuildDates);
+  else formatBuildDates();
+
   const state = {
     activeTab: 'map',
     map: null,
@@ -341,7 +356,11 @@
       let data = null;
       const ct = response.headers.get('content-type') || '';
       if (ct.includes('application/json')) data = await response.json();
-      if (!response.ok) throw new Error(data?.error || `Erro HTTP ${response.status}`);
+      if (!response.ok) {
+        const failure = new Error(data?.error || `Erro HTTP ${response.status}`);
+        failure.payload = data;  // v2.0.12: o OTA lê o motivo (ex.: busy) da resposta
+        throw failure;
+      }
       return data;
     } catch (err) {
       if (err?.name === 'AbortError' && external?.aborted && !timedOut) throw err;
@@ -379,9 +398,8 @@
     const timeout = setTimeout(() => controller.abort(), 45000);
     state.updateInfo = null;
     try {
-      const data = await api(`/api/update-status${force ? '?force=1' : ''}`, { signal: controller.signal });
+      const data = await api(`/api/update-status${force ? '?force=1' : ''}`, { signal: controller.signal, timeoutMs: 46000 });
       state.updateInfo = data;
-      reportLastUpdateApply(data.last_apply);
       el.classList.remove('checking');
 
       const current = data.current_version ? `v${data.current_version}` : ui('versão atual', 'current version');
@@ -435,21 +453,47 @@
     }
   }
 
-  // #103: o helper do Setup só registra sucesso quando a instância relançada
-  // confirma a versão alvo; avisa uma única vez quando isso não acontece.
-  function reportLastUpdateApply(result) {
-    if (!result || result.status === 'ok') return;
-    const key = `pt2vhf.updateApplyReported.${result.recorded_at || result.target || ''}`;
-    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (_) {}
-    const target = result.target ? `v${result.target}` : '';
-    const message = result.status === 'version_mismatch'
-      ? ui(`A instalação de ${target} terminou, mas o programa em execução continua na v${result.found || result.running_version}. Execute o instalador manualmente; detalhes em update_apply.log e installer_setup.log.`,
-           `Installing ${target} finished, but the running program is still v${result.found || result.running_version}. Run the installer manually; details in update_apply.log and installer_setup.log.`)
-      : ui(`A instalação de ${target} não pôde ser confirmada após reiniciar. Verifique a versão exibida; detalhes em update_apply.log.`,
-           `Installing ${target} could not be confirmed after restart. Check the displayed version; details in update_apply.log.`);
-    setUpdateProgress(message, 'error');
-    toast(message, 'error');
+  // v2.0.12 (padrão do SAT Tool): 2,5 s depois de abrir, mostra o resultado do último OTA no Windows
+  // (gravado pelo apply-update.ps1 em %TEMP%): concluída, falhou com o motivo, ou não terminou (com o log).
+  async function showLastUpdateResult() {
+    let report = null;
+    try { report = (await api('/api/update/last-result'))?.report || null; } catch (_) { return; }
+    if (!report) return;
+    const title = $('#updateResultTitle');
+    const text = $('#updateResultText');
+    const modal = $('#updateResultModal');
+    if (!title || !text || !modal) return;
+    const link = $('#updateResultOpenPage');
+    if (report.status === 'ok') {
+      title.textContent = ui('Atualização concluída', 'Update complete');
+      text.textContent = uiFmt('PT2VHF APRS Client atualizado para a versão {version}.', 'PT2VHF APRS Client updated to version {version}.', { version: report.version || '' });
+      link?.classList.add('hidden');
+    } else if (report.status === 'error') {
+      title.textContent = ui('Atualização não concluída', 'Update not completed');
+      text.textContent = uiFmt(
+        'A atualização automática não terminou.\n\nMotivo: {detail}\n\nO programa continua na versão anterior. Baixe e instale a versão nova em www.pt2vhf.com/aprs ou tente de novo pelo botão de versão.\nLog do instalador: {log}',
+        'The automatic update did not finish.\n\nReason: {detail}\n\nThe program is still on the previous version. Download and install the new version at www.pt2vhf.com/aprs or try again with the version button.\nInstaller log: {log}',
+        { detail: report.detail || '?', log: report.setup_log || '' });
+      link?.classList.remove('hidden');
+    } else {
+      title.textContent = ui('Atualização não concluída', 'Update not completed');
+      const lines = (report.log || []).join('\n') || ui('(o atualizador não chegou a registrar nada)', '(the updater did not log anything)');
+      text.textContent = uiFmt(
+        'A atualização para a versão {version} não terminou e o programa continua na versão {current}.\n\nÚltimas linhas do atualizador:\n{log}\n\nInstale a versão nova pelo site www.pt2vhf.com/aprs e, se puder, envie o arquivo {file}.',
+        'The update to version {version} did not finish and the program is still on version {current}.\n\nLast updater lines:\n{log}\n\nInstall the new version from www.pt2vhf.com/aprs and, if you can, send the file {file}.',
+        { version: report.version || '', current: report.current_version || '', log: lines, file: report.helper_log || '' });
+      link?.classList.remove('hidden');
+    }
+    if (link) link.dataset.url = report.page || 'https://www.pt2vhf.com/aprs';
+    modal.classList.remove('hidden');
   }
+  $('#updateResultClose')?.addEventListener('click', () => $('#updateResultModal')?.classList.add('hidden'));
+  $('#updateResultOpenPage')?.addEventListener('click', event => {
+    const url = event.currentTarget?.dataset?.url || 'https://www.pt2vhf.com/aprs';
+    const nativeApi = window.pywebview?.api;
+    if (nativeApi?.open_external) nativeApi.open_external(url);
+    else window.open(url, '_blank', 'noopener');
+  });
 
   function setUpdateProgress(message = '', type = '') {
     const progress = $('#updateDownloadProgress');
@@ -524,12 +568,13 @@
     if (!data || data.status !== 'update_available' || state.updateDownloading || !autoInstallEnabled()) return;
     if (autoUpdateFailedRecently(data.latest_version)) {
       setHeaderUpdateLabel(
-        ui('Falha ao atualizar · tentar novamente', 'Update failed · try again'),
+        ui('Atualização automática falhou · clique para tentar', 'Automatic update failed · click to try'),
         ui('A instalação automática falhou há pouco; clique para tentar de novo.', 'Automatic installation failed recently; click to try again.')
       );
       return;
     }
-    const busy = updateBusyReason();
+    const busy = updateBusyReason() || state.updateBackendBusy || '';
+    state.updateBackendBusy = '';
     if (busy) {
       setHeaderUpdateLabel(
         uiFmt('Versão {version} · instala ao ficar livre', 'Version {version} · installs when idle', { version: data.latest_version }),
@@ -981,7 +1026,7 @@
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 180000);
     try {
-      const result = await api('/api/update/install', { method:'POST', signal:controller.signal });
+      const result = await api('/api/update/install', { method:'POST', signal:controller.signal, headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ auto: !!silent }), timeoutMs: 185000 });
       stopUpdateProgressPolling();
       if (progressBar) progressBar.value = 100;
       setHeaderUpdateLabel(
@@ -1003,13 +1048,21 @@
         `Automatic update could not be completed.\n\nDetails: ${detail}`
       );
       stopUpdateProgressPolling();
+      state.updateDownloading = false;
+      if (silent && err?.payload?.busy) {
+        // v2.0.12: o backend achou operação crítica (ex.: TNC transmitindo); adia e tenta a cada 60 s.
+        state.updateBackendBusy = String(err.payload.busy);
+        setUpdateProgress();
+        if (progressBar) { progressBar.classList.add('hidden'); progressBar.removeAttribute('value'); }
+        tryAutoInstallUpdate();
+        return;
+      }
       setUpdateProgress(message, 'error');
       toast(detail, 'error');
-      state.updateDownloading = false;
       if (silent) {
         try { localStorage.setItem(`pt2vhf.autoUpdateFailed.${data.latest_version}`, String(Date.now())); } catch (_) {}
         setHeaderUpdateLabel(
-          ui('Falha ao atualizar · tentar novamente', 'Update failed · try again'),
+          ui('Atualização automática falhou · clique para tentar', 'Automatic update failed · click to try'),
           detail
         );
       } else {
@@ -1063,8 +1116,8 @@
       button.title = state.updateHeaderLabel.title || ui('Clique para ver e instalar a versão nova.', 'Click to see and install the new version.');
     } else if (info.status === 'update_available' && info.latest_version) {
       button.classList.add('is-update');
-      button.textContent = uiFmt('Versão {version} disponível', 'Version {version} available', { version: info.latest_version });
-      button.title = ui('Clique para ver e instalar a versão nova.', 'Click to see and install the new version.');
+      button.textContent = uiFmt('Nova versão {version} · instalar', 'New version {version} · install', { version: info.latest_version });
+      button.title = ui('Clique para baixar e instalar agora.', 'Click to download and install now.');
     } else if (info.status === 'latest') {
       button.classList.add('is-latest');
       button.textContent = ui('Última versão', 'Latest version');
@@ -1076,20 +1129,41 @@
   }
   document.addEventListener('pt2vhf-language-changed', () => syncHeaderUpdateButton());
 
-  async function checkUpdatesNow(button = null) {
+  // v2.0.12 (padrão do SAT Tool): clicar no botão de versão é a autorização. Com versão nova, baixa e
+  // instala direto (progresso no próprio botão); sem instalação automática (Linux/macOS sem suporte,
+  // ou execução pelo código-fonte), abre a página de download.
+  async function headerVersionClick(button) {
+    if (state.updateDownloading) return;
+    if (state.updateInfo?.status !== 'update_available') {
+      await checkUpdatesNow(button, { install: true });
+      return;
+    }
+    if (state.updateInfo.asset_ready && state.updateInfo.install_supported) {
+      try { localStorage.removeItem(`pt2vhf.autoUpdateFailed.${state.updateInfo.latest_version}`); } catch (_) {}
+      void installLatestUpdate({ silent: true });
+    } else {
+      openLatestRelease();
+    }
+  }
+
+  async function checkUpdatesNow(button = null, { install = false } = {}) {
     if (button) { button.disabled = true; button.classList.remove('is-latest', 'is-update'); button.textContent = ui('Verificando…', 'Checking…'); }
     try {
       await refreshVersionStatus(true);
     } finally {
       if (button) { button.disabled = false; syncHeaderUpdateButton(); }
     }
-    if (state.updateInfo?.status === 'update_available') showUpdateModal();
+    if (state.updateInfo?.status === 'update_available') {
+      if (install && state.updateInfo.asset_ready && state.updateInfo.install_supported) void installLatestUpdate({ silent: true });
+      else if (install) openLatestRelease();
+      else showUpdateModal();
+    }
     else if (state.updateInfo?.status === 'latest') toast(ui('Verificação concluída: última versão.', 'Check complete: latest version.'), 'ok');
     else if (!state.updateInfo || state.updateInfo.error) toast(ui('Falha temporária na verificação', 'Temporary check failure'), 'error');
   }
   $('#checkUpdatesNowButton')?.addEventListener('click', () => void checkUpdatesNow());
   // v2.0.6: botão "Verificar versão" no cabeçalho, à esquerda de "Enviar Beacon".
-  $('#headerCheckUpdateButton')?.addEventListener('click', event => void checkUpdatesNow(event.currentTarget));
+  $('#headerCheckUpdateButton')?.addEventListener('click', event => void headerVersionClick(event.currentTarget));
   $('#updateInstallNow')?.addEventListener('click', () => void installLatestUpdate());
   $('#updateOpenRelease')?.addEventListener('click', openLatestRelease);
   $('#openLatestReleaseButton')?.addEventListener('click', () => void installLatestUpdate());
@@ -12562,8 +12636,11 @@ TNC TX: ${rfTx.toLocaleString(currentLocale())} bytes · ${Number(tnc.frames_tx 
     updateUnreadMessagesButton();
     updateTrafficAnimationUi();
     await Promise.allSettled([loadFavorites(), loadMessages(), checkIncomingPersonalMessages(), pollTrafficEvents()]);
-    if (state.currentConfig?.check_updates_on_start) await refreshVersionStatus(false);
-    else updateUpdateSettingsUi();
+    // v2.0.12 (padrão do SAT Tool): primeira consulta 12 s depois de abrir; depois a cada N min (Configuração).
+    setTimeout(() => { void showLastUpdateResult(); }, 2500);
+    if (state.currentConfig?.check_updates_on_start) {
+      setTimeout(() => { void refreshVersionStatus(false); }, 12000);
+    } else updateUpdateSettingsUi();
     state.updateSchedulerReady = true;
     rescheduleUpdateChecks();
     updateUpdateSettingsUi();

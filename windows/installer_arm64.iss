@@ -33,6 +33,8 @@ SetupIconFile=app_icon.ico
 CloseApplications=yes
 CloseApplicationsFilter={#MyAppExeName}
 RestartApplications=no
+; v2.0.12: o app cria este mutex ao abrir; o Setup detecta o programa aberto (padrão do SAT Tool).
+AppMutex=PT2VHF_APRS_Client_Running
 
 [Languages]
 ; v2.0.7: inglês primeiro. O Inno Setup usa o idioma do Windows quando ele está na lista e,
@@ -120,11 +122,81 @@ Name: "{userstartup}\PT2VHF APRS Client"; Filename: "{app}\{#MyAppExeName}"; Tas
 ; Banco já existente: confere a integridade e conserta antes do primeiro uso (roda como o usuário que instalou).
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--check-db"; StatusMsg: "{cm:CheckingDatabase}"; Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:RunApp,PT2VHF APRS Client}"; Flags: nowait postinstall skipifsilent
+; v2.0.12: na atualização automática (/OTA) é o Setup que reabre o programa, como o usuário que estava usando.
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait runasoriginaluser; Check: IsOta
 
 [UninstallDelete]
 ; Os dados do usuário em %LOCALAPPDATA% são preservados intencionalmente durante a desinstalação.
 
 [Code]
+// v2.0.12: atualização automática (OTA) passa /OTA (padrão do PT2VHF SAT Tool v1.10.2).
+function IsOta(): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/OTA') = 0 then
+      Result := True;
+end;
+
+// Com duas ou mais cópias abertas, a que sobrava segurava o AppMutex e o Setup em /SUPPRESSMSGBOXES
+// cancelava com código 1 ("EAbort"). O InitializeSetup roda ANTES da checagem do AppMutex: no OTA (e na
+// instalação silenciosa do atualizador antigo, até a 2.0.11) o Setup espera e fecha as cópias abertas.
+const
+  AppMutexName = 'PT2VHF_APRS_Client_Running';
+
+function WaitAppClosed(Seconds: Integer): Boolean;
+var
+  I: Integer;
+begin
+  for I := 1 to Seconds * 2 do
+  begin
+    if not CheckForMutexes(AppMutexName) then
+    begin
+      Result := True;
+      Exit;
+    end;
+    Sleep(500);
+  end;
+  Result := not CheckForMutexes(AppMutexName);
+end;
+
+// Somente processos do APRS Client (PT2VHF_APRS_Client*.exe), nunca o próprio Setup nem outros programas PT2VHF.
+procedure CloseOtherCopies(Force: Boolean);
+var
+  Action: String;
+  Code: Integer;
+begin
+  if Force then
+    Action := 'Stop-Process -Id $_.Id -Force'
+  else
+    Action := '[void]$_.CloseMainWindow()';
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process | Where-Object { ' +
+    '$_.ProcessName -like ''PT2VHF_APRS_Client*'' -and $_.ProcessName -notlike ''*Setup*'' } | ' +
+    'ForEach-Object { ' + Action + ' }"',
+    '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+function InitializeSetup(): Boolean;
+begin
+  Result := True;
+  if not (IsOta or WizardSilent) then
+    Exit;
+  if not WaitAppClosed(15) then
+  begin
+    Log('OTA: ainda ha copias do programa abertas; pedindo para fecharem');
+    CloseOtherCopies(False);
+    if not WaitAppClosed(20) then
+    begin
+      Log('OTA: encerrando as copias que nao fecharam');
+      CloseOtherCopies(True);
+      WaitAppClosed(10);
+    end;
+  end;
+end;
+
 procedure StopPreviousVersion();
 var
   ResultCode: Integer;

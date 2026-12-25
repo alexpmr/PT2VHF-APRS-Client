@@ -19,7 +19,8 @@ from . import tls
 API_URL = "https://www.pt2vhf.com/update.php?product=aprs"
 WEB_URL = "https://www.pt2vhf.com/aprs"
 ORIGIN = "https://www.pt2vhf.com"
-HEADERS = {"Accept": "application/json", "User-Agent": "PT2VHF-APRS-Client-Updater"}
+HEADERS = {"Accept": "application/json", "User-Agent": "PT2VHF-APRS-Client-updater"}
+CHECK_TIMEOUT = 20.0  # v2.0.12: igual ao SAT Tool
 HASH_RE = re.compile(r"[0-9a-f]{64}")
 # Indicativo enviado na consulta de versão (lista de estações no site): letras e
 # números, com prefixo/sufixo opcional (CT/PY2XYZ/P), ao menos um dígito e uma letra.
@@ -140,7 +141,7 @@ def validate_release(data: Any) -> dict[str, Any]:
     return {"tag_name": "v" + version, "html_url": WEB_URL, "body": str(data.get("notes") or ""), "assets": assets}
 
 
-def _python_api(timeout: float = 7.0, callsign: Any = None) -> dict[str, Any]:
+def _python_api(timeout: float = CHECK_TIMEOUT, callsign: Any = None) -> dict[str, Any]:
     url = update_url(callsign)
     req = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.build_opener(NoRedirect(), https_handler()).open(req, timeout=timeout) as res:
@@ -152,7 +153,7 @@ def _python_api(timeout: float = 7.0, callsign: Any = None) -> dict[str, Any]:
     return validate_release(json.loads(raw.decode("utf-8")))
 
 
-def _windows_native_api(timeout: int = 12, callsign: Any = None) -> dict[str, Any]:
+def _windows_native_api(timeout: int = 20, callsign: Any = None) -> dict[str, Any]:
     if sys.platform != "win32":
         raise ReleaseLookupError("fallback_unavailable", "Fallback de TLS disponível só no Windows.")
     script = (
@@ -160,7 +161,7 @@ def _windows_native_api(timeout: int = 12, callsign: Any = None) -> dict[str, An
         "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;"
         "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;"
         "$r=Invoke-RestMethod -Uri '" + update_url(callsign) + "' -Method Get -MaximumRedirection 0 "
-        "-TimeoutSec " + str(int(timeout)) + " -Headers @{'User-Agent'='PT2VHF-APRS-Client-Updater'};"
+        "-TimeoutSec " + str(int(timeout)) + " -Headers @{'User-Agent'='PT2VHF-APRS-Client-updater'};"
         "$r | ConvertTo-Json -Depth 12 -Compress"
     )
     encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")

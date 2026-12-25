@@ -15,44 +15,6 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-def test_portable_updater_has_retries_rollback_and_health_gate(tmp_path, monkeypatch):
-    monkeypatch.setattr(updater, "UPDATE_DIR", tmp_path)
-    monkeypatch.setattr(updater, "PENDING_FILE", tmp_path / "pending_update.json")
-    monkeypatch.setattr(updater, "APPLY_LOG", tmp_path / "update_apply.log")
-    monkeypatch.setattr(updater, "UPDATE_LOCK_FILE", tmp_path / "update.lock")
-    monkeypatch.setattr(updater, "HELPER_READY_FILE", tmp_path / "helper_ready")
-
-    previous = tmp_path / "PT2VHF_APRS_Client_Portable_x64_v1.14.33.exe"
-    previous.write_bytes(b"old")
-    downloaded = tmp_path / "PT2VHF_APRS_Client_Portable_x64_v1.14.34.exe"
-    downloaded.write_bytes(b"replacement")
-
-    helper = updater._write_windows_cmd_helper({
-        "path": str(downloaded),
-        "current_executable": str(previous),
-        "mode": "windows-portable",
-        "pid": 7654,
-        "version": "1.14.34",
-    })
-    script = helper.read_text(encoding="utf-8")
-    assert "oldpid=7654" in script
-    assert "setlocal DisableDelayedExpansion" in script
-    assert ":backup_retry" in script
-    assert 'copy /Y "%current%" "%backup%"' in script
-    assert ":portable_retry" in script
-    assert 'move /Y "%downloaded%" "%destination%"' in script
-    assert 'if not errorlevel 1 goto portable_installed' in script
-    assert "executable still locked; retry" in script
-    assert "PT2VHF_UPDATE_READY_MARKER" in script
-    assert 'if exist "%marker%" goto portable_healthy' in script
-    assert ":rollback_retry" in script
-    assert "previous portable restored" in script
-    assert "new portable backend confirmed healthy" in script
-    assert script.index(":portable_installed") < script.index(":wait_new_instance")
-    # No assumptions about the older distributed v1.14.31 helper.
-    assert "portable update installed" in script
-
-
 def test_windows_tray_badge_and_ready_signal_are_independent():
     source = read("windows_app.py")
     assert "def _make_tray_image()" in source

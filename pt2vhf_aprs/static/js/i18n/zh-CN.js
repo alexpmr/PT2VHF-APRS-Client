@@ -1220,5 +1220,16 @@
  "\"{label}\": {count} registros removidos.": "“{label}”：已删除 {count} 条记录。",
  "Erro ao limpar a categoria.": "删除该类别时出错。",
  "Outra limpeza está em execução.": "另一项清理正在进行中。",
- "Há mensagens TX pendentes; conclua-as antes de limpar.": "有待发送的 TX 消息；请等它们完成后再删除。"
+ "Há mensagens TX pendentes; conclua-as antes de limpar.": "有待发送的 TX 消息；请等它们完成后再删除。",
+ "Atualização concluída": "更新完成",
+ "PT2VHF APRS Client atualizado para a versão {version}.": "PT2VHF APRS Client 已更新到版本 {version}。",
+ "Atualização não concluída": "更新未完成",
+ "A atualização automática não terminou.\n\nMotivo: {detail}\n\nO programa continua na versão anterior. Baixe e instale a versão nova em www.pt2vhf.com/aprs ou tente de novo pelo botão de versão.\nLog do instalador: {log}": "自动更新未完成。\n\n原因：{detail}\n\n程序仍为旧版本。请在 www.pt2vhf.com/aprs 下载并安装新版本，或用版本按钮重试。\n安装程序日志：{log}",
+ "(o atualizador não chegou a registrar nada)": "（更新程序没有记录任何内容）",
+ "A atualização para a versão {version} não terminou e o programa continua na versão {current}.\n\nÚltimas linhas do atualizador:\n{log}\n\nInstale a versão nova pelo site www.pt2vhf.com/aprs e, se puder, envie o arquivo {file}.": "更新到版本 {version} 未完成，程序仍为版本 {current}。\n\n更新程序的最后几行：\n{log}\n\n请从 www.pt2vhf.com/aprs 安装新版本，如可能请发送文件 {file}。",
+ "Nova versão {version} · instalar": "新版本 {version} · 安装",
+ "Clique para baixar e instalar agora.": "点击立即下载并安装。",
+ "Atualização automática falhou · clique para tentar": "自动更新失败 · 点击重试",
+ "Abrir www.pt2vhf.com/aprs": "打开 www.pt2vhf.com/aprs",
+ "Atualizar automaticamente, sem perguntar (recomendado)": "自动更新，无需询问（推荐）"
 };

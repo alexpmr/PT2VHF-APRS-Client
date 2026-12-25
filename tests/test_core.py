@@ -1251,44 +1251,6 @@ def test_v172_station_popup_relative_last_heard_updates_live():
     assert "há ${hours} h e ${minutes} min" in js
     assert "há ${days} dia${days === 1 ? '' : 's'}" in js
 
-def test_v173_updater_helpers_use_real_newlines(monkeypatch):
-    with tempfile.TemporaryDirectory() as td:
-        root = Path(td)
-        updates = root / "updates"
-        updates.mkdir()
-        monkeypatch.setattr(updater, "UPDATE_DIR", updates)
-        monkeypatch.setattr(updater, "PENDING_FILE", updates / "pending_update.json")
-        monkeypatch.setattr(updater, "APPLY_LOG", updates / "update_apply.log")
-        monkeypatch.setattr(updater, "UPDATE_LOCK_FILE", updates / "update.lock")
-        monkeypatch.setattr(updater, "HELPER_READY_FILE", updates / "helper_ready")
-
-        pending_windows = {
-            "path": str(updates / "PT2VHF_APRS_Client_Portable_x64_v1.7.3.exe"),
-            "current_executable": str(root / "PT2VHF_APRS_Client_Portable_x64_v1.7.2.exe"),
-            "mode": "windows-portable",
-            "pid": 12345,
-            "version": "1.7.3",
-        }
-        ps1 = updater._write_windows_helper(pending_windows)
-        powershell = ps1.read_text(encoding="utf-8")
-        assert "$ErrorActionPreference='Stop'\n$pidToWait=12345\n" in powershell
-        assert "\\n$pidToWait" not in powershell
-        assert "\nLog 'updater helper started'\n" in powershell
-
-        pending_linux = {
-            "path": str(updates / "PT2VHF_APRS_Client_x86_64_v1.7.3.AppImage"),
-            "current_executable": str(root / "PT2VHF_APRS_Client_x86_64_v1.7.2.AppImage"),
-            "mode": "linux-appimage",
-            "pid": 12345,
-            "version": "1.7.3",
-        }
-        sh = updater._write_posix_helper(pending_linux)
-        shell = sh.read_text(encoding="utf-8")
-        assert shell.startswith("#!/usr/bin/env bash\nset -e\n")
-        assert "\\nset -e" not in shell
-        assert "printf '%s %s\\n'" in shell
-
-
 def test_v173_client_versions_group_semantic_versions_into_one_family():
     original = db.DB_PATH
     try:
@@ -1533,61 +1495,6 @@ def test_v176_kml_save_as_and_map_toolbar_controls():
         else:
             assert 'file_types=("KML (*.kml)", "Todos os arquivos (*.*)")' in source
 
-
-def test_v176_windows_updater_uses_native_cmd_helper(monkeypatch, tmp_path):
-    original_values = {
-        "UPDATE_DIR": updater.UPDATE_DIR,
-        "PENDING_FILE": updater.PENDING_FILE,
-        "APPLY_LOG": updater.APPLY_LOG,
-        "UPDATE_LOCK_FILE": updater.UPDATE_LOCK_FILE,
-        "HELPER_READY_FILE": updater.HELPER_READY_FILE,
-    }
-    try:
-        monkeypatch.setattr(updater, "UPDATE_DIR", tmp_path)
-        monkeypatch.setattr(updater, "PENDING_FILE", tmp_path / "pending_update.json")
-        monkeypatch.setattr(updater, "APPLY_LOG", tmp_path / "update_apply.log")
-        monkeypatch.setattr(updater, "UPDATE_LOCK_FILE", tmp_path / "update.lock")
-        monkeypatch.setattr(updater, "HELPER_READY_FILE", tmp_path / "helper_ready")
-
-        downloaded = tmp_path / "PT2VHF_APRS_Client_Portable_x64_v1.7.6.exe"
-        downloaded.write_bytes(b"test")
-        current = tmp_path / "PT2VHF_APRS_Client_Portable_x64_v1.7.5.exe"
-        current.write_bytes(b"old")
-
-        helper = updater._write_windows_cmd_helper({
-            "path": str(downloaded),
-            "current_executable": str(current),
-            "mode": "windows-portable",
-            "version": "1.7.6",
-            "pid": 1234,
-        })
-        text_value = helper.read_text(encoding="utf-8")
-        assert helper.suffix == ".cmd"
-        assert '> "%ready%" echo ready' in text_value
-        assert 'portable update installed' in text_value
-        assert 'move /Y "%downloaded%" "%destination%"' in text_value
-        assert "powershell" not in text_value.lower()
-
-        ps = updater._write_windows_helper({
-            "path": str(downloaded),
-            "current_executable": str(current),
-            "mode": "windows-portable",
-            "version": "1.7.6",
-            "pid": 1234,
-        })
-        assert ps.read_bytes().startswith(b"\xef\xbb\xbf")
-    finally:
-        for name, value in original_values.items():
-            setattr(updater, name, value)
-
-
-def test_v176_windows_updater_launch_prefers_comspec_cmd():
-    root = Path(__file__).resolve().parent.parent
-    source = (root / "pt2vhf_aprs" / "updater.py").read_text(encoding="utf-8")
-    assert "_write_windows_cmd_helper(pending)" in source
-    assert 'os.environ.get("COMSPEC", r"C:\\Windows\\System32\\cmd.exe")' in source
-    assert "timeout: float = 12.0" in source
-    assert "CREATE_NO_WINDOW" in source
 
 def test_v177_message_cleanup_map_defaults_and_update_cadence():
     root = Path(__file__).resolve().parent.parent

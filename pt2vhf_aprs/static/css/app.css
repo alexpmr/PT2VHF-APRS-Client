@@ -43,6 +43,8 @@ h1 { margin: 0; font-size: 20px; }
 .app-version { color: var(--muted); font-size: 13px; font-weight: 700; margin-left: 6px; }
 /* Header version shares the title typography; About keeps its smaller label. */
 .brand h1 .app-version { font-family: inherit; font-size: inherit; font-weight: inherit; color: inherit; }
+/* v2.0.12: data da versão entre parênteses, em fonte menor, ao lado do número. */
+.app-build-date { color: var(--muted); font-size: 0.55em; font-weight: 400; margin-left: 4px; white-space: nowrap; vertical-align: middle; }
 .subtitle { margin-top: 3px; color: var(--muted); font-size: 12px; }
 .connection-box { display: flex; align-items: center; gap: 12px; }
 .status { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
