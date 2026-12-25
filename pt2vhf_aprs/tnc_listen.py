@@ -72,6 +72,13 @@ def diagnose(*, bytes_rx: int, kiss_frames: int, valid: int, invalid: int,
         return "ok", hints
     if bytes_rx == 0:
         hints = [f"Nenhum byte chegou em {seconds} s: o TNC não está enviando nada ao programa."]
+        if transport == "modem":
+            hints += [
+                "Modem embutido: confira se a placa de som de entrada é a do rádio e se o volume do rádio chega a ela.",
+                "No macOS, o app precisa da permissão de Microfone (Ajustes do Sistema → Privacidade e Segurança → Microfone).",
+            ]
+        if transport == "ble":
+            hints.append("Bluetooth: confirme que o firmware LoRa está com o TNC Bluetooth ligado e que nenhum celular está conectado a ele.")
         if transport == "serial":
             hints += [
                 "Cabo e porta: confirme a COM correta e o cabo de dados (não só de carga).",
@@ -127,9 +134,9 @@ def _capture(cfg: dict[str, Any], seconds: int) -> tuple[bytes, str]:
         finally:
             handle.close()
         return b"".join(chunks), endpoint
-    if transport == "tcp":
-        endpoint = f"{cfg['tcp_host']}:{cfg['tcp_port']}"
-        handle = socket.create_connection((cfg["tcp_host"], int(cfg["tcp_port"])), timeout=3.0)
+    if transport in {"tcp", "modem", "ble"}:
+        endpoint = tnc.transport_endpoint(cfg)
+        handle = tnc.open_stream_transport(cfg, timeout=3.0)
     elif transport == "agwpe":
         endpoint = f"{cfg['agwpe_host']}:{cfg['agwpe_port']}"
         handle = AGWPETransport(cfg["agwpe_host"], int(cfg["agwpe_port"]), timeout=3.0)
@@ -148,6 +155,9 @@ def _capture(cfg: dict[str, Any], seconds: int) -> tuple[bytes, str]:
             chunks.append(bytes(chunk))
     finally:
         handle.close()
+        if transport == "modem":
+            from .embedded_modem import modem
+            modem.stop()  # teste avulso: o modem só fica ligado com o TNC conectado
     return b"".join(chunks), endpoint
 
 

@@ -22,3 +22,6 @@ docs/i18n-inventory.json
 
 # graphify: grafo local, gerado com `graphify update .`
 graphify-out/
+
+# Dire Wolf embutido do macOS (macos/build_direwolf.sh)
+build-direwolf/

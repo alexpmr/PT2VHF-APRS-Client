@@ -10,6 +10,16 @@
   dois .exe 2.0.10 e o texto de descontinuado; contadores `win7-*` ficam no `download.php` (histórico). OTA: um Win7
   procura só `…Win7_Legacy…_v<versão>.exe`, então mostra "sem pacote compatível" e nunca baixa o build do Windows 10/11.
 
+## EM PR (próxima versão) — macOS sem Homebrew: Dire Wolf embutido e TNC Bluetooth (pedido de Jaume EA3HRE, 04/12/2026)
+
+- Novo transporte **Modem embutido (placa de som)**: Dire Wolf 1.8.1 compilado no CI do macOS (PortAudio e hidapi
+  estáticos, só bibliotecas do sistema), dentro do `.app`; o app gera a config, liga ao conectar e desliga ao
+  desconectar. Tela pede só placa de som (lista vinda do próprio Dire Wolf) e PTT (VOX, RTS/DTR, CM108). KISS TCP só em
+  127.0.0.1:8101. Fonte GPLv2 e licenças no DMG (`third_party/`). Ver `docs/DIREWOLF_EMBUTIDO.md`.
+- Novo transporte **Bluetooth KISS (LoRa)** com `bleak`: serviço KISS do aprs.fi/CA2RXU ou Nordic UART em texto TNC2.
+- **Canal do áudio** (Jaume, 13/12/2026): Esquerdo (mono), Direito, Ambos com TX no esquerdo ou no direito.
+- **Pendência:** testar num Mac real com rádio (FTM-400/FTX-1 via placa de som e Heltec LoRa por Bluetooth).
+
 ## FEITO (24/12/2026, ver item acima) — Descontinuar o Windows 7 Legacy (pedido do Alex, 04/12/2026)
 
 - A **2.0.10** é a última versão para Windows 7 SP1 x64. O job `windows-win7-legacy` saiu dos dois workflows de build,
