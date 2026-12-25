@@ -367,7 +367,10 @@ def test_publish_script_and_workflow():
     assert "Recusada regressão" in script and 'b"MZ"' in script and "SHA256" in script
     assert "os.replace(" in script and "counterKey" in script
     workflow = read(".github/workflows/build-production-current.yml")
-    job = workflow[workflow.index("  publish-site:"):]
+    caller = workflow[workflow.index("  publish-site:"):]
+    assert "uses: ./.github/workflows/publish-site.yml" in caller and "secrets: inherit" in caller
+    job = read(".github/workflows/publish-site.yml")
+    assert "workflow_dispatch:" in job and "workflow_call:" in job
     assert "SITE_DEPLOY_TOKEN" in job and "concurrency: pt2vhf-site-publish" in job
     assert "release(aprs): binários oficiais v" in job and "git pull --rebase origin main" in job
     full = read(".github/workflows/build-full-current.yml")
@@ -389,3 +392,44 @@ def test_build_date_next_to_version():
     assert html.count('class="app-build-date" data-build-date="{{ app_build_date }}"') == 2
     css = (root / "pt2vhf_aprs/static/css/app.css").read_text(encoding="utf-8")
     assert ".app-build-date" in css and "font-size: 0.55em" in css
+
+
+def _fake_release(root, version, salt=b""):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pub", Path(__file__).resolve().parents[1] / "scripts/publish_aprs_to_site.py")
+    pub = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pub)
+    import tempfile
+    rel = Path(tempfile.mkdtemp(prefix=f"rel-{version}-", dir=root))
+    for *_rest, name, _detail in pub.editions(version):
+        magic = pub.MAGIC[Path(name).suffix]
+        (rel / name).write_bytes(magic + salt + b"\0" * 1_100_000)
+    return rel
+
+
+def _publish(site, rel, version):
+    import subprocess, sys
+    script = Path(__file__).resolve().parents[1] / "scripts/publish_aprs_to_site.py"
+    return subprocess.run([sys.executable, str(script), "--version", version, "--release-dir", str(rel),
+                           "--site-dir", str(site), "--date", "2026-12-25", "--notes", "n"],
+                          capture_output=True, text=True, check=True).stdout
+
+
+def test_publish_rerun_same_version_changes_nothing_and_keeps_previous(tmp_path):
+    """Repetir o job publish-site da mesma versão não faz commit nem apaga a versão anterior."""
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "updates.json").write_text(json.dumps({"schema": 1, "products": {"aprs": {"version": "2.0.10"}}}), encoding="utf-8")
+    _publish(site, _fake_release(tmp_path, "2.0.11"), "2.0.11")
+    _publish(site, _fake_release(tmp_path, "2.0.12"), "2.0.12")
+    folder = site / "downloads/aprs-client"
+    before = {p.name: p.stat().st_mtime_ns for p in folder.iterdir()}
+    manifest = (site / "updates.json").read_bytes()
+    out = _publish(site, _fake_release(tmp_path, "2.0.12"), "2.0.12")
+    assert "nada a fazer" in out
+    assert {p.name: p.stat().st_mtime_ns for p in folder.iterdir()} == before
+    assert (site / "updates.json").read_bytes() == manifest
+    # Republicar a mesma versão com pacotes refeitos mantém a anterior (2.0.11) na pasta.
+    _publish(site, _fake_release(tmp_path, "2.0.12", salt=b"x"), "2.0.12")
+    names = {p.name for p in folder.iterdir()}
+    assert "PT2VHF_APRS_Client_Setup_x64_v2.0.11.exe" in names and "PT2VHF_APRS_Client_Setup_x64_v2.0.12.exe" in names
