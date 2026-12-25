@@ -109,6 +109,24 @@ def main() -> None:
 
     target = args.site_dir / FOLDER
     target.mkdir(parents=True, exist_ok=True)
+
+    # Rodar de novo a mesma versão (ex.: repetir o job) não muda nada: mesmos pacotes já no ar.
+    published = {(f.get("name"), f.get("size"), f.get("sha256")) for f in entry.get("files") or []}
+    wanted = {(m["name"], m["size"], m["sha256"]) for _, m in found}
+    if previous == ver and published == wanted and all(
+            (target / m["name"]).is_file() and inspect(target / m["name"]) == (m["size"], m["sha256"]) for _, m in found):
+        print(f"PUBLICACAO_APRS={ver}; já publicada com os mesmos pacotes; nada a fazer")
+        return
+
+    # Versão anterior = a maior versão menor que a nova que já está na pasta (não a própria nova,
+    # quando a mesma versão é republicada).
+    present = set()
+    for item in target.iterdir():
+        m = re.search(r"(?:_v|_)(\d+\.\d+\.\d+)(?:_amd64|_arm64|_SHA256)?\.(?:exe|AppImage|deb|tar\.gz|dmg|txt)$", item.name)
+        if m and vtuple(m.group(1)) < vtuple(ver):
+            present.add(m.group(1))
+    if previous == ver:
+        previous = max(present, key=vtuple) if present else ""
     for source, meta in found:
         dest = target / meta["name"]
         tmp = dest.with_name(dest.name + ".tmp")
