@@ -23,6 +23,16 @@
 - **Site:** tirar os dois pacotes Win7 de `updates.json` e de `scripts/publish_aprs_release.py`, com aviso curto em /aprs
   (PR no PT2VHF-Site). Os contadores `win7-*` do `download.php` ficam, para não perder o histórico.
 
+## EM ANDAMENTO (25/12/2026) — Atualização automática no Windows igual à do PT2VHF SAT Tool v1.10.2 (pedido do Alex)
+
+- **Pedido:** o APRS Client passa a se atualizar exatamente como o SAT Tool para Windows (v1.10.2): atualizador externo
+  `scripts/apply-update.ps1` (mutex `PT2VHF_APRS_Client_Updater`, espera a árvore de processos do app sem incluir a si
+  mesmo, Setup `/OTA` sem `-Wait`, resultado em `%TEMP%\PT2VHF-APRS-Client-update-result.txt`, reabre o programa),
+  Inno Setup com `AppMutex=PT2VHF_APRS_Client_Running`, `IsOta` e `InitializeSetup` que fecha cópias abertas,
+  instância única por usuário, aviso do resultado na abertura seguinte, botão de versão como autorização e testes de
+  OTA de verdade no CI Windows (simulado, programa real, outra cópia aberta + dois atualizadores).
+- **Versão:** o Alex pediu em 25/12/2026 "gere nova versão e publique no site": sai na 2.0.12.
+
 ## Pendentes
 
 ### Modem de áudio integrado, com escolha do dispositivo de entrada e saída (03/12/2026)
