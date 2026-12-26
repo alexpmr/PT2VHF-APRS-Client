@@ -56,7 +56,24 @@
 
 ## Pendentes
 
-(nenhum)
+### PENDENTE — Escuta APRS com dongle RTL-SDR, como no Android 1.8 (pedido do Alex, 26/12/2026)
+
+- **Pedido:** "backlog SDR na versão PC." Só registro; implementar quando o Alex pedir versão nova.
+- **Referência (só comportamento):** Android 1.8 (#116 do repo `PT2VHF-APRS-Android`, `core/Sdr.kt`,
+  `service/RtlSdrTnc.kt`, `ui/RtlSdrUi.kt`). Lá é um tipo de TNC "RTL-SDR" na tela Rádio, **só recepção**: recebe
+  amostras I/Q de 8 bits do `rtl_tcp` e faz sozinho a demodulação FM e AFSK 1200.
+- **No PC:** novo transporte "RTL-SDR (só recepção)" na aba TNC / RF, ao lado do modem embutido (Dire Wolf) e do KISS.
+  Fontes possíveis: dongle USB no próprio computador ou servidor `rtl_tcp` na rede (ex.: Raspberry Pi perto da antena).
+  Caminho mais simples a avaliar: `rtl_fm` → Dire Wolf (já integrado na 2.0.13, KISS em 127.0.0.1); alternativa:
+  demodulação própria a partir do `rtl_tcp`, como no Android. Definir na implementação.
+- **Frequência automática pelo país onde o usuário está, nunca pelo indicativo** (mesma regra do Android): pela
+  posição da estação (GPS/posição fixa); valores do Android: 145,570 Brasil; 144,390 Américas do Norte/Central e boa
+  parte da Ásia; 144,930 Argentina/Uruguai; 144,800 Europa/África/Rússia; 145,175 Austrália; 144,575 Nova Zelândia;
+  144,660 Japão; 144,640 China/Taiwan/Hong Kong; 145,525 Tailândia. Usuário pode fixar qualquer frequência, ganho e
+  correção em ppm.
+- **Plataformas:** Windows x64/ARM64, Linux x86_64 e macOS Apple Silicon. Ver driver (Zadig/WinUSB no Windows,
+  regra udev/blacklist do `dvb_usb_rtl28xxu` no Linux) e se `rtl-sdr` vai embutido no pacote ou instalado à parte.
+- **Textos** em todos os idiomas do app e item na Ajuda. Sem transmissão: TX continua só por TNC/modem/APRS-IS.
 
 ## RESOLVIDO (v2.0.13, 25/12/2026) — Modem de áudio integrado, com escolha do dispositivo de entrada e saída (03/12/2026)
 
